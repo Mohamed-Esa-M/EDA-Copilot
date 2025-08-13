@@ -1,0 +1,37 @@
+
+Changing Working Directory - cd, pwd
+====================================
+
+
+
+Tcl also supports commands to change and display the current working directory.
+
+These are:
+
+**cd** _?dirName?_
+
+Changes the current directory to _dirName_ (if _dirName_ is given, or to the **$HOME** directory if _dirName_ is not given. If _dirName_ is a tilde (**~**, `cd` changes the working directory to the users home directory. If _dirName_ starts with a tilde, then the rest of the characters are treated as a login id, and `cd` changes the working directory to that user's $HOME.
+
+**pwd**
+
+Returns the current directory.
+
+* * *
+
+Example
+-------
+```
+set dirs \[list TEMPDIR\]
+
+puts "\[format "%-15s  %-20s " "FILE" "DIRECTORY"\]"
+
+foreach dir $dirs {
+    catch {cd $dir}
+    set c\_files \[glob -nocomplain c\*\]
+
+    foreach name $c\_files {
+        puts "\[format "%-15s  %-20s " $name \[pwd\]\]"
+    }
+}
+
+```
