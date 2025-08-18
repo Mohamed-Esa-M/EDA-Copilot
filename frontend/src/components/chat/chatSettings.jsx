@@ -1,29 +1,14 @@
-// src/components/chat/chatSettings.jsx
 import React, { useState } from 'react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { ScrollArea } from '../ui/scroll-area';
 import { Alert, AlertDescription } from '../ui/alert';
-import { 
-  ArrowLeft, 
-  Key, 
-  User, 
-  Monitor,
-  Eye,
-  EyeOff,
-  Check,
-  AlertTriangle
-} from 'lucide-react';
-import Profile from '../../pages/dashboard/profile';
-import Sessions from '../../pages/dashboard/sessions';
+import { ArrowLeft, Key, User, Monitor, Eye, EyeOff, Check, AlertTriangle } from 'lucide-react';
+import Profile from '../../pages/chat/profile';
+import Sessions from '../../pages/chat/sessions';
 
-const ChatSettings = ({ onBack }) => {
-  const [apiKeys, setApiKeys] = useState({
-    openai: '',
-    google: '',
-    anthropic: ''
-  });
+const ChatSettings = ({ onBack, apiKeys, setApiKeys }) => {
   const [showApiKeys, setShowApiKeys] = useState({
     openai: false,
     google: false,
@@ -36,11 +21,11 @@ const ChatSettings = ({ onBack }) => {
   });
 
   const handleApiKeyChange = (provider, value) => {
-    setApiKeys(prev => ({
+    setApiKeys((prev) => ({
       ...prev,
       [provider]: value
     }));
-    setSavedKeys(prev => ({
+    setSavedKeys((prev) => ({
       ...prev,
       [provider]: false
     }));
@@ -48,13 +33,12 @@ const ChatSettings = ({ onBack }) => {
 
   const handleSaveApiKey = (provider) => {
     if (apiKeys[provider].trim()) {
-      localStorage.setItem(`apiKey_${provider}`, apiKeys[provider]);
-      setSavedKeys(prev => ({
+      setSavedKeys((prev) => ({
         ...prev,
         [provider]: true
       }));
       setTimeout(() => {
-        setSavedKeys(prev => ({
+        setSavedKeys((prev) => ({
           ...prev,
           [provider]: false
         }));
@@ -63,7 +47,7 @@ const ChatSettings = ({ onBack }) => {
   };
 
   const toggleShowApiKey = (provider) => {
-    setShowApiKeys(prev => ({
+    setShowApiKeys((prev) => ({
       ...prev,
       [provider]: !prev[provider]
     }));
@@ -95,12 +79,10 @@ const ChatSettings = ({ onBack }) => {
 
   return (
     <div className="flex flex-col h-full">
-      {/* Header */}
       <div className="border-b p-4">
         <div className="flex items-center space-x-4">
           <Button variant="ghost" size="sm" onClick={onBack}>
             <ArrowLeft className="h-4 w-4 mr-2" />
-           
           </Button>
           <div>
             <h1 className="text-xl font-semibold">Settings</h1>
@@ -110,23 +92,15 @@ const ChatSettings = ({ onBack }) => {
           </div>
         </div>
       </div>
-
-      {/* Content - Two Row Layout */}
       <div className="flex-1 p-6 space-y-6 overflow-auto">
-        
-        {/* First Row - Account and Sessions */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
-          {/* Account Section */}
           <Card className="flex flex-col h-[400px]">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center text-lg">
                 <User className="h-5 w-5 mr-2" />
                 Account Details
               </CardTitle>
-              <CardDescription>
-                Your profile and account information
-              </CardDescription>
+              <CardDescription>Your profile and account information</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 overflow-hidden">
               <ScrollArea className="h-full pr-4">
@@ -134,17 +108,13 @@ const ChatSettings = ({ onBack }) => {
               </ScrollArea>
             </CardContent>
           </Card>
-
-          {/* Sessions Section */}
           <Card className="flex flex-col h-[400px]">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center text-lg">
                 <Monitor className="h-5 w-5 mr-2" />
                 Active Sessions
               </CardTitle>
-              <CardDescription>
-                Manage your login sessions and devices
-              </CardDescription>
+              <CardDescription>Manage your login sessions and devices</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 overflow-hidden">
               <ScrollArea className="h-full pr-4">
@@ -153,8 +123,6 @@ const ChatSettings = ({ onBack }) => {
             </CardContent>
           </Card>
         </div>
-
-        {/* Second Row - API Keys */}
         <Card>
           <CardHeader className="pb-4">
             <div className="flex items-center space-x-2 mb-2">
@@ -162,22 +130,19 @@ const ChatSettings = ({ onBack }) => {
               <CardTitle className="text-lg">API Configuration</CardTitle>
             </div>
             <CardDescription>
-              Configure your API keys to use different AI models. Keys are stored securely and only used for your requests.
+              Configure your API keys to use different AI models. Keys are used only for your requests and not stored.
             </CardDescription>
-            
             <Alert>
               <AlertTriangle className="h-4 w-4" />
               <AlertDescription>
-                Your API keys are stored locally and never shared. You'll be charged directly by the provider based on usage.
+                API keys are not stored and must be entered per session. You will be charged directly by the provider based on usage.
               </AlertDescription>
             </Alert>
           </CardHeader>
-          
           <CardContent>
             <div className="space-y-6">
               {apiProviders.map((provider) => (
                 <div key={provider.id} className="space-y-3">
-                  {/* Provider Header */}
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="font-semibold">{provider.name}</h3>
@@ -190,12 +155,10 @@ const ChatSettings = ({ onBack }) => {
                       </div>
                     )}
                   </div>
-                  
-                  {/* API Key Input Row */}
                   <div className="flex items-center space-x-3">
                     <div className="flex-1 relative">
                       <Input
-                        type={showApiKeys[provider.id] ? "text" : "password"}
+                        type={showApiKeys[provider.id] ? 'text' : 'password'}
                         placeholder={provider.placeholder}
                         value={apiKeys[provider.id]}
                         onChange={(e) => handleApiKeyChange(provider.id, e.target.value)}
@@ -208,18 +171,13 @@ const ChatSettings = ({ onBack }) => {
                         className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
                         onClick={() => toggleShowApiKey(provider.id)}
                       >
-                        {showApiKeys[provider.id] ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
+                        {showApiKeys[provider.id] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                       </Button>
                     </div>
-                    
-                    <Button 
+                    <Button
                       onClick={() => handleSaveApiKey(provider.id)}
                       disabled={!apiKeys[provider.id].trim()}
-                      variant={savedKeys[provider.id] ? "outline" : "default"}
+                      variant={savedKeys[provider.id] ? 'outline' : 'default'}
                       className="min-w-[100px]"
                     >
                       {savedKeys[provider.id] ? (
@@ -231,18 +189,8 @@ const ChatSettings = ({ onBack }) => {
                         'Save'
                       )}
                     </Button>
-                    
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      asChild
-                    >
-                      <a 
-                        href={provider.website} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-xs"
-                      >
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={provider.website} target="_blank" rel="noopener noreferrer" className="text-xs">
                         Get Key
                       </a>
                     </Button>

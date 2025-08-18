@@ -1,4 +1,3 @@
-// src/services/apiClient.js
 import { API_BASE_URL, COOKIE_NAMES } from '../utils/constant';
 import { getCookieValue, deleteAllAuthCookies, setCookie } from '../utils/storageUtils';
 
@@ -63,7 +62,6 @@ class ApiClient {
 
   async handleTokenRefresh(endpoint, options) {
     if (this.isRefreshing) {
-      // If already refreshing, wait for it to complete
       return new Promise((resolve, reject) => {
         this.refreshSubscribers.push({ resolve, reject, endpoint, options });
       });
@@ -72,7 +70,7 @@ class ApiClient {
     this.isRefreshing = true;
 
     try {
-      const refreshToken = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
+      const refreshToken = getCookieValue(COOKIE_NAMES.REFRESH_TOKEN);
       if (!refreshToken) {
         throw new Error('No refresh token available');
       }
@@ -96,10 +94,8 @@ class ApiClient {
         setCookie(COOKIE_NAMES.ACCESS_TOKEN, data.access_token, 7);
       }
 
-      // Retry original request
       const retryResult = await this.request(endpoint, options);
 
-      // Resolve all pending requests
       this.refreshSubscribers.forEach(({ resolve }) => {
         resolve(retryResult);
       });
@@ -107,13 +103,11 @@ class ApiClient {
 
       return retryResult;
     } catch (error) {
-      // Reject all pending requests
       this.refreshSubscribers.forEach(({ reject }) => {
         reject(error);
       });
       this.refreshSubscribers = [];
 
-      // Clear auth cookies and redirect to login
       deleteAllAuthCookies();
       if (typeof window !== 'undefined') {
         window.location.href = '/auth/login';

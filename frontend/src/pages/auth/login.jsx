@@ -1,4 +1,3 @@
-// src/pages/auth/login.jsx
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -20,7 +19,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const from = location.state?.from?.pathname || '/dashboard';
+  const from = location.state?.from?.pathname || '/';
 
   const {
     register,
@@ -35,10 +34,16 @@ const Login = () => {
     setError('');
 
     try {
-      await login(data.email, data.password);
-      navigate(from, { replace: true });
+      const response = await login(data.email, data.password);
+      console.log('Login response for navigation:', response);
+      if (response.user && response.session_id) {
+        navigate(`/${response.session_id}/chat`, { replace: true });
+      } else {
+        navigate(from, { replace: true });
+      }
     } catch (err) {
       setError(err.response?.data?.detail || err.message || 'Login failed');
+      console.error('Login error:', err);
     } finally {
       setIsLoading(false);
     }
@@ -84,7 +89,7 @@ const Login = () => {
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   {...register('password')}
-                  className="pr-10" // Add padding for the icon
+                  className="pr-10"
                 />
                 <Button
                   type="button"
