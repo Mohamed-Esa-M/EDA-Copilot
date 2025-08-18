@@ -22,6 +22,48 @@ logger = logging.getLogger(__name__)
 buffer_memory = ConversationBufferMemory()
 rag_processor = RAGProcessor()
 
+async def ensure_model_loaded(model_name: str) -> str:
+    """
+    Ensure the model is loaded in Ollama and return the correct model name.
+    """
+    try:
+        # List available models
+        models_response = ollama.list()
+        available_models = []
+        
+        if hasattr(models_response, 'models') and models_response.models:
+            available_models = [m.model for m in models_response.models if hasattr(m, 'model')]
+        elif isinstance(models_response, dict) and 'models' in models_response:
+            available_models = [m.get('model', '') for m in models_response['models']]
+        
+        logger.info(f"Available models in Ollama: {available_models}")
+        
+        # Check if the exact model name exists
+        if model_name in available_models:
+            return model_name
+        
+        # Try to find a close match
+        base_name = model_name.split(':')[0]
+        for model in available_models:
+            if model.startswith(base_name):
+                logger.info(f"Found matching model: {model} for requested: {model_name}")
+                return model
+        
+        # If no match found, try to pull the model (optional)
+        logger.warning(f"Model {model_name} not found. Available: {available_models}")
+        
+        # Return the first available model as fallback
+        if available_models:
+            fallback_model = available_models[0]
+            logger.info(f"Using fallback model: {fallback_model}")
+            return fallback_model
+        else:
+            raise Exception("No models available in Ollama")
+            
+    except Exception as e:
+        logger.error(f"Error ensuring model is loaded: {e}")
+        raise HTTPException(status_code=500, detail=f"Model loading error: {str(e)}")
+
 class ChatService:
 
     @staticmethod
@@ -90,8 +132,25 @@ class ChatService:
         # Augment prompt
         full_prompt = PromptTemplate.create_unified_prompt(rag_context, data["message_text"])
 
-        # Model handling: Use request model_name or default
-        model_name = data.get("model_name", llm_config.DEFAULT_MODEL_NAME) + ":" + llm_config.MODEL_SIZE
+        # FIXED MODEL NAME HANDLING (Issue 2)
+        requested_model = data.get("model_name", None)
+        
+        # If model info provided
+        if data.get("model") and data["model"].get("full_name"):
+            model_name = data["model"]["full_name"]
+        elif requested_model:
+            if ':' in requested_model:
+                model_name = requested_model
+            else:
+                model_name = f"{requested_model}:{getattr(llm_config, 'MODEL_SIZE', 'latest')}"
+        else:
+            default_model = getattr(llm_config, 'DEFAULT_MODEL_NAME', 'llama3')
+            default_size = getattr(llm_config, 'MODEL_SIZE', 'latest')
+            model_name = f"{default_model}:{default_size}"
+
+        # Ensure model is loaded (Issue 5)
+        model_name = await ensure_model_loaded(model_name)
+
         logger.info(f"Loading model {model_name} for chat {chat_id}")
         response = ollama.chat(
             model=model_name,

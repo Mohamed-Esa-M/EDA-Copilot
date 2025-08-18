@@ -1,7 +1,14 @@
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from uuid import UUID
 from datetime import datetime
+
+class ModelInfo(BaseModel):
+    id: str = Field(..., description="Model identifier")
+    name: str = Field(..., description="Human-readable model name")
+    full_name: Optional[str] = Field(None, description="Full model name with version")
+    provider: str = Field("ollama", description="Model provider")
+    requiresApi: bool = Field(False, description="Whether the model requires an API key")
 
 class StartChatRequest(BaseModel):
     title: Optional[str] = Field(None, max_length=100)
@@ -11,6 +18,7 @@ class StartChatRequest(BaseModel):
     model_name: Optional[str] = Field(None, max_length=50)
 
     class Config:
+        arbitrary_types_allowed = True
         schema_extra = {
             "example": {
                 "title": "EDA Discussion",
@@ -28,16 +36,25 @@ class ChatResponse(BaseModel):
     created_at: datetime
 
 class SendMessageRequest(BaseModel):
-    message_text: str = Field(..., max_length=1000)
-    rag_data: Optional[dict] = None
-    model_name: Optional[str] = Field(None, max_length=50)
+    message_text: str = Field(..., max_length=1000, description="The message content")
+    model_name: Optional[str] = Field(None, max_length=50, description="Selected model name or ID")
+    model: Optional[ModelInfo] = Field(None, description="Complete model information")
+    rag_data: Optional[Dict[str, Any]] = Field(None, description="RAG context data")
 
     class Config:
+        arbitrary_types_allowed = True
         schema_extra = {
             "example": {
                 "message_text": "How to optimize OpenROAD placement?",
                 "rag_data": {"log": "placement_stats.txt"},
-                "model_name": "gpt-oss:20b"
+                "model_name": "gpt-oss:20b",
+                "model": {
+                    "id": "gpt-oss",
+                    "name": "GPT OSS",
+                    "full_name": "gpt-oss:20b",
+                    "provider": "ollama",
+                    "requiresApi": False
+                }
             }
         }
 
@@ -75,7 +92,3 @@ class SharedChatResponse(BaseModel):
 
 class APIResponse(BaseModel):
     message: str
-
-# Ensure compatibility with Pydantic v2
-class Config:
-    arbitrary_types_allowed = True
