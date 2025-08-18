@@ -10,7 +10,6 @@ services:
       POSTGRES_DB: ${DB_NAME}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-copilot}"]
       interval: 5s
@@ -28,11 +27,45 @@ services:
       PGADMIN_LISTEN_PORT: ${PGADMIN_LISTEN_PORT:-5050}
     volumes:
       - pgadmin_data:/var/lib/pgadmin
-    
     depends_on:
       postgres:
+        condition: service_healthy
+
+  redis:
+    image: redis/redis-stack:latest
+    runtime: runc
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+      - "8001:8001" 
+    volumes:
+      - redis_data:/data
+    environment:
+      - REDIS_ARGS=--appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6379", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  redisinsight:
+    image: redis/redisinsight:latest
+    runtime: runc
+    restart: unless-stopped
+    ports:
+      - "5540:5540"
+    volumes:
+      - redisinsight_data:/data
+    environment:
+      - REDISINSIGHT_HOST=0.0.0.0
+      - REDISINSIGHT_PORT=5540
+    depends_on:
+      redis:
         condition: service_healthy
 
 volumes:
   postgres_data:
   pgadmin_data:
+  redis_data:
+  redisinsight_data:

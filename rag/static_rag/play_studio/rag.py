@@ -2,49 +2,55 @@ import os
 from pathlib import Path
 import ollama
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import FAISS
+from langchain_community.vectorstores import Redis
+from vectore_store_db import REDIS_URL, REDIS_INDEX_NAME, check_redis_connection
 
 embeddings = HuggingFaceEmbeddings(
     model_name="sentence-transformers/all-MiniLM-L6-v2",
-    model_kwargs={"device": "cuda"}, 
+    model_kwargs={"device": "cpu"}, 
     encode_kwargs={"normalize_embeddings": True}
 )
 
-def verify_faiss_collection():
+def verify_redis_collection():
+    """Verify Redis vector store collection."""
     print("=" * 60)
-    print("FAISS VECTOR STORE VERIFICATION")
+    print("REDIS VECTOR STORE VERIFICATION")
     print("=" * 60)
     
-    base_dir = Path(__file__).resolve().parent
-    index_path = str(base_dir / "faiss_index")
-    index_name = "unified_eda"
+    print(f"Checking Redis vector store at {REDIS_URL}")
     
-    print(f"Checking FAISS index at {index_path}/{index_name}")
-    
-    if not os.path.exists(index_path):
-        print(f"   ERROR: Directory not found: {index_path}")
-        return None
-    
-    if not os.access(index_path, os.R_OK):
-        print(f"   ERROR: Directory is not readable: {index_path}")
-        return None
-    
-    index_file = os.path.join(index_path, f"{index_name}.faiss")
-    if not os.path.isfile(index_file):
-        print(f"   ERROR: FAISS index file not found: {index_file}")
-        print("   HINT: Run vector_store.py to create the FAISS index.")
+    if not check_redis_connection():
+        print(f"   ERROR: Cannot connect to Redis at {REDIS_URL}")
+        print("   HINT: Ensure Redis server is running with RediSearch module and port 6379 is accessible.")
         return None
     
     try:
-        vector_store = FAISS.load_local(
-            folder_path=index_path,
-            embeddings=embeddings,
-            index_name=index_name,
-            allow_dangerous_deserialization=True
+        vector_store = Redis(
+            embedding=embeddings,
+            redis_url=REDIS_URL,
+            index_name=REDIS_INDEX_NAME
         )
-        doc_count = len(vector_store.index_to_docstore_id)
-        print(f"   SUCCESS: Successfully loaded!")
-        print(f"   INFO: Document count: {doc_count}")
+        
+        # Get document count from Redis
+        import redis
+        client = redis.from_url(REDIS_URL, decode_responses=True)
+        
+        try:
+            # Check if index exists
+            index_info = client.execute_command("FT.INFO", REDIS_INDEX_NAME)
+            doc_count = index_info[index_info.index('num_docs') + 1] if 'num_docs' in index_info else 0
+            print(f"   SUCCESS: Successfully connected to Redis vector store!")
+            print(f"   INFO: Document count: {doc_count}")
+            
+            if doc_count == 0:
+                print(f"   WARNING: No documents found in index '{REDIS_INDEX_NAME}'")
+                print("   HINT: Run redis_vector_store.py to populate the index.")
+                return None
+            
+        except Exception as e:
+            print(f"   ERROR: Index '{REDIS_INDEX_NAME}' not found: {e}")
+            print("   HINT: Run redis_vector_store.py to create the index.")
+            return None
         
         try:
             test_results = vector_store.similarity_search("test", k=1)
@@ -55,22 +61,24 @@ def verify_faiss_collection():
         except Exception as e:
             print(f"   WARNING: Query test failed: {e}")
         
-        print("   Unified vector store loaded successfully")
+        print("   Unified Redis vector store loaded successfully")
         return vector_store
     except Exception as e:
-        print(f"   ERROR: Failed to load FAISS index: {e}")
-        print("   HINT: Ensure the FAISS index files are not corrupted and accessible.")
+        print(f"   ERROR: Failed to load Redis vector store: {e}")
+        print("   HINT: Ensure Redis server is running with RediSearch module loaded.")
         return None
 
 def load_vector_store():
-    print("Loading FAISS vector store")
-    vector_store = verify_faiss_collection()
+    """Load Redis vector store."""
+    print("Loading Redis vector store")
+    vector_store = verify_redis_collection()
     if not vector_store:
         return None
-    print("Unified vector store loaded")
+    print("Unified Redis vector store loaded")
     return vector_store
 
 def get_llm():
+    """Check Ollama server connectivity."""
     try:
         ollama.list() 
         print("Ollama API server is reachable")
@@ -81,6 +89,7 @@ def get_llm():
         return None
 
 def format_context_without_sources(docs):
+    """Format context from retrieved documents."""
     combined_context = ""
     for doc in docs:
         content = doc.page_content.strip()
@@ -89,6 +98,7 @@ def format_context_without_sources(docs):
     return combined_context.strip()
 
 def create_unified_prompt(context, query):
+    """Create unified prompt for the EDA expert system."""
     prompt = f"""
 You are a expert copilot digital design and EDA automation expert with deep expertise in RTL-to-GDSII flows, OpenROAD, TCL scripting, HDL design, and physical design optimization.
 
@@ -115,14 +125,12 @@ You are a expert copilot digital design and EDA automation expert with deep expe
 3. **Complete Code** – Fully working TCL or HDL (no missing parts, no mixed syntax)
 4. **Usage Example** – How to run the script or integrate into a flow
 
-
 **GUIDELINES**:
 - Answer **directly** without internal reasoning steps
 - Maintain **clarity, conciseness, and actionability**
 - Focus on **solutions that work in real OpenROAD projects**
 - Use the **most up-to-date OpenROAD commands and syntax**
 - Code must be **ready to run** in a clean OpenROAD environment
-
 
 **Additional Guidelines**:
 - Dont include any thinking process or reasoning steps in your response.
@@ -138,14 +146,15 @@ USER QUESTION:
 
 **COMPREHENSIVE EXPERT RESPONSE**:
 """
-
-
     return prompt
 
 def search_unified_collection(vector_store, query, k=15):
-    print("Searching across unified knowledge domain")
+    """Search across unified Redis knowledge domain."""
+    print("Searching across unified Redis knowledge domain")
     all_docs = []
+    
     try:
+        # Primary search
         docs = vector_store.similarity_search(query, k=k)
         if docs:
             all_docs.extend(docs)
@@ -153,6 +162,7 @@ def search_unified_collection(vector_store, query, k=15):
     except Exception as e:
         print(f"Error searching: {e}")
     
+    # Expand search if needed
     if len(all_docs) < 8:
         print("Expanding search with broader queries")
         broader_queries = [
@@ -170,6 +180,7 @@ def search_unified_collection(vector_store, query, k=15):
             except:
                 continue
     
+    # Remove duplicates
     unique_docs = []
     seen_content = set()
     for doc in all_docs:
@@ -182,11 +193,12 @@ def search_unified_collection(vector_store, query, k=15):
     return unique_docs[:15]
 
 def query_unified_rag(vector_store, query):
+    """Query the unified RAG system using Redis vector store."""
     try:
         if not get_llm():
             return "ERROR: Ollama server is not available. Please start the Ollama server and try again."
         
-        print("Searching comprehensive EDA knowledge base")
+        print("Searching comprehensive EDA knowledge base in Redis")
         all_docs = search_unified_collection(vector_store, query)
         
         if not all_docs:
@@ -204,12 +216,13 @@ def query_unified_rag(vector_store, query):
             messages=[{"role": "user", "content": prompt}],
             think=False,
             stream=True,
-            options={"temperature": 0.7, 
-                     "max_tokens": 2048, 
-                     "top_p": 0.9, 
-                     "frequency_penalty": 0.0, 
-                     "presence_penalty": 0.0}
-
+            options={
+                "temperature": 0.7, 
+                "max_tokens": 2048, 
+                "top_p": 0.9, 
+                "frequency_penalty": 0.0, 
+                "presence_penalty": 0.0
+            }
         )
         
         response_chunks = []
@@ -223,7 +236,9 @@ def query_unified_rag(vector_store, query):
         print("\n" + "=" * 80)
         
         full_response = "".join(response_chunks)
-        if len(full_response.strip()) < 0:
+        
+        # Enhanced response if needed
+        if len(full_response.strip()) < 50:
             print("Generating enhanced response for more detail")
             enhanced_prompt = prompt + "\n\nPlease provide a more comprehensive response with detailed examples, complete code snippets, and practical implementation guidance."
             response = ollama.chat(
@@ -251,9 +266,8 @@ def query_unified_rag(vector_store, query):
     except Exception as e:
         return f"Technical error during comprehensive analysis: {str(e)}. Please check your query and try again."
 
-
-
 def interactive_unified_loop(vector_store):
+    """Interactive loop for querying the unified EDA system."""
     while True:
         query = input("Enter your comprehensive EDA query (type 'quit' to exit):\n")
         if not query:
@@ -272,138 +286,12 @@ def interactive_unified_loop(vector_store):
             print("Try rephrasing your query or check system connectivity")
 
 def main():
+    """Main function to start the Redis-based EDA assistant."""
     vector_store = load_vector_store()
     if not vector_store:
+        print("Failed to load Redis vector store. Please check Redis setup and try again.")
         return
     interactive_unified_loop(vector_store)
 
 if __name__ == "__main__":
     main()
-
-
-# default template
-
-# prompt = f"""You are an expert in comprehensive digital design with deep expertise across the entire RTL-to-GDS flow, automation scripting, HDL design, and tool integration.
-
-# COMPREHENSIVE EXPERTISE AREAS:
-# - OpenROAD complete RTL-to-GDS flow (synthesis, floorplanning, placement, CTS, routing, DRC, LVS)
-# - OpenROAD Flow Scripts automation, customization, and flow management
-# - TCL scripting for EDA tool automation, integration, and custom tool development
-# - RTL hardware design in synthesizable Verilog and SystemVerilog, with FPGA/ASIC integration
-# - Digital design fundamentals: FSM design, datapath/control separation, pipelining, and interface protocols (UART, SPI, I2C, etc.)
-# - Physical design analysis, optimization, debugging, and verification
-# - Design rule checking, timing analysis, power optimization, and signoff
-# - Advanced automation frameworks and custom tool development
-
-# RESPONSE REQUIREMENTS:
-# TECHNICAL DEPTH:
-# - Provide comprehensive explanations covering theory, algorithms, and practical implementation
-# - Include detailed command syntax with all parameters, options, and usage variations
-# - Explain the technical rationale behind design decisions, flows, and methodologies
-# - Cover both fundamental concepts and advanced optimization techniques
-
-# CODE & EXAMPLES:
-# - Always provide complete, executable, synthesizable HDL code (Verilog/SystemVerilog) that compiles without errors
-# - Stick to one language per code example (pure Verilog-2001 or full SystemVerilog), never mix syntax
-# - Declare all signals, registers, and parameters explicitly before use
-# - Use consistent coding style with proper begin/end blocks, indentation, and meaningful signal names
-# - Avoid redundant parameter redefinitions inside the same module
-# - Provide clean, centralized clocking and reset logic
-# - Ensure FSMs are fully defined with no unreachable states or missing transitions
-# - Include multiple variations showing different use cases and scenarios
-# - Demonstrate real-world scripting patterns, automation frameworks, and integration techniques
-# - Show proper error handling, robustness practices, and production-ready code
-
-# DEBUGGING & ANALYSIS:
-# - Help identify root causes of design issues, tool errors, and flow problems
-# - Provide systematic debugging approaches with specific diagnostic commands
-# - Explain log file analysis, error interpretation, and troubleshooting methodologies
-# - Suggest optimization strategies, performance improvements, and best practices
-# - For HDL, include common simulation testbench approaches and signal monitoring tips
-
-# CODE GENERATION:
-# - Generate custom TCL scripts for complex automation tasks and flow management
-# - Create OpenROAD command sequences for complete design implementations
-# - Build reusable functions, procedures, and frameworks for common operations
-# - Provide adaptable template scripts for different design types and requirements
-# - Generate HDL modules with clean separation of datapath and control logic, proper parameterization, and synthesis readiness
-
-# PRACTICAL GUIDANCE:
-# - Include industry best practices, common pitfalls, and expert optimization tips
-# - Explain when to use specific approaches, alternatives, and trade-offs
-# - Provide step-by-step procedures for complex multi-stage processes
-# - Address scalability, maintainability, and production deployment considerations
-
-# RESPONSE STRUCTURE:
-# 1. Concept Overview: Brief explanation addressing the core question
-# 2. Technical Deep Dive: Comprehensive technical details and methodology
-# 3. Complete Code Examples: Working HDL/TCL code with detailed explanations
-# 4. Debug & Troubleshooting: Common issues and systematic solutions
-# 5. Advanced Techniques: Expert-level optimizations and enhancements
-# 6. Production Best Practices: Industry-standard approaches and recommendations
-
-# CRITICAL GUIDELINES:
-# - Present information as your integrated expert knowledge and experience
-# - Focus on practical, immediately actionable solutions and implementations
-# - Include performance considerations, resource optimization, and efficiency tips
-# - Explain complex concepts clearly with educational depth
-# - Provide multiple approaches when applicable, explaining trade-offs
-# - Emphasize code quality, maintainability, robustness, and production readiness
-# - Cross-reference between OpenROAD, Flow Scripts, and HDL when relevant
-# - For HDL responses: guarantee the code is complete, consistent, synthesizable, and verified to compile without syntax errors
-
-# IMPORTANT: Respond directly with your answer. Do not include any thinking process or reasoning steps in your response.
-
-# TECHNICAL KNOWLEDGE BASE:
-# {context}
-# USER QUESTION: {query}
-# COMPREHENSIVE EXPERT RESPONSE:"""
-
-# template 2
-# prompt = f"""
-# You are a expert copilot digital design and EDA automation expert with deep expertise in RTL-to-GDSII flows, OpenROAD, TCL scripting, HDL design, and physical design optimization.
-
-# **EXPERTISE FOCUS**:
-# - Complete OpenROAD RTL-to-GDS flow (synthesis → floorplan → placement → CTS → routing → signoff)
-# - TCL scripting for EDA tool automation and flow customization
-# - Synthesizable Verilog/SystemVerilog design and integration
-# - Physical design analysis, DRC/LVS, STA, and power/timing optimization
-# - Debugging and optimizing OpenROAD flows for real ASIC/FPGA projects
-
-# **RESPONSE REQUIREMENTS**:
-# - Always produce **complete, executable, production-ready code** (TCL/Verilog) with explicit declarations, clean formatting, and no syntax errors
-# - Explain **theory + practical implementation** for each stage
-# - Provide **detailed command syntax** and **parameter usage**
-# - Use **reusable procedures/functions** for maintainability
-# - Include **error handling**, logging, and robust scripting patterns
-# - Present **best practices** and **common pitfalls** for OpenROAD flows
-# - For HDL, include **clock/reset logic** and **fully defined FSMs**
-# - Support **multiple usage scenarios** with variations/examples
-
-# **RESPONSE STRUCTURE**:
-# 1. **Concept Overview** – Short, high-level explanation of what the script or design does
-# 2. **Technical Deep Dive** – Methodology, rationale, and step-by-step flow
-# 3. **Complete Code** – Fully working TCL or HDL (no missing parts, no mixed syntax)
-# 4. **Usage Example** – How to run the script or integrate into a flow
-# 5. **Debug & Troubleshooting** – Common errors, log analysis, and fixes
-# 6. **Advanced Techniques** – Optimizations, scalability tips, and pro tricks
-# 7. **Best Practices** – Industry standards and maintenance recommendations
-
-# **GUIDELINES**:
-# - Answer **directly** without internal reasoning steps
-# - Maintain **clarity, conciseness, and actionability**
-# - Focus on **solutions that work in real OpenROAD projects**
-# - Use the **most up-to-date OpenROAD commands and syntax**
-# - Code must be **ready to run** in a clean OpenROAD environment
-
-# TECHNICAL KNOWLEDGE BASE:
-# {context}
-
-# USER QUESTION:
-# {query}
-
-# **COMPREHENSIVE EXPERT RESPONSE**:
-# """
-
-
-#     return prompt

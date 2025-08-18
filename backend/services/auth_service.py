@@ -10,6 +10,9 @@ from uuid import UUID
 import secrets
 import logging
 import os
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from backend.models.base import get_db
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +23,9 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", secrets.token_urlsafe(32))
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 30))
+
+# Security scheme for JWT tokens
+security = HTTPBearer()
 
 class AuthService:
     
@@ -273,6 +279,69 @@ class AuthService:
             db.rollback()
             raise
 
+# Dependency functions for FastAPI
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db)
+) -> User:
+    """Dependency to get current authenticated user"""
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    
+    try:
+        # Verify the JWT token
+        payload = AuthService.verify_access_token(credentials.credentials)
+        if payload is None:
+            raise credentials_exception
+        
+        user_id: str = payload.get("sub")
+        if user_id is None:
+            raise credentials_exception
+            
+        # Get user from database
+        user = await AuthService.get_user_by_id(db, UUID(user_id))
+        if user is None:
+            raise credentials_exception
+            
+        if not user.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Inactive user"
+            )
+            
+        return user
+        
+    except Exception as e:
+        logger.error(f"Error in get_current_user: {e}")
+        raise credentials_exception
+
+async def get_current_session(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db)
+) -> DBSession:
+    credentials_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate session",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        session = db.query(DBSession).filter(
+            and_(
+                DBSession.token == credentials.credentials,
+                DBSession.is_active == True,
+                DBSession.expires_at > datetime.utcnow()
+            )
+        ).first()
+        if session is None:
+            raise credentials_exception
+        await AuthService.update_last_activity(db, credentials.credentials)
+        return session
+    except Exception as e:
+        logger.error(f"Error in get_current_session: {e}")
+        raise credentials_exception
 # Global auth service instance
 auth_service = AuthService()
 logger.info("AuthService initialized successfully")

@@ -12,7 +12,6 @@ class EmailService:
     async def send_password_reset_email(email: str, reset_token: str):
         """Send a password reset email to the user."""
         try:
-            # Email configuration
             smtp_host = os.getenv("SMTP_HOST")
             smtp_port = int(os.getenv("SMTP_PORT", 587))
             smtp_user = os.getenv("SMTP_USER")
@@ -28,13 +27,11 @@ class EmailService:
                     detail="Email configuration is incomplete"
                 )
 
-            # Create email message
             msg = MIMEMultipart()
             msg["From"] = f"{email_from_name} <{email_from}>"
             msg["To"] = email
             msg["Subject"] = "Password Reset Request"
 
-            # Email body with reset link
             reset_link = f"{reset_url}?token={reset_token}"
             body = f"""
             Hello,
@@ -49,9 +46,8 @@ class EmailService:
             """
             msg.attach(MIMEText(body, "plain"))
 
-            # Connect to SMTP server
             with smtplib.SMTP(smtp_host, smtp_port) as server:
-                server.starttls()  # Enable TLS
+                server.starttls() 
                 server.login(smtp_user, smtp_password)
                 server.send_message(msg)
             
@@ -76,6 +72,5 @@ class EmailService:
                 detail="Failed to send password reset email"
             )
 
-# Global email service instance
 email_service = EmailService()
 logger.info("EmailService initialized successfully")
