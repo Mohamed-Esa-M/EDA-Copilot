@@ -70,22 +70,26 @@ const ChatSidebar = ({
         </div>
         <ScrollArea className="flex-1 px-3">
           <div className="space-y-1 pb-4">
-            {chatHistory.map((chat) => (
-              <div
-                key={chat.chat_id}
-                className={`relative group mx-3 p-3 rounded-xl cursor-pointer transition-all duration-200 hover:bg-muted/60 hover:shadow-sm ${
-                  selectedChatId === chat.chat_id ? 'bg-muted/80 shadow-sm' : 'hover:translate-x-1'
-                }`}
-                onClick={() => {
-                  onSelectChat(chat.chat_id);
-                  navigate(`/${sessionId}/${chat.chat_id}`);
-                }}
-              >
-                <div>
-                  <h4 className="text-sm font-medium text-foreground">{truncateTitle(chat.title)}</h4>
-                </div>
-              </div>
-            ))}
+         {Array.isArray(chatHistory) && chatHistory.length > 0 ? (
+  chatHistory.map((chat) => (
+    <div
+      key={chat.chat_id}
+      className={`relative group mx-3 p-3 rounded-xl cursor-pointer transition-all duration-200 hover:bg-muted/60 hover:shadow-sm ${
+        selectedChatId === chat.chat_id ? 'bg-muted/80 shadow-sm' : 'hover:translate-x-1'
+      }`}
+      onClick={() => {
+        onSelectChat(chat.chat_id);
+        navigate(`/${sessionId}/${chat.chat_id}`);
+      }}
+    >
+      <div>
+        <h4 className="text-sm font-medium text-foreground">{truncateTitle(chat.title)}</h4>
+      </div>
+    </div>
+  ))
+) : (
+  <div className="text-center text-sm text-muted-foreground">No chat history available</div>
+)}
           </div>
         </ScrollArea>
       </div>

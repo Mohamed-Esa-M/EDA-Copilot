@@ -8,39 +8,43 @@ import { ArrowLeft, Key, User, Monitor, Eye, EyeOff, Check, AlertTriangle } from
 import Profile from '../../pages/chat/profile';
 import Sessions from '../../pages/chat/sessions';
 
-const ChatSettings = ({ onBack, apiKeys, setApiKeys }) => {
+const ChatSettings = ({ onBack, apiKeys = {}, setApiKeys }) => {
   const [showApiKeys, setShowApiKeys] = useState({
     openai: false,
     google: false,
-    anthropic: false
+    anthropic: false,
   });
   const [savedKeys, setSavedKeys] = useState({
     openai: false,
     google: false,
-    anthropic: false
+    anthropic: false,
   });
 
   const handleApiKeyChange = (provider, value) => {
+    if (!setApiKeys) {
+      console.error('setApiKeys is not provided to ChatSettings');
+      return;
+    }
     setApiKeys((prev) => ({
       ...prev,
-      [provider]: value
+      [provider]: value,
     }));
     setSavedKeys((prev) => ({
       ...prev,
-      [provider]: false
+      [provider]: false,
     }));
   };
 
   const handleSaveApiKey = (provider) => {
-    if (apiKeys[provider].trim()) {
+    if (apiKeys[provider]?.trim()) {
       setSavedKeys((prev) => ({
         ...prev,
-        [provider]: true
+        [provider]: true,
       }));
       setTimeout(() => {
         setSavedKeys((prev) => ({
           ...prev,
-          [provider]: false
+          [provider]: false,
         }));
       }, 2000);
     }
@@ -49,7 +53,7 @@ const ChatSettings = ({ onBack, apiKeys, setApiKeys }) => {
   const toggleShowApiKey = (provider) => {
     setShowApiKeys((prev) => ({
       ...prev,
-      [provider]: !prev[provider]
+      [provider]: !prev[provider],
     }));
   };
 
@@ -59,22 +63,22 @@ const ChatSettings = ({ onBack, apiKeys, setApiKeys }) => {
       name: 'OpenAI',
       description: 'For GPT-4, GPT-3.5, and other OpenAI models',
       placeholder: 'sk-...',
-      website: 'https://platform.openai.com/api-keys'
+      website: 'https://platform.openai.com/api-keys',
     },
     {
       id: 'google',
       name: 'Google AI',
       description: 'For Gemini Pro and other Google AI models',
       placeholder: 'AIza...',
-      website: 'https://makersuite.google.com/app/apikey'
+      website: 'https://makersuite.google.com/app/apikey',
     },
     {
       id: 'anthropic',
       name: 'Anthropic',
       description: 'For Claude 3 and other Anthropic models',
       placeholder: 'sk-ant-...',
-      website: 'https://console.anthropic.com/account/keys'
-    }
+      website: 'https://console.anthropic.com/account/keys',
+    },
   ];
 
   return (
@@ -160,7 +164,7 @@ const ChatSettings = ({ onBack, apiKeys, setApiKeys }) => {
                       <Input
                         type={showApiKeys[provider.id] ? 'text' : 'password'}
                         placeholder={provider.placeholder}
-                        value={apiKeys[provider.id]}
+                        value={apiKeys[provider.id] || ''} // Fallback to empty string
                         onChange={(e) => handleApiKeyChange(provider.id, e.target.value)}
                         className="pr-10"
                       />
@@ -176,7 +180,7 @@ const ChatSettings = ({ onBack, apiKeys, setApiKeys }) => {
                     </div>
                     <Button
                       onClick={() => handleSaveApiKey(provider.id)}
-                      disabled={!apiKeys[provider.id].trim()}
+                      disabled={!apiKeys[provider.id]?.trim()}
                       variant={savedKeys[provider.id] ? 'outline' : 'default'}
                       className="min-w-[100px]"
                     >
@@ -204,5 +208,4 @@ const ChatSettings = ({ onBack, apiKeys, setApiKeys }) => {
     </div>
   );
 };
-
 export default ChatSettings;

@@ -13,27 +13,66 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from '../../components/ui/dropdown-menu';
-import { useChat } from '../../contexts/chatContext';
-import { chatService } from '../../services/chatService';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '../../components/ui/dialog';
+import { Input } from '../../components/ui/input';
+import { ChatProvider, useChat } from '../../contexts/chatContext';
 import ChatSidebar from '../../components/chat/chatSidebar';
 import ChatMessages from '../../components/chat/chatMessages';
-import ChatInput from '../../components/chat/chatInput';
 import ChatSettings from '../../components/chat/chatSettings';
+import ChatWelcome from '../../components/chat/chatWelcome';
+import ChatInput from '../../components/chat/chatInput';
+import { chatService } from '../../services/chatService';
 
-const Dashboard = ({ initialChatId }) => {
+// Error Boundary Component
+class ErrorBoundary extends React.Component {
+  state = { hasError: false, error: null };
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-4">
+          <h2 className="text-lg font-semibold">Something went wrong.</h2>
+          <p className="text-sm text-muted-foreground">{this.state.error?.message || 'Unknown error'}</p>
+          <Button onClick={() => window.location.reload()} className="mt-2">
+            Reload
+          </Button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const DashboardContent = ({ initialChatId, sessionId }) => {
   const { user, logout } = useAuth();
   const { sidebarCollapsed, setSidebarCollapsed } = useUserPreferences();
-  const { sessionId } = useParams();
   const navigate = useNavigate();
-  const { currentChatId, messages, loading, error, startNewChat, sendMessage, getChatMessages, fetchChatHistory } = useChat();
-  
+  const { 
+    currentChatId, 
+    setMessages, 
+    messages, 
+    chatHistory, 
+    loading, 
+    error, 
+    startNewChat, 
+    getChatMessages, 
+    fetchChatHistory,
+    getAvailableModels,
+    availableModels 
+  } = useChat();
+
   // Local state
   const [activeView, setActiveView] = useState('chat');
   const [inputMessage, setInputMessage] = useState('');
-  const [selectedModel, setSelectedModel] = useState('mistral'); // Default to local model
+  const [selectedModel, setSelectedModel] = useState('mistral');
   const [apiKeys, setApiKeys] = useState({ openai: '', google: '', anthropic: '' });
   const [isCreatingChat, setIsCreatingChat] = useState(false);
-  const [availableModels, setAvailableModels] = useState([]);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [newChatTitle, setNewChatTitle] = useState('');
 
   // Load API keys from localStorage
   useEffect(() => {
@@ -48,136 +87,248 @@ const Dashboard = ({ initialChatId }) => {
     loadApiKeys();
   }, []);
 
-  // Fetch available models on mount
-  useEffect(() => {
-    const fetchModels = async () => {
-      if (!user || !sessionId) return;
-      
-      try {
-        console.log('Fetching models for session:', sessionId);
-        const response = await chatService.getAvailableModels(sessionId);
-        const models = response.data || [];
-        console.log('Dashboard received models:', models);
-        setAvailableModels(models);
-        
-        // Set default model to first available local model if current model doesn't exist
-        if (models.length > 0) {
-          const currentModelExists = models.some(m => m.id === selectedModel);
-          if (!currentModelExists) {
-            const localModel = models.find(m => m.provider === 'ollama');
-            if (localModel) {
-              console.log('Setting default model to:', localModel.id);
-              setSelectedModel(localModel.id);
-            }
-          }
-        }
-      } catch (error) {
-        console.error('Failed to fetch models in Dashboard:', error);
-      }
-    };
-
-    fetchModels();
-  }, [user, sessionId]);
-
   // Fetch chat history and messages when chatId is available
   useEffect(() => {
     if (user && sessionId === user.session_id) {
-      fetchChatHistory().catch((error) => console.error('Fetch chat history error:', error));
+      console.log('dashboard.jsx: Fetching chat history for session:', sessionId);
+      fetchChatHistory().catch((error) => console.error('dashboard.jsx: Fetch chat history error:', error));
       if (currentChatId) {
-        getChatMessages(currentChatId).catch((error) => console.error('Fetch messages error:', error));
+        console.log('dashboard.jsx: Fetching messages for chat:', currentChatId);
+        getChatMessages(currentChatId).catch((error) => console.error('dashboard.jsx: Fetch messages error:', error));
       }
     }
   }, [user, sessionId, currentChatId, fetchChatHistory, getChatMessages]);
 
-  // Handle model refresh
-  const handleRefreshModels = async () => {
-    if (!user || !sessionId) return;
-    try {
-      const response = await chatService.getAvailableModels(sessionId);
-      const models = response.data || [];
-      console.log('Dashboard refreshed models:', models);
-      setAvailableModels(models);
-      if (models.length > 0) {
-        const currentModelExists = models.some(m => m.id === selectedModel);
-        if (!currentModelExists) {
-          const localModel = models.find(m => m.provider === 'ollama');
-          if (localModel) {
-            console.log('Setting default model to:', localModel.id);
-            setSelectedModel(localModel.id);
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Failed to refresh models in Dashboard:', error);
+  // Validate session ownership before any chat operations
+  const validateSession = () => {
+    if (!user || !sessionId || user.session_id !== sessionId) {
+      console.error('dashboard.jsx: Session validation failed', {
+        user: user ? { username: user.username, session_id: user.session_id } : null,
+        sessionId,
+        match: user?.session_id === sessionId
+      });
+      throw new Error('Session validation failed. Please log in again.');
     }
+    return true;
   };
 
   // Handle logout
   const handleLogout = async () => {
     try {
+      console.log('dashboard.jsx: Initiating logout');
       await logout();
       navigate('/auth/login', { replace: true });
     } catch (error) {
-      console.error('Logout failed:', error.message);
+      console.error('dashboard.jsx: Logout failed:', error.message);
       alert('Failed to log out. Please try again.');
     }
   };
 
+  // Handle new chat creation
+  const handleNewChat = async () => {
+    if (isCreatingChat) return;
+    
+    try {
+      validateSession();
+      setIsCreatingChat(true);
+      
+      const title = newChatTitle.trim() || 'New Conversation';
+      console.log('dashboard.jsx: Starting new chat with title:', title);
+      
+      const chatResponse = await startNewChat({ title, model_name: selectedModel });
+      const newChatId = chatResponse.chat_id;
+      
+      console.log('dashboard.jsx: New chat created:', newChatId);
+      navigate(`/${sessionId}/chat/${newChatId}`);
+      setIsDialogOpen(false);
+      setNewChatTitle('');
+    } catch (error) {
+      console.error('dashboard.jsx: Failed to start new chat:', {
+        message: error.message,
+        response: error.response
+      });
+      alert(`Failed to start new chat: ${error.message}`);
+    } finally {
+      setIsCreatingChat(false);
+    }
+  };
+
+  // Handle new chat and send message with streaming
   const handleNewChatAndSendMessage = async (prompt) => {
     if (isCreatingChat || loading) return;
-    setIsCreatingChat(true);
+    
     try {
-      // Create chat with title as first 10 words of prompt
+      validateSession();
+      setIsCreatingChat(true);
+      
       const words = prompt.trim().split(/\s+/);
       const title = words.slice(0, 10).join(' ') || 'New Conversation';
-      const chatResponse = await startNewChat({ title });
+      
+      console.log('dashboard.jsx: Starting new chat and sending message', { title, prompt });
+      
+      const chatResponse = await startNewChat({ title, model_name: selectedModel });
       const newChatId = chatResponse.chat_id;
-
-      // Send the initial message
-      await sendMessage(newChatId, {
+      
+      console.log('dashboard.jsx: New chat created:', newChatId);
+      navigate(`/${sessionId}/chat/${newChatId}`);
+      
+      await handleSendMessage(newChatId, {
         message_text: prompt,
         message_role: 'user',
       });
-
-      // Navigate to the new chat and fetch messages
-      navigate(`/${sessionId}/chat/${newChatId}`);
-      await getChatMessages(newChatId);
-      setInputMessage('');
     } catch (error) {
-      console.error('Failed to start chat and send message:', error.message);
-      alert('Failed to start chat and send message. Please try again.');
-    } finally {
+      console.error('dashboard.jsx: Failed to start chat and send message:', {
+        message: error.message,
+        response: error.response
+      });
+      alert(`Failed to start chat and send message: ${error.message}`);
       setIsCreatingChat(false);
     }
   };
 
   const handleSelectChat = async (chatId) => {
     try {
+      validateSession();
+      console.log('dashboard.jsx: Selecting chat:', chatId);
       await getChatMessages(chatId);
       setActiveView('chat');
       setInputMessage('');
       navigate(`/${sessionId}/chat/${chatId}`);
     } catch (error) {
-      console.error('Failed to fetch messages:', error.message);
+      console.error('dashboard.jsx: Failed to fetch messages:', {
+        message: error.message,
+        response: error.response
+      });
       alert('Failed to load chat messages. Please try again.');
     }
   };
 
+  // Handle sending message with streaming
   const handleSendMessage = async (chatId, messageData) => {
     if (!messageData.message_text.trim() || loading || !chatId) return;
+
     try {
-      await sendMessage(chatId, messageData);
-      await getChatMessages(chatId); // Refresh messages after sending
-      setInputMessage('');
+      validateSession();
     } catch (error) {
-      console.error('Failed to send message:', error.message);
-      alert('Failed to send message. Please try again.');
+      alert(error.message);
+      navigate('/auth/login', { replace: true });
+      return;
+    }
+
+    setIsCreatingChat(true);
+    const userMessage = { 
+      role: 'user', 
+      content: messageData.message_text,
+      id: `user-${Date.now()}`
+    };
+
+    // Add user message immediately
+    setMessages(prev => [...prev, userMessage]);
+    setInputMessage('');
+
+    // Create assistant message placeholder
+    const assistantMessageId = `assistant-${Date.now()}`;
+    const assistantMessage = { 
+      id: assistantMessageId, 
+      role: 'assistant', 
+      content: '', 
+      isStreaming: true 
+    };
+    setMessages(prev => [...prev, assistantMessage]);
+
+    try {
+      await chatService.sendMessageStream(
+        sessionId,
+        chatId,
+        {
+          message_text: messageData.message_text,
+          model_name: selectedModel,
+        },
+        // onChunk callback
+        (chunk) => {
+          if (chunk.message_text) {
+            setMessages(prev => 
+              prev.map(msg => 
+                msg.id === assistantMessageId 
+                  ? { ...msg, content: msg.content + chunk.message_text }
+                  : msg
+              )
+            );
+          }
+        },
+        // onComplete callback
+        async () => {
+          setMessages(prev => 
+            prev.map(msg => 
+              msg.id === assistantMessageId 
+                ? { ...msg, isStreaming: false }
+                : msg
+            )
+          );
+          // Refresh messages from server to get proper IDs
+          setTimeout(() => {
+            getChatMessages(chatId).catch(console.error);
+          }, 500);
+          setIsCreatingChat(false);
+        },
+        // onError callback
+        (error) => {
+          console.error('dashboard.jsx: Streaming error:', error);
+          let errorMessage = 'Sorry, there was an error processing your message.';
+          
+          // Handle specific error cases
+          if (error.message?.includes('403') || error.message?.includes('Forbidden')) {
+            errorMessage = 'Access denied. Please check your session and try logging in again.';
+          } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+            errorMessage = 'Network error. Please check your connection and try again.';
+          }
+          
+          setMessages(prev => 
+            prev.map(msg => 
+              msg.id === assistantMessageId 
+                ? { 
+                    ...msg, 
+                    content: errorMessage, 
+                    isStreaming: false,
+                    isError: true 
+                  }
+                : msg
+            )
+          );
+          setIsCreatingChat(false);
+        }
+      );
+    } catch (error) {
+      console.error('dashboard.jsx: Failed to send message:', {
+        message: error.message,
+        response: error.response
+      });
+      
+      let errorMessage = 'Sorry, there was an error processing your message.';
+      if (error.message?.includes('403') || error.message?.includes('Forbidden')) {
+        errorMessage = 'Access denied. Please refresh the page and try again.';
+      }
+      
+      setMessages(prev => 
+        prev.map(msg => 
+          msg.id === assistantMessageId 
+            ? { 
+                ...msg, 
+                content: errorMessage, 
+                isStreaming: false,
+                isError: true 
+              }
+            : msg
+        )
+      );
+      setIsCreatingChat(false);
     }
   };
 
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
+      console.log('dashboard.jsx: Handling key press for message:', inputMessage);
       if (!currentChatId) {
         handleNewChatAndSendMessage(inputMessage);
       } else {
@@ -190,12 +341,13 @@ const Dashboard = ({ initialChatId }) => {
   };
 
   const handleOpenSettings = () => {
+    console.log('dashboard.jsx: Opening settings');
     setActiveView('settings');
   };
 
   const handleBackToChat = () => {
+    console.log('dashboard.jsx: Returning to chat view');
     setActiveView('chat');
-    // Reload API keys in case they were updated
     const updatedKeys = {
       openai: localStorage.getItem('apiKey_openai') || '',
       google: localStorage.getItem('apiKey_google') || '',
@@ -205,18 +357,22 @@ const Dashboard = ({ initialChatId }) => {
   };
 
   const handleModelChange = (modelId) => {
-    console.log('Dashboard: Model changed to:', modelId);
+    console.log('dashboard.jsx: Model changed to:', modelId);
     setSelectedModel(modelId);
   };
 
-  const getModelProvider = (modelId) => {
-    // Check if it's a local Ollama model first
-    const localModel = availableModels.find(m => m.id === modelId && m.provider === 'ollama');
-    if (localModel) {
-      return null; // No API key required for local models
+  // Handle model refresh
+  const handleRefreshModels = async () => {
+    try {
+      validateSession();
+      console.log('dashboard.jsx: Refreshing available models');
+      await getAvailableModels(sessionId);
+    } catch (error) {
+      console.error('dashboard.jsx: Failed to refresh models:', error);
     }
+  };
 
-    // Check external providers
+  const getModelProvider = (modelId) => {
     const modelMap = {
       'gpt-4o': 'openai',
       'gpt-4-turbo': 'openai',
@@ -289,14 +445,15 @@ const Dashboard = ({ initialChatId }) => {
         {/* Sidebar */}
         <ChatSidebar
           collapsed={sidebarCollapsed}
-          onNewChat={handleNewChatAndSendMessage}
+          onNewChat={() => setIsDialogOpen(true)}
           onSelectChat={handleSelectChat}
           onOpenSettings={handleOpenSettings}
           selectedChatId={currentChatId}
           activeView={activeView}
+          chatHistory={chatHistory}
         />
 
-        {/* Main Chat Area - Full height container */}
+        {/* Main Chat Area */}
         <main className="flex-1 relative overflow-hidden">
           {activeView === 'settings' ? (
             <ChatSettings
@@ -304,69 +461,103 @@ const Dashboard = ({ initialChatId }) => {
               apiKeys={apiKeys}
               setApiKeys={setApiKeys}
             />
+          ) : !currentChatId ? (
+            <ChatWelcome onNewChat={() => setIsDialogOpen(true)} />
           ) : (
             <div className="h-full flex flex-col relative">
-              {/* Error Alert - Fixed position */}
+              {/* Error Alert */}
               {error && (
                 <Alert variant="destructive" className="m-4 mb-0 flex-shrink-0 z-10">
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
 
-              {/* Chat Messages - Takes remaining space */}
+              {/* Chat Messages */}
               <div className="flex-1 overflow-hidden relative">
-                {currentChatId ? (
-                  <ChatMessages
-                    messages={messages}
-                    isLoading={loading}
-                    user={user}
-                    className="h-full"
-                  />
-                ) : (
-                  <div className="h-full flex items-center justify-center">
-                    <div className="text-center space-y-4 max-w-md">
-                      <h2 className="text-2xl font-semibold text-muted-foreground">
-                        Copilot
-                      </h2>
-                      <p className="text-muted-foreground">
-                        Start a new conversation by typing a message below or select an existing chat from the sidebar.
-                      </p>
-                     
-                    </div>
-                  </div>
-                )}
+                <ChatMessages
+                  messages={messages}
+                  isLoading={loading}
+                  user={user}
+                  className="h-full"
+                />
+              </div>
 
-                {/* Chat Input Overlay - Absolute positioned at bottom */}
-                <div className="absolute bottom-0 left-0 right-0 z-30">
-                  <ChatInput
-                    message={inputMessage}
-                    setMessage={setInputMessage}
-                    onSend={() => {
-                      if (!currentChatId) {
-                        handleNewChatAndSendMessage(inputMessage);
-                      } else {
-                        handleSendMessage(currentChatId, {
-                          message_text: inputMessage,
-                          message_role: 'user',
-                        });
-                      }
-                    }}
-                    onKeyPress={handleKeyPress}
-                    isLoading={isCreatingChat || loading}
-                    selectedModel={selectedModel}
-                    onModelChange={handleModelChange}
-                    onOpenSettings={handleOpenSettings}
-                    hasApiKey={hasRequiredApiKey()}
-                    availableModels={availableModels}
-                    onRefreshModels={handleRefreshModels}
-                  />
-                </div>
+              {/* Chat Input */}
+              <div className="absolute bottom-0 left-0 right-0 z-30">
+                <ChatInput
+                  message={inputMessage}
+                  setMessage={setInputMessage}
+                  onSend={() => {
+                    console.log('dashboard.jsx: Sending message from ChatInput');
+                    if (!currentChatId) {
+                      handleNewChatAndSendMessage(inputMessage);
+                    } else {
+                      handleSendMessage(currentChatId, {
+                        message_text: inputMessage,
+                        message_role: 'user',
+                      });
+                    }
+                  }}
+                  onKeyPress={handleKeyPress}
+                  isLoading={isCreatingChat || loading}
+                  selectedModel={selectedModel}
+                  onModelChange={handleModelChange}
+                  onOpenSettings={handleOpenSettings}
+                  hasApiKey={hasRequiredApiKey()}
+                  availableModels={availableModels || []}
+                  onRefreshModels={handleRefreshModels}
+                />
               </div>
             </div>
           )}
         </main>
       </div>
+
+      {/* New Chat Dialog */}
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Start New Conversation</DialogTitle>
+            <DialogDescription>
+              Enter a title for your new conversation or leave it blank to use the default title.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <Input
+              value={newChatTitle}
+              onChange={(e) => setNewChatTitle(e.target.value)}
+              placeholder="Enter conversation title..."
+              className="w-full"
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleNewChat}
+              disabled={isCreatingChat}
+            >
+              {isCreatingChat ? 'Creating...' : 'Create'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+};
+
+const Dashboard = ({ initialChatId }) => {
+  const { sessionId } = useParams();
+  return (
+    <ErrorBoundary>
+      <ChatProvider sessionId={sessionId}>
+        <DashboardContent initialChatId={initialChatId} sessionId={sessionId} />
+      </ChatProvider>
+    </ErrorBoundary>
   );
 };
 

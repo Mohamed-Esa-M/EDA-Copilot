@@ -23,7 +23,7 @@ from backend.models.base import get_db
 from backend.models.conversation_metadata import ConversationMetadata
 from backend.models.conversation_history import ConversationHistory
 from backend.services.auth_service import get_current_user, get_current_session
-from uuid import uuid4, UUID  # Changed import from uuid.UUID to uuid.uuid4
+from uuid import uuid4, UUID
 from typing import List
 import logging
 import json

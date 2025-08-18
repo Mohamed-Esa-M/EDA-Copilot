@@ -1,4 +1,4 @@
-import { API_BASE_URL, COOKIE_NAMES } from '../utils/constant';
+import { API_BASE_URL, COOKIE_NAMES, COOKIE_EXPIRY_DAYS } from '../utils/constant';
 import { getCookieValue, deleteAllAuthCookies, setCookie } from '../utils/storageUtils';
 
 class ApiClient {
@@ -6,15 +6,26 @@ class ApiClient {
     this.baseURL = API_BASE_URL;
     this.isRefreshing = false;
     this.refreshSubscribers = [];
+    this.token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN); // Initialize token
+    this.defaultHeaders = {
+      'Content-Type': 'application/json',
+      ...(this.token && { Authorization: `Bearer ${this.token}` }),
+    };
   }
 
   async request(endpoint, options = {}) {
     const url = `${this.baseURL}${endpoint}`;
-    const token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
+    this.token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN); // Refresh token before request
+
+    // ADD THIS CHECK
+    if (!this.token && !options._isPublicEndpoint) {
+      console.error('ApiClient: No access token available');
+      throw new Error('Not authenticated');
+    }
 
     const defaultHeaders = {
       'Content-Type': 'application/json',
-      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(this.token && { Authorization: `Bearer ${this.token}` }),
     };
 
     const config = {
@@ -28,16 +39,17 @@ class ApiClient {
 
     try {
       const response = await fetch(url, config);
-      
-      // Handle 401 responses with token refresh
+
       if (response.status === 401 && !options._retry) {
         return this.handleTokenRefresh(endpoint, { ...options, _retry: true });
       }
 
-      // Handle non-JSON responses
       const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('text/event-stream')) {
+        return response; // Return raw response for streaming
+      }
+
       let data;
-      
       if (contentType && contentType.includes('application/json')) {
         data = await response.json();
       } else {
@@ -89,9 +101,11 @@ class ApiClient {
       }
 
       const data = await response.json();
-      
+
       if (data.access_token) {
-        setCookie(COOKIE_NAMES.ACCESS_TOKEN, data.access_token, 7);
+        setCookie(COOKIE_NAMES.ACCESS_TOKEN, data.access_token, COOKIE_EXPIRY_DAYS);
+        this.token = data.access_token; // Update instance token
+        this.defaultHeaders['Authorization'] = `Bearer ${data.access_token}`;
       }
 
       const retryResult = await this.request(endpoint, options);

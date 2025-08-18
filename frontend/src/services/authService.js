@@ -1,77 +1,109 @@
-// src/services/authService.js
 import apiClient from './apiClient';
 import { setCookie, getCookieValue, deleteAllAuthCookies } from '../utils/storageUtils';
 import { COOKIE_NAMES, COOKIE_EXPIRY_DAYS } from '../utils/constant';
 
 export const authService = {
   async login(email, password) {
-    const response = await apiClient.post('/auth/login', { email, password });
-    
-    // Store only security tokens in cookies
-    setCookie(COOKIE_NAMES.ACCESS_TOKEN, response.access_token, COOKIE_EXPIRY_DAYS);
-    setCookie(COOKIE_NAMES.SESSION_ID, response.session_id, COOKIE_EXPIRY_DAYS);
-    
-    return response;
+    try {
+      const response = await apiClient.post('/auth/login', { email, password });
+      setCookie(COOKIE_NAMES.ACCESS_TOKEN, response.access_token, COOKIE_EXPIRY_DAYS);
+      setCookie(COOKIE_NAMES.SESSION_ID, response.session_id, COOKIE_EXPIRY_DAYS);
+      return response;
+    } catch (error) {
+      console.error('Login error:', error.message);
+      throw error;
+    }
   },
 
   async register(email, username, password) {
-    const response = await apiClient.post('/auth/register', { email, username, password });
-    return response;
+    try {
+      const response = await apiClient.post('/auth/register', { email, username, password });
+      return response;
+    } catch (error) {
+      console.error('Register error:', error.message);
+      throw error;
+    }
   },
 
   async getCurrentUser() {
-    const response = await apiClient.get('/auth/user');
-    return response;
+    try {
+      const response = await apiClient.get('/auth/user');
+      return response; // Fetch-based apiClient returns raw data
+    } catch (error) {
+      throw new Error(`Failed to fetch current user: ${error.message}`);
+    }
   },
 
   async refreshToken() {
-    const refreshToken = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
+    const refreshToken = getCookieValue(COOKIE_NAMES.REFRESH_TOKEN); // Updated to use REFRESH_TOKEN
     if (!refreshToken) {
       throw new Error('No refresh token available');
     }
-    
-    const response = await apiClient.post('/auth/refresh', { refresh_token: refreshToken });
-    setCookie(COOKIE_NAMES.ACCESS_TOKEN, response.access_token, COOKIE_EXPIRY_DAYS);
-    
-    return response;
+    try {
+      const response = await apiClient.post('/auth/refresh', { refresh_token: refreshToken });
+      setCookie(COOKIE_NAMES.ACCESS_TOKEN, response.access_token, COOKIE_EXPIRY_DAYS);
+      return response;
+    } catch (error) {
+      console.error('Refresh token error:', error.message);
+      throw error;
+    }
   },
 
   async forgotPassword(email) {
-    const response = await apiClient.post('/auth/forgot-password', { email });
-    return response;
+    try {
+      const response = await apiClient.post('/auth/forgot-password', { email });
+      return response;
+    } catch (error) {
+      console.error('Forgot password error:', error.message);
+      throw error;
+    }
   },
 
   async resetPassword(token, newPassword) {
-    const response = await apiClient.post('/auth/reset-password', { 
-      token, 
-      new_password: newPassword 
-    });
-    return response;
+    try {
+      const response = await apiClient.post('/auth/reset-password', { 
+        token, 
+        new_password: newPassword 
+      });
+      return response;
+    } catch (error) {
+      console.error('Reset password error:', error.message);
+      throw error;
+    }
   },
 
   async logout() {
     try {
       const response = await apiClient.post('/auth/logout');
-      return response;
-    } finally {
-      // Clear only security cookies, keep localStorage config
       deleteAllAuthCookies();
+      return response;
+    } catch (error) {
+      console.error('Logout error:', error.message);
+      deleteAllAuthCookies();
+      throw error;
     }
   },
 
   async logoutAll() {
     try {
       const response = await apiClient.post('/auth/logout-all');
-      return response;
-    } finally {
-      // Clear only security cookies, keep localStorage config
       deleteAllAuthCookies();
+      return response;
+    } catch (error) {
+      console.error('Logout all error:', error.message);
+      deleteAllAuthCookies();
+      throw error;
     }
   },
 
   async getSessions() {
-    const response = await apiClient.get('/auth/sessions');
-    return response;
+    try {
+      const response = await apiClient.get('/auth/sessions');
+      return response;
+    } catch (error) {
+      console.error('Get sessions error:', error.message);
+      throw error;
+    }
   },
 
   isAuthenticated() {

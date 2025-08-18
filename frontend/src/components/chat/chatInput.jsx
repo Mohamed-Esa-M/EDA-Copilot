@@ -14,6 +14,7 @@ import { Send, Settings, Paperclip, ArrowUp, ChevronDown, RefreshCw } from 'luci
 import { chatService } from '../../services/chatService';
 import { useAuth } from '../../contexts/authContext';
 import { useParams } from 'react-router-dom';
+import { useChat } from '../../contexts/chatContext';
 
 const ChatInput = ({
   message,
@@ -31,7 +32,43 @@ const ChatInput = ({
   const textareaRef = useRef(null);
   const { user } = useAuth();
   const { sessionId } = useParams();
+  const { getAvailableModels, availableModels: contextModels } = useChat();
   const [loadingModels, setLoadingModels] = useState(false);
+  const [hasFetched, setHasFetched] = useState(false);
+
+  useEffect(() => {
+    console.log('ChatInput.jsx: Initial availableModels prop received:', {
+      availableModels,
+      isArray: Array.isArray(availableModels),
+      length: Array.isArray(availableModels) ? availableModels.length : 'N/A',
+    });
+    console.log('ChatInput.jsx: Initial context availableModels received:', {
+      contextModels,
+      isArray: Array.isArray(contextModels),
+      length: Array.isArray(contextModels) ? contextModels.length : 'N/A',
+    });
+  }, [availableModels, contextModels]);
+
+  useEffect(() => {
+    console.log('ChatInput.jsx: Component mounted, checking conditions for model refresh:', {
+      sessionId,
+      user: user ? { username: user.username } : null,
+      onRefreshModels: !!onRefreshModels,
+      getAvailableModels: typeof getAvailableModels,
+    });
+    if (sessionId && user && !hasFetched && (onRefreshModels || getAvailableModels)) {
+      if (onRefreshModels) {
+        console.log('ChatInput.jsx: Triggering initial model refresh on mount via onRefreshModels');
+        refreshModels();
+      } else if (getAvailableModels && availableModels.length === 0 && contextModels.length === 0) {
+        console.log('ChatInput.jsx: onRefreshModels not provided, attempting direct fetch with getAvailableModels');
+        fetchModelsDirectly();
+      }
+      setHasFetched(true);
+    } else {
+      console.log('ChatInput.jsx: Skipping initial model refresh due to invalid conditions or already fetched');
+    }
+  }, [sessionId, user, onRefreshModels, getAvailableModels, availableModels.length, contextModels.length, hasFetched]);
 
   const adjustTextareaHeight = () => {
     const textarea = textareaRef.current;
@@ -56,16 +93,62 @@ const ChatInput = ({
   };
 
   const refreshModels = async () => {
-    if (!sessionId || !user || loadingModels || !onRefreshModels) return;
-    
+    if (!sessionId || !user || loadingModels || !onRefreshModels) {
+      console.log('ChatInput.jsx: Skipping refreshModels due to invalid conditions:', {
+        sessionId,
+        user: user ? { username: user.username } : null,
+        loadingModels,
+        onRefreshModels: !!onRefreshModels,
+      });
+      return;
+    }
     setLoadingModels(true);
+    console.log('ChatInput.jsx: Starting model refresh for session:', sessionId);
     try {
       await onRefreshModels();
-      console.log('Refreshed models via parent Dashboard');
+      console.log('ChatInput.jsx: Model refresh completed, awaiting updated availableModels prop');
     } catch (error) {
-      console.error('Failed to refresh models:', error);
+      console.error('ChatInput.jsx: Failed to refresh models:', {
+        message: error.message,
+        status: error.status,
+        response: error.response,
+        stack: error.stack,
+      });
     } finally {
       setLoadingModels(false);
+      console.log('ChatInput.jsx: Model refresh finished, loadingModels set to false');
+    }
+  };
+
+  const fetchModelsDirectly = async () => {
+    if (!sessionId || !user || loadingModels || !getAvailableModels) {
+      console.log('ChatInput.jsx: Skipping direct fetch due to invalid conditions:', {
+        sessionId,
+        user: user ? { username: user.username } : null,
+        loadingModels,
+        getAvailableModels: !!getAvailableModels,
+      });
+      return;
+    }
+    setLoadingModels(true);
+    console.log('ChatInput.jsx: Starting direct model fetch for session:', sessionId);
+    try {
+      const models = await getAvailableModels(sessionId);
+      console.log('ChatInput.jsx: Models fetched directly:', {
+        models,
+        isArray: Array.isArray(models),
+        length: Array.isArray(models) ? models.length : 'N/A',
+      });
+    } catch (error) {
+      console.error('ChatInput.jsx: Failed to fetch models directly:', {
+        message: error.message,
+        status: error.status,
+        response: error.response,
+        stack: error.stack,
+      });
+    } finally {
+      setLoadingModels(false);
+      console.log('ChatInput.jsx: Direct model fetch finished, loadingModels set to false');
     }
   };
 
@@ -73,53 +156,53 @@ const ChatInput = ({
     ollama: {
       name: 'Default Models',
       requiresApi: false,
-      models: availableModels.length > 0 
-        ? availableModels.map(model => ({
-            id: model.full_name.split(':')[0] || model.full_name, // Extract base name before colon
-            name: model.full_name.split(':')[0]?.replace('-', ' ').toUpperCase() || model.full_name, // Capitalize base name
-            provider: 'ollama',
-            requiresApi: false,
+      models: (availableModels.length > 0 ? availableModels : contextModels).length > 0 
+        ? (availableModels.length > 0 ? availableModels : contextModels).map(model => ({
+            id: model.id || model.full_name.split(':')[0],
+            name: model.name || model.full_name.split(':')[0]?.replace('-', ' ').toUpperCase(),
+            provider: model.provider || 'ollama',
+            requiresApi: model.requiresApi || false,
             full_name: model.full_name,
           }))
         : [
-            { id: 'mistral', name: 'Mistral 7B (Local)', provider: 'ollama', requiresApi: false },
-            { id: 'llama2', name: 'Llama 2 (Local)', provider: 'ollama', requiresApi: false },
+            { id: 'mistral', name: 'Mistral 7B (Local)', provider: 'ollama', requiresApi: false, full_name: 'mistral:latest' },
+            { id: 'llama2', name: 'Llama 2 (Local)', provider: 'ollama', requiresApi: false, full_name: 'llama2:latest' },
           ],
     },
     openai: {
       name: 'OpenAI',
       requiresApi: true,
       models: [
-        { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', requiresApi: true },
-        { id: 'gpt-4-turbo', name: 'GPT-4 Turbo', provider: 'openai', requiresApi: true },
-        { id: 'gpt-4', name: 'GPT-4', provider: 'openai', requiresApi: true },
-        { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', provider: 'openai', requiresApi: true },
+        { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', requiresApi: true, full_name: 'gpt-4o' },
+        { id: 'gpt-4-turbo', name: 'GPT-4 Turbo', provider: 'openai', requiresApi: true, full_name: 'gpt-4-turbo' },
+        { id: 'gpt-4', name: 'GPT-4', provider: 'openai', requiresApi: true, full_name: 'gpt-4' },
+        { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', provider: 'openai', requiresApi: true, full_name: 'gpt-3.5-turbo' },
       ],
     },
     gemini: {
       name: 'Gemini',
       requiresApi: true,
       models: [
-        { id: 'gemini-pro', name: 'Gemini Pro', provider: 'google', requiresApi: true },
-        { id: 'gemini-flash', name: 'Gemini Flash', provider: 'google', requiresApi: true },
-        { id: 'gemini-ultra', name: 'Gemini Ultra', provider: 'google', requiresApi: true },
+        { id: 'gemini-pro', name: 'Gemini Pro', provider: 'google', requiresApi: true, full_name: 'gemini-pro' },
+        { id: 'gemini-flash', name: 'Gemini Flash', provider: 'google', requiresApi: true, full_name: 'gemini-flash' },
+        { id: 'gemini-ultra', name: 'Gemini Ultra', provider: 'google', requiresApi: true, full_name: 'gemini-ultra' },
       ],
     },
     anthropic: {
       name: 'Anthropic',
       requiresApi: true,
       models: [
-        { id: 'claude-3-opus', name: 'Claude 3 Opus', provider: 'anthropic', requiresApi: true },
-        { id: 'claude-3-sonnet', name: 'Claude 3 Sonnet', provider: 'anthropic', requiresApi: true },
-        { id: 'claude-3-haiku', name: 'Claude 3 Haiku', provider: 'anthropic', requiresApi: true },
-        { id: 'claude-2', name: 'Claude 2', provider: 'anthropic', requiresApi: true },
+        { id: 'claude-3-opus', name: 'Claude 3 Opus', provider: 'anthropic', requiresApi: true, full_name: 'claude-3-opus' },
+        { id: 'claude-3-sonnet', name: 'Claude 3 Sonnet', provider: 'anthropic', requiresApi: true, full_name: 'claude-3-sonnet' },
+        { id: 'claude-3-haiku', name: 'Claude 3 Haiku', provider: 'anthropic', requiresApi: true, full_name: 'claude-3-haiku' },
+        { id: 'claude-2', name: 'Claude 2', provider: 'anthropic', requiresApi: true, full_name: 'claude-2' },
       ],
     },
   };
 
   const getCurrentModelDetails = () => {
     for (const [categoryKey, category] of Object.entries(modelCategories)) {
-      const model = category.models.find((m) => m.id === selectedModel);
+      const model = category.models.find((m) => m.id === selectedModel || m.full_name === selectedModel);
       if (model) {
         return {
           ...model,
@@ -134,19 +217,20 @@ const ChatInput = ({
       category: 'Local Models',
       categoryKey: 'ollama',
       requiresApi: false,
+      full_name: 'mistral:latest',
     };
   };
 
   const currentModelDetails = getCurrentModelDetails();
   const needsApiKey = currentModelDetails.requiresApi && !hasApiKey;
 
-  const handleModelSelect = (modelId) => {
-    console.log('Selected model:', modelId);
-    onModelChange(modelId);
+  const handleModelSelect = (model) => {
+    console.log('ChatInput.jsx: Selected model:', model);
+    onModelChange(model); // Pass the full model object (Issue 1)
   };
 
   const handleAttachFile = () => {
-    console.log('Attach file clicked');
+    console.log('ChatInput.jsx: Attach file clicked');
     // TODO: Implement file attachment
   };
 
@@ -226,9 +310,9 @@ const ChatInput = ({
                       <DropdownMenuSub key={categoryKey}>
                         <DropdownMenuSubTrigger className="border-0 outline-none focus:outline-none hover:bg-muted/50 cursor-pointer">
                           <span className="text-sm">{category.name}</span>
-                          {categoryKey === 'ollama' && availableModels.length > 0 && (
+                          {categoryKey === 'ollama' && (availableModels.length > 0 ? availableModels : contextModels).length > 0 && (
                             <span className="ml-auto text-xs text-muted-foreground">
-                              ({availableModels.length})
+                              ({(availableModels.length > 0 ? availableModels : contextModels).length})
                             </span>
                           )}
                         </DropdownMenuSubTrigger>
@@ -236,9 +320,9 @@ const ChatInput = ({
                           {category.models.map((model) => (
                             <DropdownMenuItem
                               key={model.id}
-                              onClick={() => handleModelSelect(model.id)}
+                              onClick={() => handleModelSelect(model)} // Pass full model object (Issue 1)
                               className={`border-0 outline-none focus:outline-none hover:bg-muted/50 cursor-pointer ${
-                                selectedModel === model.id ? 'bg-accent' : ''
+                                selectedModel === model.id || selectedModel === model.full_name ? 'bg-accent' : ''
                               }`}
                             >
                               <div className="flex flex-col items-start">

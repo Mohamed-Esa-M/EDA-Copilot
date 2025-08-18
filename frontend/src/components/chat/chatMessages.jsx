@@ -27,13 +27,23 @@ const ChatMessages = ({
   const [copiedStates, setCopiedStates] = useState({});
   const { theme } = useTheme();
 
-  const scrollToBottom = () => {
+  // Log messages prop to debug
+  console.log('ChatMessages.jsx: Received messages:', {
+    messages,
+    isArray: Array.isArray(messages),
+    length: Array.isArray(messages) ? messages.length : 'N/A'
+  });
+
+  // Ensure messages is an array
+  const messagesArray = Array.isArray(messages) ? messages : [];
+
+  const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  }, []);
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messagesArray, scrollToBottom]);
 
   const copyToClipboard = useCallback(async (text, codeId) => {
     try {
@@ -43,7 +53,7 @@ const ChatMessages = ({
         setCopiedStates((prev) => ({ ...prev, [codeId]: false }));
       }, 2000);
     } catch (err) {
-      console.error('Failed to copy text: ', err);
+      console.error('ChatMessages.jsx: Failed to copy text:', err);
       try {
         const textArea = document.createElement('textarea');
         textArea.value = text;
@@ -62,7 +72,7 @@ const ChatMessages = ({
           }, 2000);
         }
       } catch (fallbackErr) {
-        console.error('Fallback copy failed: ', fallbackErr);
+        console.error('ChatMessages.jsx: Fallback copy failed:', fallbackErr);
       }
     }
   }, []);
@@ -124,12 +134,14 @@ const ChatMessages = ({
   };
 
   return (
-    <div className="relative flex-1 flex flex-col overflow-hidden">
-      <ScrollArea className="flex-1 pb-40">
-        <div className="flex justify-center px-6 py-6">
-          <div className="w-3/5 space-y-8">
-            {messages.map((message) => (
-              <div key={message.message_id} className="flex space-x-4">
+    <div className={`relative flex-1 flex flex-col ${className}`}>
+      <ScrollArea className="flex-1 w-full">
+        <div className="px-6 py-6 max-w-3xl mx-auto">
+          {messagesArray.length === 0 && !isLoading ? (
+            <div className="flex justify-center p-4 text-muted-foreground">No messages yet.</div>
+          ) : (
+            messagesArray.map((message, index) => (
+              <div key={`${message.message_id}-${index}`} className="flex space-x-4 mb-8">
                 {message.message_role === 'user' && (
                   <div className="flex-shrink-0">
                     <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
@@ -137,7 +149,7 @@ const ChatMessages = ({
                     </div>
                   </div>
                 )}
-                <div className={`flex-1 min-w-0 ${message.message_role === 'assistant' ? 'ml-0' : ''}`}>
+                <div className={`flex-1 min-w-0 ${message.message_role === 'assistant' ? 'ml-12' : ''}`}>
                   {message.message_role === 'user' && (
                     <div className="flex items-center mb-2">
                       <span className="font-semibold text-sm text-foreground">
@@ -147,7 +159,7 @@ const ChatMessages = ({
                   )}
                   <div className="prose prose-sm max-w-none dark:prose-invert prose-pre:p-0 prose-pre:bg-transparent">
                     {message.message_role === 'user' ? (
-                      <div className="bg-muted/Fifty rounded-2xl px-4 py-3 text-sm">
+                      <div className="bg-muted rounded-2xl px-4 py-3 text-sm">
                         <p className="whitespace-pre-wrap m-0">{message.message_text}</p>
                       </div>
                     ) : (
@@ -160,40 +172,27 @@ const ChatMessages = ({
                   </div>
                 </div>
               </div>
-            ))}
-            {isLoading && (
-              <div className="flex space-x-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center space-x-2 mb-2">
-                    <span className="font-semibold text-sm">Assistant</span>
-                    <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
-                  </div>
-                  <div className="flex space-x-1">
-                    <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                    <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                    <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-                  </div>
+            ))
+          )}
+          {isLoading && (
+            <div className="flex space-x-4 mb-8">
+              <div className="flex-1 min-w-0 ml-12">
+                <div className="flex items-center space-x-2 mb-2">
+                  <span className="font-semibold text-sm">Assistant</span>
+                  <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                </div>
+                <div className="flex space-x-1">
+                  <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                  <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                  <div className="w-2 h-2 bg-muted-foreground rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
                 </div>
               </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
         </div>
       </ScrollArea>
-      <div className="absolute bottom-5 left-0 right-0">
-        <ChatInput
-          message={message}
-          setMessage={setMessage}
-          onSend={onSend}
-          onKeyPress={onKeyPress}
-          isLoading={isLoading}
-          selectedModel={selectedModel}
-          onModelChange={onModelChange}
-          onOpenSettings={onOpenSettings}
-          hasApiKey={hasApiKey}
-          availableModels={availableModels}
-        />
-      </div>
+   
     </div>
   );
 };

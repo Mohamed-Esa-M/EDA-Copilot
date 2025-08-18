@@ -1,4 +1,3 @@
-// src/utils/storageUtils.js
 import { COOKIE_DOMAIN, COOKIE_SECURE, STORAGE_KEYS, DEFAULT_CONFIG } from './constant';
 
 // ===== COOKIE UTILITIES (For Security Tokens) =====
