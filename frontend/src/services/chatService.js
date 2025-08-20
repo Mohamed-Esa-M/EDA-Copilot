@@ -53,31 +53,23 @@ export const chatService = {
       throw new Error('API client not initialized');
     }
     try {
-      console.log('sendMessage: Sending request', { sessionId, chatId, message });
       const response = await apiClient.post(`/${sessionId}/chat/${chatId}`, message);
-      console.log('sendMessage: Response received', response);
       return response;
     } catch (error) {
-      console.error('sendMessage: Error', {
-        message: error.message,
-        status: error.status,
-        response: error.response
-      });
+     
       throw error;
     }
   },
 
   async sendMessageStream(sessionId, chatId, message, onChunk, onComplete, onError) {
     try {
-      // Get token directly from cookies
       const token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
       if (!token) {
-        console.error('sendMessageStream: No access token available');
         throw new Error('No access token available');
       }
 
       const url = `${apiClient.baseURL}/${sessionId}/chat/${chatId}`;
-      console.log('sendMessageStream: Direct fetch request', { url, hasToken: !!token });
+      
 
       const response = await fetch(url, {
         method: 'POST',
@@ -85,69 +77,138 @@ export const chatService = {
           'Content-Type': 'application/json',
           'Accept': 'text/event-stream',
           'Cache-Control': 'no-cache',
+          'Connection': 'keep-alive',
           'Authorization': `Bearer ${token}`,
         },
         credentials: 'include',
         body: JSON.stringify(message),
       });
 
+
+
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('sendMessageStream: HTTP error', { 
-          status: response.status, 
-          statusText: response.statusText,
-          body: errorText 
-        });
+
         throw new Error(`HTTP error! status: ${response.status}, details: ${errorText}`);
       }
 
+      const contentType = response.headers.get('content-type');
+
+      if (!response.body) {
+        throw new Error('Response body is null - streaming not supported');
+      }
+
       const reader = response.body.getReader();
-      const decoder = new TextDecoder();
+      const decoder = new TextDecoder('utf-8');
       let buffer = '';
+      let chunkCount = 0;
 
-      console.log('sendMessageStream: Starting to read stream');
 
-      while (true) {
-        const { done, value } = await reader.read();
-        
-        if (done) {
-          console.log('sendMessageStream: Stream completed');
-          if (onComplete) onComplete();
-          break;
-        }
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop();
-
-        for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6);
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          
+          if (done) {
+            console.log('sendMessageStream: Stream completed naturally', { chunkCount });
+            if (buffer.trim()) {
             
-            if (data === '[DONE]') {
-              console.log('sendMessageStream: Received completion signal');
-              if (onComplete) onComplete();
-              return;
+              const lines = buffer.split('\n');
+              for (const line of lines) {
+                if (line.trim() && line.startsWith('data: ')) {
+                  const data = line.slice(6);
+                  if (data !== '[DONE]') {
+                    try {
+                      const parsedData = JSON.parse(data);
+                     
+                      if (onChunk) onChunk(parsedData);
+                    } catch (parseError) {
+                      console.error('sendMessageStream: Failed to parse final buffer chunk', { data, error: parseError });
+                    }
+                  }
+                }
+              }
             }
+            if (onComplete) {
+              console.log('sendMessageStream: Calling onComplete callback');
+              onComplete();
+            }
+            break;
+          }
 
-            try {
-              const parsedData = JSON.parse(data);
-              console.log('sendMessageStream: Received chunk', parsedData);
-              if (onChunk) onChunk(parsedData);
-            } catch (parseError) {
-              console.error('sendMessageStream: Failed to parse chunk', { data, error: parseError });
+          chunkCount++;
+          const chunk = decoder.decode(value, { stream: true });
+          
+
+          buffer += chunk;
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+
+          for (const line of lines) {
+           
+            
+            if (line.startsWith('data: ')) {
+              const data = line.slice(6);
+            
+              
+              if (data === '[DONE]') {
+                if (onComplete) {
+                  onComplete();
+                }
+                return;
+              }
+
+              if (data.trim()) {
+                try {
+                  const parsedData = JSON.parse(data);
+                
+                  if (onChunk) {
+                    onChunk(parsedData);
+                  } else {
+                    console.log('sendMessageStream: onChunk callback is null');
+                  }
+                } catch (parseError) {
+                  console.error('sendMessageStream: Failed to parse chunk', { 
+                    data, 
+                    error: parseError,
+                    errorMessage: parseError.message 
+                  });
+                }
+              }
+            } else if (line.trim()) {
+              console.log('sendMessageStream: Non-data line (possibly metadata):', line);
             }
           }
+
+          await new Promise(resolve => setTimeout(resolve, 10));
+        }
+      } catch (readerError) {
+        console.error('sendMessageStream: Error while reading stream', {
+          error: readerError,
+          message: readerError.message,
+          stack: readerError.stack
+        });
+        throw readerError;
+      } finally {
+        try {
+          reader.releaseLock();
+        } catch (lockError) {
+          console.warn('sendMessageStream: Error releasing reader lock:', lockError);
         }
       }
     } catch (error) {
-      console.error('sendMessageStream: Error', {
+      console.error('sendMessageStream: General error', {
         message: error.message,
         status: error.status,
-        response: error.response
+        response: error.response,
+        stack: error.stack,
+        name: error.name
       });
-      if (onError) onError(error);
-      throw error;
+      if (onError) {
+        onError(error);
+      } else {
+        throw error;
+      }
     }
   },
 

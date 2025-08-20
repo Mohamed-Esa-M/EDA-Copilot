@@ -68,9 +68,12 @@ class ChatService:
 
     @staticmethod
     async def create_chat(db: Session, session_id: UUID, user: User, data: dict) -> ConversationMetadata:
+        # SOLUTION: Extract user_id early to avoid session issues
+        user_id = user.user_id
+        
         session = db.query(DBSession).filter(
             DBSession.session_id == session_id,
-            DBSession.user_id == user.user_id,
+            DBSession.user_id == user_id,  # Use extracted user_id
             DBSession.is_active
         ).first()
         if not session:
@@ -78,7 +81,7 @@ class ChatService:
 
         metadata = ConversationMetadata(
             session_id=session_id,
-            user_id=user.user_id,
+            user_id=user_id,  # Use extracted user_id
             title=data.get("title", "New Conversation"),
             description=data.get("description", ""),
             is_shared=False,
@@ -96,9 +99,12 @@ class ChatService:
 
     @staticmethod
     async def send_message(db: Session, chat_id: UUID, session_id: UUID, user: User, data: dict) -> ConversationHistory:
+        # SOLUTION: Extract user_id early to avoid session issues
+        user_id = user.user_id
+        
         metadata = db.query(ConversationMetadata).filter(
             ConversationMetadata.metadata_id == chat_id,
-            ConversationMetadata.user_id == user.user_id,
+            ConversationMetadata.user_id == user_id,  # Use extracted user_id
             ConversationMetadata.session_id == session_id
         ).first()
         if not metadata:
@@ -113,7 +119,7 @@ class ChatService:
         # Save user message
         user_msg = ConversationHistory(
             conversation_id=chat_id,
-            user_id=user.user_id,
+            user_id=user_id,  # Use extracted user_id
             session_id=session_id,
             message_text=data["message_text"],
             message_role="user",
@@ -162,7 +168,7 @@ class ChatService:
         # Save assistant message
         assistant_msg = ConversationHistory(
             conversation_id=chat_id,
-            user_id=user.user_id,
+            user_id=user_id,  # Use extracted user_id
             session_id=session_id,
             message_text=llm_response,
             message_role="assistant",
@@ -185,9 +191,12 @@ class ChatService:
 
     @staticmethod
     def get_chat_messages(db: Session, chat_id: UUID, session_id: UUID, user: User) -> dict:
+        # SOLUTION: Extract user_id early to avoid session issues
+        user_id = user.user_id
+        
         metadata = db.query(ConversationMetadata).filter(
             ConversationMetadata.metadata_id == chat_id,
-            ConversationMetadata.user_id == user.user_id,
+            ConversationMetadata.user_id == user_id,  # Use extracted user_id
             ConversationMetadata.session_id == session_id
         ).first()
         if not metadata:
@@ -215,10 +224,14 @@ class ChatService:
             }
         }
 
+
     @staticmethod
     def list_chat_history(db: Session, user: User) -> List[dict]:
+        # SOLUTION: Extract user_id early to avoid session issues
+        user_id = user.user_id
+        
         chats = db.query(ConversationMetadata).filter(
-            ConversationMetadata.user_id == user.user_id
+            ConversationMetadata.user_id == user_id  # Use extracted user_id
         ).order_by(desc(ConversationMetadata.updated_at)).all()
 
         return [
@@ -235,9 +248,12 @@ class ChatService:
 
     @staticmethod
     async def share_chat(db: Session, chat_id: UUID, user: User) -> dict:
+        # SOLUTION: Extract user_id early to avoid session issues
+        user_id = user.user_id
+        
         metadata = db.query(ConversationMetadata).filter(
             ConversationMetadata.metadata_id == chat_id,
-            ConversationMetadata.user_id == user.user_id
+            ConversationMetadata.user_id == user_id  # Use extracted user_id
         ).first()
         if not metadata:
             raise HTTPException(status_code=404, detail="Chat not found")

@@ -11,7 +11,6 @@ import {
   DropdownMenuSubTrigger,
 } from '../ui/dropdown-menu';
 import { Send, Settings, Paperclip, ArrowUp, ChevronDown, RefreshCw } from 'lucide-react';
-import { chatService } from '../../services/chatService';
 import { useAuth } from '../../contexts/authContext';
 import { useParams } from 'react-router-dom';
 import { useChat } from '../../contexts/chatContext';
@@ -26,7 +25,22 @@ const ChatInput = ({
   onModelChange,
   onOpenSettings,
   hasApiKey,
-  availableModels = [],
+  availableModels = [
+    // {
+    //   id: 'gpt-oss',
+    //   name: 'Gpt Oss (12.8GB)',
+    //   provider: 'ollama',
+    //   requiresApi: false,
+    //   full_name: 'gpt-oss:20b',
+    // },
+    // {
+    //   id: 'mistral',
+    //   name: 'Mistral (3.8GB)',
+    //   provider: 'ollama',
+    //   requiresApi: false,
+    //   full_name: 'mistral:7b',
+    // },
+  ],
   onRefreshModels,
 }) => {
   const textareaRef = useRef(null);
@@ -36,6 +50,7 @@ const ChatInput = ({
   const [loadingModels, setLoadingModels] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
 
+  // Log initial model lists for debugging
   useEffect(() => {
     console.log('ChatInput.jsx: Initial availableModels prop received:', {
       availableModels,
@@ -49,27 +64,30 @@ const ChatInput = ({
     });
   }, [availableModels, contextModels]);
 
+  // Fetch models on mount or when sessionId changes if no models are available
   useEffect(() => {
     console.log('ChatInput.jsx: Component mounted, checking conditions for model refresh:', {
       sessionId,
       user: user ? { username: user.username } : null,
       onRefreshModels: !!onRefreshModels,
       getAvailableModels: typeof getAvailableModels,
+      availableModelsLength: availableModels.length,
     });
-    if (sessionId && user && !hasFetched && (onRefreshModels || getAvailableModels)) {
-      if (onRefreshModels) {
-        console.log('ChatInput.jsx: Triggering initial model refresh on mount via onRefreshModels');
-        refreshModels();
-      } else if (getAvailableModels && availableModels.length === 0 && contextModels.length === 0) {
-        console.log('ChatInput.jsx: onRefreshModels not provided, attempting direct fetch with getAvailableModels');
-        fetchModelsDirectly();
-      }
+    if (sessionId && user && !hasFetched && availableModels.length === 0 && contextModels.length === 0) {
+      console.log('ChatInput.jsx: Triggering initial model fetch on mount');
+      fetchModelsDirectly();
       setHasFetched(true);
     } else {
-      console.log('ChatInput.jsx: Skipping initial model refresh due to invalid conditions or already fetched');
+      console.log('ChatInput.jsx: Skipping initial model fetch due to valid conditions or already fetched');
     }
   }, [sessionId, user, onRefreshModels, getAvailableModels, availableModels.length, contextModels.length, hasFetched]);
 
+  // Reset hasFetched when sessionId changes to ensure model refresh
+  useEffect(() => {
+    setHasFetched(false);
+  }, [sessionId]);
+
+  // Adjust textarea height dynamically
   const adjustTextareaHeight = () => {
     const textarea = textareaRef.current;
     if (textarea) {
@@ -92,6 +110,7 @@ const ChatInput = ({
     setTimeout(adjustTextareaHeight, 0);
   };
 
+  // Refresh models using the provided onRefreshModels prop
   const refreshModels = async () => {
     if (!sessionId || !user || loadingModels || !onRefreshModels) {
       console.log('ChatInput.jsx: Skipping refreshModels due to invalid conditions:', {
@@ -114,12 +133,14 @@ const ChatInput = ({
         response: error.response,
         stack: error.stack,
       });
+      alert(`Failed to refresh models: ${error.message}. Please try again.`);
     } finally {
       setLoadingModels(false);
       console.log('ChatInput.jsx: Model refresh finished, loadingModels set to false');
     }
   };
 
+  // Fetch models directly using getAvailableModels from context
   const fetchModelsDirectly = async () => {
     if (!sessionId || !user || loadingModels || !getAvailableModels) {
       console.log('ChatInput.jsx: Skipping direct fetch due to invalid conditions:', {
@@ -139,6 +160,7 @@ const ChatInput = ({
         isArray: Array.isArray(models),
         length: Array.isArray(models) ? models.length : 'N/A',
       });
+      // Note: Assumes a mechanism exists to update availableModels or contextModels in the parent component or context
     } catch (error) {
       console.error('ChatInput.jsx: Failed to fetch models directly:', {
         message: error.message,
@@ -146,28 +168,30 @@ const ChatInput = ({
         response: error.response,
         stack: error.stack,
       });
+      alert(`Failed to fetch models: ${error.message}. Please try again.`);
     } finally {
       setLoadingModels(false);
       console.log('ChatInput.jsx: Direct model fetch finished, loadingModels set to false');
     }
   };
 
+  // Get the current models list (prefer availableModels prop over contextModels)
+  const currentModels = availableModels.length > 0 ? availableModels : contextModels;
+
+  // Define model categories, using provided models for ollama and static lists for others
   const modelCategories = {
     ollama: {
       name: 'Default Models',
       requiresApi: false,
-      models: (availableModels.length > 0 ? availableModels : contextModels).length > 0 
-        ? (availableModels.length > 0 ? availableModels : contextModels).map(model => ({
-            id: model.id || model.full_name.split(':')[0],
-            name: model.name || model.full_name.split(':')[0]?.replace('-', ' ').toUpperCase(),
+      models: currentModels.length > 0 
+        ? currentModels.map(model => ({
+            id: model.id, // Use the id directly for display
+            name: model.name || model.id, // Use name if available, fallback to id
             provider: model.provider || 'ollama',
             requiresApi: model.requiresApi || false,
             full_name: model.full_name,
           }))
-        : [
-            { id: 'mistral', name: 'Mistral 7B (Local)', provider: 'ollama', requiresApi: false, full_name: 'mistral:latest' },
-            { id: 'llama2', name: 'Llama 2 (Local)', provider: 'ollama', requiresApi: false, full_name: 'llama2:latest' },
-          ],
+        : [], // Empty array to avoid invalid defaults
     },
     openai: {
       name: 'OpenAI',
@@ -200,9 +224,11 @@ const ChatInput = ({
     },
   };
 
+  // Get details of the currently selected model
   const getCurrentModelDetails = () => {
     for (const [categoryKey, category] of Object.entries(modelCategories)) {
-      const model = category.models.find((m) => m.id === selectedModel || m.full_name === selectedModel);
+      // Match against full_name for selection, but display using name/id
+      const model = category.models.find((m) => m.full_name === selectedModel);
       if (model) {
         return {
           ...model,
@@ -212,21 +238,26 @@ const ChatInput = ({
         };
       }
     }
+    
+    // If no match found, return default
     return {
+      id: 'select-model',
       name: 'Select Model',
       category: 'Local Models',
       categoryKey: 'ollama',
       requiresApi: false,
-      full_name: 'mistral:latest',
+      full_name: '',
     };
   };
 
   const currentModelDetails = getCurrentModelDetails();
   const needsApiKey = currentModelDetails.requiresApi && !hasApiKey;
 
+  // Handle model selection, sending only the full_name to the backend
   const handleModelSelect = (model) => {
     console.log('ChatInput.jsx: Selected model:', model);
-    onModelChange(model); // Pass the full model object (Issue 1)
+    console.log('ChatInput.jsx: Sending model request with full_name:', model.full_name);
+    onModelChange(model.full_name); // Use full_name for backend request
   };
 
   const handleAttachFile = () => {
@@ -235,7 +266,7 @@ const ChatInput = ({
   };
 
   return (
-    <div className="p-4 bg-background border-t">
+    <div className="p-4 scale-90">
       <div className="flex justify-center">
         <div className="w-full max-w-4xl px-6 bg-muted/90 border border-2 rounded-xl py-4 space-y-4">
           <div className="w-full">
@@ -283,7 +314,7 @@ const ChatInput = ({
                     className="h-9 px-3 text-sm min-w-[160px] justify-between hover:bg-muted border-0 outline-none focus:outline-none focus:ring-0"
                     disabled={isLoading}
                   >
-                    <span className="text-sm font-medium truncate">{currentModelDetails.name}</span>
+                    <span className="text-sm font-medium truncate">{currentModelDetails.id}</span>
                     <ChevronDown className="h-3 w-3 ml-2 flex-shrink-0" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -303,16 +334,27 @@ const ChatInput = ({
                   
                   {Object.entries(modelCategories).map(([categoryKey, category]) => {
                     if (category.models.length === 0 && categoryKey === 'ollama') {
-                      return null;
+                      return (
+                        <DropdownMenuSub key={categoryKey}>
+                          <DropdownMenuSubTrigger className="border-0 outline-none focus:outline-none hover:bg-muted/50">
+                            <span className="text-sm">{category.name}</span>
+                          </DropdownMenuSubTrigger>
+                          <DropdownMenuSubContent className="w-56 border-0 shadow-lg bg-background">
+                            <DropdownMenuItem disabled className="text-xs text-muted-foreground">
+                              No models available
+                            </DropdownMenuItem>
+                          </DropdownMenuSubContent>
+                        </DropdownMenuSub>
+                      );
                     }
                     
                     return (
                       <DropdownMenuSub key={categoryKey}>
-                        <DropdownMenuSubTrigger className="border-0 outline-none focus:outline-none hover:bg-muted/50 cursor-pointer">
+                        <DropdownMenuSubTrigger className="border-0 outline-none focus:outline-none hover:bg-muted/50">
                           <span className="text-sm">{category.name}</span>
-                          {categoryKey === 'ollama' && (availableModels.length > 0 ? availableModels : contextModels).length > 0 && (
+                          {categoryKey === 'ollama' && currentModels.length > 0 && (
                             <span className="ml-auto text-xs text-muted-foreground">
-                              ({(availableModels.length > 0 ? availableModels : contextModels).length})
+                              ({currentModels.length})
                             </span>
                           )}
                         </DropdownMenuSubTrigger>
@@ -320,24 +362,16 @@ const ChatInput = ({
                           {category.models.map((model) => (
                             <DropdownMenuItem
                               key={model.id}
-                              onClick={() => handleModelSelect(model)} // Pass full model object (Issue 1)
+                              onClick={() => handleModelSelect(model)}
                               className={`border-0 outline-none focus:outline-none hover:bg-muted/50 cursor-pointer ${
-                                selectedModel === model.id || selectedModel === model.full_name ? 'bg-accent' : ''
+                                selectedModel === model.full_name ? 'bg-accent' : ''
                               }`}
                             >
                               <div className="flex flex-col items-start">
-                                <span className="text-sm font-medium">{model.name}</span>
-                                {model.full_name && model.full_name !== model.name && (
-                                  <span className="text-xs text-muted-foreground">{model.full_name}</span>
-                                )}
+                                <span className="text-sm font-medium">{model.id}</span>
                               </div>
                             </DropdownMenuItem>
                           ))}
-                          {category.models.length === 0 && categoryKey === 'ollama' && (
-                            <DropdownMenuItem disabled className="text-xs text-muted-foreground">
-                              No models available
-                            </DropdownMenuItem>
-                          )}
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
                     );

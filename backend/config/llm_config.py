@@ -17,7 +17,7 @@ class LLMConfig:
         }
 
         self.EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
-        self.EMBEDDING_DEVICE = os.getenv("EMBEDDING_DEVICE", "cpu")
+        self.EMBEDDING_DEVICE = os.getenv("EMBEDDING_DEVICE", "cuda")
         self.EMBEDDING_NORMALIZE = os.getenv("EMBEDDING_NORMALIZE", "True").lower() == "true"
 
         self.BUFFER_EXPIRY_SECONDS = int(os.getenv("BUFFER_EXPIRY_SECONDS", 3600))

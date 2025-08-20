@@ -6,7 +6,7 @@ class ApiClient {
     this.baseURL = API_BASE_URL;
     this.isRefreshing = false;
     this.refreshSubscribers = [];
-    this.token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN); // Initialize token
+    this.token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
     this.defaultHeaders = {
       'Content-Type': 'application/json',
       ...(this.token && { Authorization: `Bearer ${this.token}` }),
@@ -15,9 +15,8 @@ class ApiClient {
 
   async request(endpoint, options = {}) {
     const url = `${this.baseURL}${endpoint}`;
-    this.token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN); // Refresh token before request
+    this.token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
 
-    // ADD THIS CHECK
     if (!this.token && !options._isPublicEndpoint) {
       console.error('ApiClient: No access token available');
       throw new Error('Not authenticated');
@@ -46,7 +45,7 @@ class ApiClient {
 
       const contentType = response.headers.get('content-type');
       if (contentType && contentType.includes('text/event-stream')) {
-        return response; // Return raw response for streaming
+        return response;
       }
 
       let data;
@@ -104,7 +103,7 @@ class ApiClient {
 
       if (data.access_token) {
         setCookie(COOKIE_NAMES.ACCESS_TOKEN, data.access_token, COOKIE_EXPIRY_DAYS);
-        this.token = data.access_token; // Update instance token
+        this.token = data.access_token;
         this.defaultHeaders['Authorization'] = `Bearer ${data.access_token}`;
       }
 

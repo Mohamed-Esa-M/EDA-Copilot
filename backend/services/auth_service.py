@@ -17,18 +17,18 @@ from backend.models.base import get_db
 logger = logging.getLogger(__name__)
 
 # Password hashing context
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+pwd_context = CryptContext(schemes=["bcrypt"], bcrypt__ident="2b", deprecated="auto")
 
 # JWT settings
 SECRET_KEY = os.getenv("JWT_SECRET_KEY", secrets.token_urlsafe(32))
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 30))
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 60))
+REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", 7))
 
 # Security scheme for JWT tokens
 security = HTTPBearer()
 
 class AuthService:
-    
     @staticmethod
     def hash_password(password: str) -> str:
         """Hash a password using bcrypt"""
@@ -52,8 +52,17 @@ class AuthService:
         return encoded_jwt
     
     @staticmethod
+    def create_refresh_token(data: dict) -> str:
+        """Create a JWT refresh token"""
+        to_encode = data.copy()
+        expire = datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+        to_encode.update({"exp": expire})
+        encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+        return encoded_jwt
+    
+    @staticmethod
     def verify_access_token(token: str) -> Optional[dict]:
-        """Verify a JWT access token"""
+        """Verify a JWT access token (used for both access and refresh tokens)"""
         try:
             payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
             return payload
@@ -140,13 +149,18 @@ class AuthService:
     
     @staticmethod
     async def create_session_record(db: Session, user_id: UUID, device_info: dict = None, 
-                                   ip_address: str = None, session_type: str = 'web') -> DBSession:
+                                   ip_address: str = None, session_type: str = 'web', 
+                                   access_token: str = None, refresh_token: str = None) -> DBSession:
         """Create session record in database"""
         try:
-            access_token = AuthService.create_access_token({"sub": str(user_id)})
+            if not access_token:
+                access_token = AuthService.create_access_token({"sub": str(user_id)})
+            if not refresh_token:
+                refresh_token = AuthService.create_refresh_token({"sub": str(user_id)})
             session = DBSession(
                 user_id=user_id,
                 token=access_token,
+                refresh_token=refresh_token,
                 device_info=device_info,
                 ip_address=ip_address,
                 session_type=session_type,
@@ -292,7 +306,6 @@ async def get_current_user(
     )
     
     try:
-        # Verify the JWT token
         payload = AuthService.verify_access_token(credentials.credentials)
         if payload is None:
             raise credentials_exception
@@ -301,7 +314,6 @@ async def get_current_user(
         if user_id is None:
             raise credentials_exception
             
-        # Get user from database
         user = await AuthService.get_user_by_id(db, UUID(user_id))
         if user is None:
             raise credentials_exception
@@ -342,6 +354,6 @@ async def get_current_session(
     except Exception as e:
         logger.error(f"Error in get_current_session: {e}")
         raise credentials_exception
-# Global auth service instance
+
 auth_service = AuthService()
 logger.info("AuthService initialized successfully")

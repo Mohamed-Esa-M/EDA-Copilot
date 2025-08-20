@@ -5,9 +5,10 @@ import { COOKIE_NAMES, COOKIE_EXPIRY_DAYS } from '../utils/constant';
 export const authService = {
   async login(email, password) {
     try {
-      const response = await apiClient.post('/auth/login', { email, password });
+      const response = await apiClient.post('/auth/login', { email, password }, { _isPublicEndpoint: true });
       setCookie(COOKIE_NAMES.ACCESS_TOKEN, response.access_token, COOKIE_EXPIRY_DAYS);
       setCookie(COOKIE_NAMES.SESSION_ID, response.session_id, COOKIE_EXPIRY_DAYS);
+      setCookie(COOKIE_NAMES.REFRESH_TOKEN, response.refresh_token, COOKIE_EXPIRY_DAYS);
       return response;
     } catch (error) {
       console.error('Login error:', error.message);
@@ -17,7 +18,7 @@ export const authService = {
 
   async register(email, username, password) {
     try {
-      const response = await apiClient.post('/auth/register', { email, username, password });
+      const response = await apiClient.post('/auth/register', { email, username, password }, { _isPublicEndpoint: true });
       return response;
     } catch (error) {
       console.error('Register error:', error.message);
@@ -27,20 +28,21 @@ export const authService = {
 
   async getCurrentUser() {
     try {
-      const response = await apiClient.get('/auth/user');
-      return response; // Fetch-based apiClient returns raw data
+      const response = await apiClient.get('/auth/me');
+      return response;
     } catch (error) {
+      console.error('Get current user error:', error.message);
       throw new Error(`Failed to fetch current user: ${error.message}`);
     }
   },
 
   async refreshToken() {
-    const refreshToken = getCookieValue(COOKIE_NAMES.REFRESH_TOKEN); // Updated to use REFRESH_TOKEN
+    const refreshToken = getCookieValue(COOKIE_NAMES.REFRESH_TOKEN);
     if (!refreshToken) {
       throw new Error('No refresh token available');
     }
     try {
-      const response = await apiClient.post('/auth/refresh', { refresh_token: refreshToken });
+      const response = await apiClient.post('/auth/refresh', { refresh_token: refreshToken }, { _isPublicEndpoint: true });
       setCookie(COOKIE_NAMES.ACCESS_TOKEN, response.access_token, COOKIE_EXPIRY_DAYS);
       return response;
     } catch (error) {
@@ -51,7 +53,7 @@ export const authService = {
 
   async forgotPassword(email) {
     try {
-      const response = await apiClient.post('/auth/forgot-password', { email });
+      const response = await apiClient.post('/auth/forgot-password', { email }, { _isPublicEndpoint: true });
       return response;
     } catch (error) {
       console.error('Forgot password error:', error.message);
@@ -64,7 +66,7 @@ export const authService = {
       const response = await apiClient.post('/auth/reset-password', { 
         token, 
         new_password: newPassword 
-      });
+      }, { _isPublicEndpoint: true });
       return response;
     } catch (error) {
       console.error('Reset password error:', error.message);

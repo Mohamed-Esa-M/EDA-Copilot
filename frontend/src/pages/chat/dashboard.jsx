@@ -73,6 +73,8 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
   const [isCreatingChat, setIsCreatingChat] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newChatTitle, setNewChatTitle] = useState('');
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamingMessage, setStreamingMessage] = useState('');
 
   // Load API keys from localStorage
   useEffect(() => {
@@ -83,6 +85,7 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
         anthropic: localStorage.getItem('apiKey_anthropic') || ''
       };
       setApiKeys(savedKeys);
+      console.log('dashboard.jsx: Loaded API keys', { savedKeys });
     };
     loadApiKeys();
   }, []);
@@ -99,7 +102,7 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     }
   }, [user, sessionId, currentChatId, fetchChatHistory, getChatMessages]);
 
-  // Validate session ownership before any chat operations
+  // Validate session ownership
   const validateSession = () => {
     if (!user || !sessionId || user.session_id !== sessionId) {
       console.error('dashboard.jsx: Session validation failed', {
@@ -215,28 +218,22 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
       return;
     }
 
+    setIsStreaming(true);
+    setStreamingMessage('');
     setIsCreatingChat(true);
-    const userMessage = { 
-      role: 'user', 
-      content: messageData.message_text,
-      id: `user-${Date.now()}`
-    };
 
-    // Add user message immediately
+    const userMessage = { 
+      message_id: `user-${Date.now()}`, 
+      message_role: 'user', 
+      message_text: messageData.message_text 
+    };
     setMessages(prev => [...prev, userMessage]);
     setInputMessage('');
 
-    // Create assistant message placeholder
-    const assistantMessageId = `assistant-${Date.now()}`;
-    const assistantMessage = { 
-      id: assistantMessageId, 
-      role: 'assistant', 
-      content: '', 
-      isStreaming: true 
-    };
-    setMessages(prev => [...prev, assistantMessage]);
-
     try {
+      console.log('dashboard.jsx: Starting streaming message', { chatId, message: messageData.message_text });
+      let accumulatedMessage = ''; // Track full streamed message
+      let finalMessageId = null; // Store backend message_id if provided
       await chatService.sendMessageStream(
         sessionId,
         chatId,
@@ -246,55 +243,48 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
         },
         // onChunk callback
         (chunk) => {
+          console.log('dashboard.jsx: Received stream chunk', {
+            chunk,
+            messageId: chunk.message_id,
+            messageTextPreview: chunk.message_text?.substring(0, 50) + (chunk.message_text?.length > 50 ? '...' : ''),
+          });
+          if (chunk.message_id) {
+            finalMessageId = chunk.message_id; // Capture message_id if sent
+          }
           if (chunk.message_text) {
-            setMessages(prev => 
-              prev.map(msg => 
-                msg.id === assistantMessageId 
-                  ? { ...msg, content: msg.content + chunk.message_text }
-                  : msg
-              )
-            );
+            accumulatedMessage += chunk.message_text;
+            setStreamingMessage(accumulatedMessage);
           }
         },
         // onComplete callback
         async () => {
-          setMessages(prev => 
-            prev.map(msg => 
-              msg.id === assistantMessageId 
-                ? { ...msg, isStreaming: false }
-                : msg
-            )
-          );
-          // Refresh messages from server to get proper IDs
-          setTimeout(() => {
-            getChatMessages(chatId).catch(console.error);
-          }, 500);
+          console.log('dashboard.jsx: Stream completed', { finalMessageId, accumulatedMessageLength: accumulatedMessage.length });
+          // Optimistically add the streamed message to messages
+          setMessages(prev => [
+            ...prev,
+            {
+              message_id: finalMessageId || `assistant-${Date.now()}`,
+              message_role: 'assistant',
+              message_text: accumulatedMessage,
+            }
+          ]);
+          setIsStreaming(false);
+          setStreamingMessage(''); // Clear after adding to messages
           setIsCreatingChat(false);
         },
         // onError callback
         (error) => {
           console.error('dashboard.jsx: Streaming error:', error);
-          let errorMessage = 'Sorry, there was an error processing your message.';
-          
-          // Handle specific error cases
-          if (error.message?.includes('403') || error.message?.includes('Forbidden')) {
-            errorMessage = 'Access denied. Please check your session and try logging in again.';
-          } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
-            errorMessage = 'Network error. Please check your connection and try again.';
-          }
-          
-          setMessages(prev => 
-            prev.map(msg => 
-              msg.id === assistantMessageId 
-                ? { 
-                    ...msg, 
-                    content: errorMessage, 
-                    isStreaming: false,
-                    isError: true 
-                  }
-                : msg
-            )
-          );
+          setIsStreaming(false);
+          setStreamingMessage('');
+          setMessages(prev => [
+            ...prev,
+            {
+              message_id: `error-${Date.now()}`,
+              message_role: 'assistant',
+              message_text: `Error: ${error.message}`,
+            }
+          ]);
           setIsCreatingChat(false);
         }
       );
@@ -303,24 +293,16 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
         message: error.message,
         response: error.response
       });
-      
-      let errorMessage = 'Sorry, there was an error processing your message.';
-      if (error.message?.includes('403') || error.message?.includes('Forbidden')) {
-        errorMessage = 'Access denied. Please refresh the page and try again.';
-      }
-      
-      setMessages(prev => 
-        prev.map(msg => 
-          msg.id === assistantMessageId 
-            ? { 
-                ...msg, 
-                content: errorMessage, 
-                isStreaming: false,
-                isError: true 
-              }
-            : msg
-        )
-      );
+      setIsStreaming(false);
+      setStreamingMessage('');
+      setMessages(prev => [
+        ...prev,
+        {
+          message_id: `error-${Date.now()}`,
+          message_role: 'assistant',
+          message_text: `Error: ${error.message}`,
+        }
+      ]);
       setIsCreatingChat(false);
     }
   };
@@ -458,12 +440,12 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
           {activeView === 'settings' ? (
             <ChatSettings
               onBack={handleBackToChat}
-              apiKeys={apiKeys}
+              apiKeysvandals={apiKeys}
               setApiKeys={setApiKeys}
             />
           ) : !currentChatId ? (
             <ChatWelcome onNewChat={() => setIsDialogOpen(true)} />
-          ) : (
+         ) : (
             <div className="h-full flex flex-col relative">
               {/* Error Alert */}
               {error && (
@@ -478,6 +460,8 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
                   messages={messages}
                   isLoading={loading}
                   user={user}
+                  isStreaming={isStreaming}
+                  streamingMessage={streamingMessage}
                   className="h-full"
                 />
               </div>

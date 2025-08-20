@@ -181,24 +181,31 @@ async def send_message(
     session: DBSession = Depends(get_current_session)
 ):
     if session.session_id != session_id:
+        logger.error(f"Session ID mismatch: expected {session.session_id}, got {session_id}")
         raise HTTPException(status_code=403, detail="Session ID mismatch")
 
-    # Extract user_id early to avoid detached instance issues
     user_id = user.user_id
 
     async def stream_response():
         try:
+            logger.info(f"Starting message streaming for chat {chat_id}, user {user_id}")
+            
+            # Validate chat exists
             metadata = db.query(ConversationMetadata).filter(
                 ConversationMetadata.metadata_id == chat_id,
                 ConversationMetadata.user_id == user_id,
                 ConversationMetadata.session_id == session_id
             ).first()
             if not metadata:
-                raise HTTPException(status_code=404, detail="Chat not found")
+                logger.error(f"Chat {chat_id} not found for user {user_id}")
+                yield f"data: {json.dumps({'error': 'Chat not found', 'message': 'Chat not found'})}\n\n"
+                return
 
+            # Get conversation history and prepare user message
             history = buffer_memory.get_current_chat_context(str(chat_id))
             next_order = len(history) + 1
 
+            # Save user message to database
             user_msg = ConversationHistory(
                 conversation_id=chat_id,
                 user_id=user_id,
@@ -210,74 +217,123 @@ async def send_message(
             )
             db.add(user_msg)
             db.commit()
+            logger.info(f"User message saved to database with order {next_order}")
 
+            # Update memory buffer
             buffer_memory.update_buffer(str(chat_id), {"role": "user", "content": request.message_text})
 
-            rag_context = rag_processor.query_unified_rag(request.message_text, getattr(request, "rag_data", None))
-            full_prompt = PromptTemplate.create_unified_prompt(rag_context, request.message_text)
-
-            # Model name handling
+            # Handle model selection
             requested_model = getattr(request, "model_name", None)
-            
-            if hasattr(request, "model") and hasattr(request.model, "full_name") and request.model.full_name:
-                model_name = request.model.full_name
-            elif requested_model:
-                if ':' in requested_model:
-                    model_name = requested_model
-                else:
-                    model_name = f"{requested_model}:{getattr(llm_config, 'MODEL_SIZE', 'latest')}"
+            if requested_model:
+                model_name = requested_model
+                logger.info(f"Using requested model: {model_name}")
             else:
-                default_model = getattr(llm_config, 'DEFAULT_MODEL_NAME', 'llama3')
-                default_size = getattr(llm_config, 'MODEL_SIZE', 'latest')
+                default_model = getattr(llm_config, 'DEFAULT_MODEL_NAME', 'mistral')
+                default_size = getattr(llm_config, 'MODEL_SIZE', '7b')
                 model_name = f"{default_model}:{default_size}"
+                logger.info(f"Using default model: {model_name}")
 
-            logger.info(f"Loading model {model_name} for chat {chat_id}")
+            # Validate model availability
+            try:
+                available_models_response = ollama.list()
+                available_models = []
+                if hasattr(available_models_response, 'models'):
+                    available_models = [m.get('model', m.get('name', '')) for m in available_models_response.models]
+                elif isinstance(available_models_response, dict) and 'models' in available_models_response:
+                    available_models = [m.get('model', m.get('name', '')) for m in available_models_response['models']]
+                
+                if model_name not in available_models:
+                    logger.warning(f"Requested model {model_name} not found. Available: {available_models}")
+                    error_msg = f"Model {model_name} not available. Available models: {', '.join(available_models)}"
+                    yield f"data: {json.dumps({'error': error_msg, 'message': error_msg})}\n\n"
+                    return
+            except Exception as model_check_error:
+                logger.error(f"Failed to check available models: {str(model_check_error)}")
+                yield f"data: {json.dumps({'error': 'Failed to check available models', 'message': 'Model validation failed'})}\n\n"
+                return
 
             # Ensure model is loaded
-            model_name = await ensure_model_loaded(model_name)
+            logger.info(f"Loading model {model_name} for chat {chat_id}")
+            try:
+                model_name = await ensure_model_loaded(model_name)
+                logger.info(f"Model {model_name} loaded successfully")
+            except Exception as model_load_error:
+                logger.error(f"Failed to load model {model_name}: {str(model_load_error)}")
+                yield f"data: {json.dumps({'error': f'Failed to load model: {str(model_load_error)}', 'message': 'Model loading failed'})}\n\n"
+                return
 
-            response = ollama.chat(
-                model=model_name,
-                messages=[{"role": "user", "content": full_prompt}],
-                options=getattr(llm_config, 'LLM_OPTIONS', {}),
-                stream=True
-            )
+            # Process RAG if needed
+            try:
+                rag_context = await rag_processor.query_unified_rag(
+                    request.message_text,
+                    getattr(request, "rag_data", None),
+                    model_name=model_name
+                )
+                full_prompt = PromptTemplate.create_unified_prompt(rag_context, request.message_text)
+                logger.info("RAG context processed successfully")
+            except Exception as rag_error:
+                logger.error(f"RAG processing failed: {str(rag_error)}")
+                # Continue without RAG context as fallback
+                full_prompt = request.message_text
+                logger.info("Falling back to user message without RAG context")
 
-            message_id = str(uuid4())  # Use uuid4 for random, valid UUID
+            # Start streaming response from Ollama
+            logger.info("Starting Ollama streaming response")
+            message_id = str(uuid4())
             full_message = ""
-            
-            for chunk in response:
-                content = chunk.get('message', {}).get('content', '')
-                if content:
-                    full_message += content
-                    yield f"data: {json.dumps({'message_id': message_id, 'message_text': content, 'message_role': 'assistant'})}\n\n"
-                    await asyncio.sleep(0.01)  # Reduced sleep time for responsiveness
+            try:
+                response = ollama.chat(
+                    model=model_name,
+                    messages=[{"role": "user", "content": full_prompt}],
+                    options=getattr(llm_config, 'LLM_OPTIONS', {}),
+                    stream=True
+                )
 
-            assistant_msg = ConversationHistory(
-                conversation_id=chat_id,
-                user_id=user_id,
-                session_id=session_id,
-                message_text=full_message,
-                message_role="assistant",
-                message_order=next_order + 1,
-                write_status="written"
-            )
-            db.add(assistant_msg)
-            db.commit()
+                for chunk in response:
+                    content = chunk.get('message', {}).get('content', '')
+                    if content:
+                        full_message += content
+                        yield f"data: {json.dumps({'message_id': message_id, 'message_text': content, 'message_role': 'assistant'})}\n\n"
+                        await asyncio.sleep(0.01)  # Small delay for stream smoothness
 
-            metadata.message_count += 2
-            metadata.total_tokens += len(request.message_text.split()) + len(full_message.split())
-            metadata.updated_at = datetime.utcnow()
-            db.commit()
+                # Save assistant message to database
+                assistant_msg = ConversationHistory(
+                    conversation_id=chat_id,
+                    user_id=user_id,
+                    session_id=session_id,
+                    message_text=full_message,
+                    message_role="assistant",
+                    message_order=next_order + 1,
+                    write_status="written"
+                )
+                db.add(assistant_msg)
+                db.commit()
+                logger.info(f"Assistant message saved to database with order {next_order + 1}")
 
-            buffer_memory.update_buffer(str(chat_id), {"role": "assistant", "content": full_message})
-            yield "data: [DONE]\n\n"
-            
+                # Update memory buffer with assistant response
+                buffer_memory.update_buffer(str(chat_id), {"role": "assistant", "content": full_message})
+
+                # Update conversation metadata
+                metadata.message_count += 2
+                metadata.total_tokens += len(request.message_text.split()) + len(full_message.split())
+                metadata.updated_at = datetime.utcnow()
+                db.commit()
+                logger.info(f"Updated conversation metadata: message_count={metadata.message_count}, total_tokens={metadata.total_tokens}")
+
+                # Signal stream completion
+                yield "data: [DONE]\n\n"
+
+            except Exception as ollama_error:
+                logger.error(f"Ollama streaming error: {str(ollama_error)}")
+                logger.error(f"Traceback: {traceback.format_exc()}")
+                yield f"data: {json.dumps({'error': f'Ollama error: {str(ollama_error)}', 'message': 'Failed to process message'})}\n\n"
+                return
+
         except Exception as e:
             logger.error(f"Error in stream_response: {str(e)}")
             logger.error(f"Traceback: {traceback.format_exc()}")
             yield f"data: {json.dumps({'error': str(e), 'message': 'Failed to process message'})}\n\n"
-            raise HTTPException(status_code=500, detail="Internal server error")
+            return
 
     return StreamingResponse(stream_response(), media_type="text/event-stream")
 
@@ -291,6 +347,9 @@ async def get_chat_messages(
 ):
     if session.session_id != session_id:
         raise HTTPException(status_code=403, detail="Session ID mismatch")
+    
+    user_id = user.user_id
+    
     response = ChatService.get_chat_messages(db, chat_id, session_id, user)
     return response
 
