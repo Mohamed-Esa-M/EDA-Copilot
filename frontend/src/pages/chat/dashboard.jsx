@@ -65,7 +65,6 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     availableModels 
   } = useChat();
 
-  // Local state
   const [activeView, setActiveView] = useState('chat');
   const [inputMessage, setInputMessage] = useState('');
   const [selectedModel, setSelectedModel] = useState('mistral');
@@ -76,7 +75,6 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingMessage, setStreamingMessage] = useState('');
 
-  // Load API keys from localStorage
   useEffect(() => {
     const loadApiKeys = () => {
       const savedKeys = {
@@ -90,7 +88,6 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     loadApiKeys();
   }, []);
 
-  // Fetch chat history and messages when chatId is available
   useEffect(() => {
     if (user && sessionId === user.session_id) {
       console.log('dashboard.jsx: Fetching chat history for session:', sessionId);
@@ -102,7 +99,6 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     }
   }, [user, sessionId, currentChatId, fetchChatHistory, getChatMessages]);
 
-  // Validate session ownership
   const validateSession = () => {
     if (!user || !sessionId || user.session_id !== sessionId) {
       console.error('dashboard.jsx: Session validation failed', {
@@ -115,7 +111,6 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     return true;
   };
 
-  // Handle logout
   const handleLogout = async () => {
     try {
       console.log('dashboard.jsx: Initiating logout');
@@ -127,7 +122,6 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     }
   };
 
-  // Handle new chat creation
   const handleNewChat = async () => {
     if (isCreatingChat) return;
     
@@ -156,7 +150,6 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     }
   };
 
-  // Handle new chat and send message with streaming
   const handleNewChatAndSendMessage = async (prompt) => {
     if (isCreatingChat || loading) return;
     
@@ -206,34 +199,27 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     }
   };
 
-  // Handle sending message with streaming
-  const handleSendMessage = async (chatId, messageData) => {
+  const handleSendMessage = async (chatId, messageData, abortController = null) => {
     if (!messageData.message_text.trim() || loading || !chatId) return;
 
     try {
       validateSession();
-    } catch (error) {
-      alert(error.message);
-      navigate('/auth/login', { replace: true });
-      return;
-    }
+      setIsStreaming(true);
+      setStreamingMessage('');
+      setIsCreatingChat(true);
 
-    setIsStreaming(true);
-    setStreamingMessage('');
-    setIsCreatingChat(true);
+      const userMessage = { 
+        message_id: `user-${Date.now()}`, 
+        message_role: 'user', 
+        message_text: messageData.message_text 
+      };
+      setMessages(prev => [...prev, userMessage]);
+      setInputMessage('');
 
-    const userMessage = { 
-      message_id: `user-${Date.now()}`, 
-      message_role: 'user', 
-      message_text: messageData.message_text 
-    };
-    setMessages(prev => [...prev, userMessage]);
-    setInputMessage('');
-
-    try {
       console.log('dashboard.jsx: Starting streaming message', { chatId, message: messageData.message_text });
-      let accumulatedMessage = ''; // Track full streamed message
-      let finalMessageId = null; // Store backend message_id if provided
+      let accumulatedMessage = '';
+      let finalMessageId = null;
+      
       await chatService.sendMessageStream(
         sessionId,
         chatId,
@@ -241,7 +227,7 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
           message_text: messageData.message_text,
           model_name: selectedModel,
         },
-        // onChunk callback
+        abortController?.signal, // Pass abort signal
         (chunk) => {
           console.log('dashboard.jsx: Received stream chunk', {
             chunk,
@@ -249,17 +235,15 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
             messageTextPreview: chunk.message_text?.substring(0, 50) + (chunk.message_text?.length > 50 ? '...' : ''),
           });
           if (chunk.message_id) {
-            finalMessageId = chunk.message_id; // Capture message_id if sent
+            finalMessageId = chunk.message_id;
           }
           if (chunk.message_text) {
             accumulatedMessage += chunk.message_text;
             setStreamingMessage(accumulatedMessage);
           }
         },
-        // onComplete callback
         async () => {
           console.log('dashboard.jsx: Stream completed', { finalMessageId, accumulatedMessageLength: accumulatedMessage.length });
-          // Optimistically add the streamed message to messages
           setMessages(prev => [
             ...prev,
             {
@@ -269,22 +253,33 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
             }
           ]);
           setIsStreaming(false);
-          setStreamingMessage(''); // Clear after adding to messages
+          setStreamingMessage('');
           setIsCreatingChat(false);
         },
-        // onError callback
         (error) => {
-          console.error('dashboard.jsx: Streaming error:', error);
+          if (error.name === 'AbortError') {
+            console.log('dashboard.jsx: Request was aborted by user');
+            setMessages(prev => [
+              ...prev,
+              {
+                message_id: `aborted-${Date.now()}`,
+                message_role: 'assistant',
+                message_text: 'Request was stopped by user.',
+              }
+            ]);
+          } else {
+            console.error('dashboard.jsx: Streaming error:', error);
+            setMessages(prev => [
+              ...prev,
+              {
+                message_id: `error-${Date.now()}`,
+                message_role: 'assistant',
+                message_text: `Error: ${error.message}`,
+              }
+            ]);
+          }
           setIsStreaming(false);
           setStreamingMessage('');
-          setMessages(prev => [
-            ...prev,
-            {
-              message_id: `error-${Date.now()}`,
-              message_role: 'assistant',
-              message_text: `Error: ${error.message}`,
-            }
-          ]);
           setIsCreatingChat(false);
         }
       );
@@ -343,7 +338,6 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     setSelectedModel(modelId);
   };
 
-  // Handle model refresh
   const handleRefreshModels = async () => {
     try {
       validateSession();
@@ -376,9 +370,14 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     return !provider || apiKeys[provider];
   };
 
+  const handleStopRequest = () => {
+    console.log('dashboard.jsx: handleStopRequest triggered', { isStreaming, isCreatingChat });
+    setIsStreaming(false);
+    setIsCreatingChat(false);
+  };
+
   return (
     <div className="h-screen flex flex-col overflow-hidden">
-      {/* Header */}
       <header className="flex-shrink-0 h-16 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 z-20">
         <div className="h-full flex items-center justify-between px-4">
           <div className="flex items-center">
@@ -422,9 +421,7 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
         </div>
       </header>
 
-      {/* Main Content Area */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Sidebar */}
         <ChatSidebar
           collapsed={sidebarCollapsed}
           onNewChat={() => setIsDialogOpen(true)}
@@ -435,26 +432,23 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
           chatHistory={chatHistory}
         />
 
-        {/* Main Chat Area */}
         <main className="flex-1 relative overflow-hidden">
           {activeView === 'settings' ? (
             <ChatSettings
               onBack={handleBackToChat}
-              apiKeysvandals={apiKeys}
+              apiKeys={apiKeys}
               setApiKeys={setApiKeys}
             />
           ) : !currentChatId ? (
             <ChatWelcome onNewChat={() => setIsDialogOpen(true)} />
-         ) : (
+          ) : (
             <div className="h-full flex flex-col relative">
-              {/* Error Alert */}
               {error && (
                 <Alert variant="destructive" className="m-4 mb-0 flex-shrink-0 z-10">
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
 
-              {/* Chat Messages */}
               <div className="flex-1 overflow-hidden relative">
                 <ChatMessages
                   messages={messages}
@@ -466,12 +460,11 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
                 />
               </div>
 
-              {/* Chat Input */}
               <div className="absolute bottom-0 left-0 right-0 z-30">
                 <ChatInput
                   message={inputMessage}
                   setMessage={setInputMessage}
-                  onSend={() => {
+                  onSend={(abortController) => {
                     console.log('dashboard.jsx: Sending message from ChatInput');
                     if (!currentChatId) {
                       handleNewChatAndSendMessage(inputMessage);
@@ -479,11 +472,13 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
                       handleSendMessage(currentChatId, {
                         message_text: inputMessage,
                         message_role: 'user',
-                      });
+                      }, abortController); // Pass abort controller
                     }
                   }}
                   onKeyPress={handleKeyPress}
-                  isLoading={isCreatingChat || loading}
+                  isLoading={false}
+                  isRequestActive={isStreaming || isCreatingChat}
+                  onStopRequest={handleStopRequest}
                   selectedModel={selectedModel}
                   onModelChange={handleModelChange}
                   onOpenSettings={handleOpenSettings}
@@ -497,7 +492,6 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
         </main>
       </div>
 
-      {/* New Chat Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>

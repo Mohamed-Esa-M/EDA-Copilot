@@ -10,7 +10,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '../ui/dropdown-menu';
-import { Send, Settings, Paperclip, ArrowUp, ChevronDown, RefreshCw } from 'lucide-react';
+import { Settings, Paperclip, ArrowUp, ChevronDown, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../contexts/authContext';
 import { useParams } from 'react-router-dom';
 import { useChat } from '../../contexts/chatContext';
@@ -21,26 +21,13 @@ const ChatInput = ({
   onSend,
   onKeyPress,
   isLoading,
+  isRequestActive,
+  onStopRequest,
   selectedModel,
   onModelChange,
   onOpenSettings,
   hasApiKey,
-  availableModels = [
-    // {
-    //   id: 'gpt-oss',
-    //   name: 'Gpt Oss (12.8GB)',
-    //   provider: 'ollama',
-    //   requiresApi: false,
-    //   full_name: 'gpt-oss:20b',
-    // },
-    // {
-    //   id: 'mistral',
-    //   name: 'Mistral (3.8GB)',
-    //   provider: 'ollama',
-    //   requiresApi: false,
-    //   full_name: 'mistral:7b',
-    // },
-  ],
+  availableModels = [],
   onRefreshModels,
 }) => {
   const textareaRef = useRef(null);
@@ -49,8 +36,8 @@ const ChatInput = ({
   const { getAvailableModels, availableModels: contextModels } = useChat();
   const [loadingModels, setLoadingModels] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
+  const [abortController, setAbortController] = useState(null);
 
-  // Log initial model lists for debugging
   useEffect(() => {
     console.log('ChatInput.jsx: Initial availableModels prop received:', {
       availableModels,
@@ -64,7 +51,6 @@ const ChatInput = ({
     });
   }, [availableModels, contextModels]);
 
-  // Fetch models on mount or when sessionId changes if no models are available
   useEffect(() => {
     console.log('ChatInput.jsx: Component mounted, checking conditions for model refresh:', {
       sessionId,
@@ -82,12 +68,10 @@ const ChatInput = ({
     }
   }, [sessionId, user, onRefreshModels, getAvailableModels, availableModels.length, contextModels.length, hasFetched]);
 
-  // Reset hasFetched when sessionId changes to ensure model refresh
   useEffect(() => {
     setHasFetched(false);
   }, [sessionId]);
 
-  // Adjust textarea height dynamically
   const adjustTextareaHeight = () => {
     const textarea = textareaRef.current;
     if (textarea) {
@@ -110,7 +94,6 @@ const ChatInput = ({
     setTimeout(adjustTextareaHeight, 0);
   };
 
-  // Refresh models using the provided onRefreshModels prop
   const refreshModels = async () => {
     if (!sessionId || !user || loadingModels || !onRefreshModels) {
       console.log('ChatInput.jsx: Skipping refreshModels due to invalid conditions:', {
@@ -140,7 +123,6 @@ const ChatInput = ({
     }
   };
 
-  // Fetch models directly using getAvailableModels from context
   const fetchModelsDirectly = async () => {
     if (!sessionId || !user || loadingModels || !getAvailableModels) {
       console.log('ChatInput.jsx: Skipping direct fetch due to invalid conditions:', {
@@ -160,7 +142,6 @@ const ChatInput = ({
         isArray: Array.isArray(models),
         length: Array.isArray(models) ? models.length : 'N/A',
       });
-      // Note: Assumes a mechanism exists to update availableModels or contextModels in the parent component or context
     } catch (error) {
       console.error('ChatInput.jsx: Failed to fetch models directly:', {
         message: error.message,
@@ -175,23 +156,21 @@ const ChatInput = ({
     }
   };
 
-  // Get the current models list (prefer availableModels prop over contextModels)
   const currentModels = availableModels.length > 0 ? availableModels : contextModels;
 
-  // Define model categories, using provided models for ollama and static lists for others
   const modelCategories = {
     ollama: {
       name: 'Default Models',
       requiresApi: false,
       models: currentModels.length > 0 
         ? currentModels.map(model => ({
-            id: model.id, // Use the id directly for display
-            name: model.name || model.id, // Use name if available, fallback to id
+            id: model.id,
+            name: model.name || model.id,
             provider: model.provider || 'ollama',
             requiresApi: model.requiresApi || false,
             full_name: model.full_name,
           }))
-        : [], // Empty array to avoid invalid defaults
+        : [],
     },
     openai: {
       name: 'OpenAI',
@@ -224,10 +203,8 @@ const ChatInput = ({
     },
   };
 
-  // Get details of the currently selected model
   const getCurrentModelDetails = () => {
     for (const [categoryKey, category] of Object.entries(modelCategories)) {
-      // Match against full_name for selection, but display using name/id
       const model = category.models.find((m) => m.full_name === selectedModel);
       if (model) {
         return {
@@ -239,7 +216,6 @@ const ChatInput = ({
       }
     }
     
-    // If no match found, return default
     return {
       id: 'select-model',
       name: 'Select Model',
@@ -253,16 +229,30 @@ const ChatInput = ({
   const currentModelDetails = getCurrentModelDetails();
   const needsApiKey = currentModelDetails.requiresApi && !hasApiKey;
 
-  // Handle model selection, sending only the full_name to the backend
   const handleModelSelect = (model) => {
     console.log('ChatInput.jsx: Selected model:', model);
     console.log('ChatInput.jsx: Sending model request with full_name:', model.full_name);
-    onModelChange(model.full_name); // Use full_name for backend request
+    onModelChange(model.full_name);
   };
 
   const handleAttachFile = () => {
     console.log('ChatInput.jsx: Attach file clicked');
     // TODO: Implement file attachment
+  };
+
+  const handleSendOrStop = () => {
+    if (isRequestActive) {
+      if (abortController) {
+        console.log('ChatInput.jsx: Aborting request');
+        abortController.abort();
+        setAbortController(null);
+      }
+      onStopRequest();
+    } else {
+      const newAbortController = new AbortController();
+      setAbortController(newAbortController);
+      onSend(newAbortController); // Pass the entire controller
+    }
   };
 
   return (
@@ -276,7 +266,7 @@ const ChatInput = ({
               onChange={handleInputChange}
               onKeyPress={onKeyPress}
               placeholder={needsApiKey ? 'Please configure API key in settings to continue' : 'Type your prompt...'}
-              disabled={isLoading || needsApiKey}
+              disabled={needsApiKey}
               className="w-full min-h-[60px] bg-transparent px-4 py-3 text-md resize-none overflow-y-auto transition-all duration-200 !border-0 !outline-0 !ring-0 !shadow-none"
               style={{
                 border: 'none',
@@ -301,7 +291,7 @@ const ChatInput = ({
                 size="icon"
                 onClick={handleAttachFile}
                 className="h-9 w-9 rounded-full hover:bg-muted border-0 outline-none focus:outline-none focus:ring-0"
-                disabled={isLoading || needsApiKey}
+                disabled={needsApiKey}
                 title="Attach file"
               >
                 <Paperclip className="h-4 w-4" />
@@ -312,7 +302,7 @@ const ChatInput = ({
                   <Button
                     variant="ghost"
                     className="h-9 px-3 text-sm min-w-[160px] justify-between hover:bg-muted border-0 outline-none focus:outline-none focus:ring-0"
-                    disabled={isLoading}
+                    disabled={false}
                   >
                     <span className="text-sm font-medium truncate">{currentModelDetails.id}</span>
                     <ChevronDown className="h-3 w-3 ml-2 flex-shrink-0" />
@@ -393,12 +383,16 @@ const ChatInput = ({
             </div>
             
             <Button
-              onClick={onSend}
-              disabled={!message?.trim() || isLoading || needsApiKey}
+              onClick={handleSendOrStop}
+              disabled={!isRequestActive && (!message?.trim() || needsApiKey)}
               className="h-9 w-9 rounded-full p-0 bg-primary hover:bg-primary/90 border-0 outline-none focus:outline-none focus:ring-0"
-              title="Send message"
+              title={isRequestActive ? 'Stop' : 'Send message'}
             >
-              <ArrowUp className="h-4 w-4" />
+              {isRequestActive ? (
+                <div className="h-3 w-3 bg-white rounded-sm" />
+              ) : (
+                <ArrowUp className="h-4 w-4" />
+              )}
             </Button>
           </div>
         </div>

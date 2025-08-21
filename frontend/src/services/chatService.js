@@ -56,12 +56,11 @@ export const chatService = {
       const response = await apiClient.post(`/${sessionId}/chat/${chatId}`, message);
       return response;
     } catch (error) {
-     
       throw error;
     }
   },
 
-  async sendMessageStream(sessionId, chatId, message, onChunk, onComplete, onError) {
+  async sendMessageStream(sessionId, chatId, message, abortSignal, onChunk, onComplete, onError) {
     try {
       const token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
       if (!token) {
@@ -69,7 +68,7 @@ export const chatService = {
       }
 
       const url = `${apiClient.baseURL}/${sessionId}/chat/${chatId}`;
-      
+      console.log('sendMessageStream: Starting stream request', { url, sessionId, chatId, message });
 
       const response = await fetch(url, {
         method: 'POST',
@@ -82,17 +81,18 @@ export const chatService = {
         },
         credentials: 'include',
         body: JSON.stringify(message),
+        signal: abortSignal, // Add abort signal to fetch
       });
 
-
+      console.log('sendMessageStream: Fetch response received', { status: response.status, ok: response.ok });
 
       if (!response.ok) {
         const errorText = await response.text();
-
         throw new Error(`HTTP error! status: ${response.status}, details: ${errorText}`);
       }
 
       const contentType = response.headers.get('content-type');
+      console.log('sendMessageStream: Content-Type', contentType);
 
       if (!response.body) {
         throw new Error('Response body is null - streaming not supported');
@@ -103,15 +103,19 @@ export const chatService = {
       let buffer = '';
       let chunkCount = 0;
 
-
       try {
         while (true) {
-          const { done, value } = await reader.read();
+          // Check if aborted before each read
+          if (abortSignal?.aborted) {
+            throw new DOMException('Request aborted', 'AbortError');
+          }
           
+          const { done, value } = await reader.read();
+          console.log('sendMessageStream: Reader read', { done, chunkCount });
+
           if (done) {
             console.log('sendMessageStream: Stream completed naturally', { chunkCount });
             if (buffer.trim()) {
-            
               const lines = buffer.split('\n');
               for (const line of lines) {
                 if (line.trim() && line.startsWith('data: ')) {
@@ -119,7 +123,7 @@ export const chatService = {
                   if (data !== '[DONE]') {
                     try {
                       const parsedData = JSON.parse(data);
-                     
+                      console.log('sendMessageStream: Parsed final chunk', { parsedData });
                       if (onChunk) onChunk(parsedData);
                     } catch (parseError) {
                       console.error('sendMessageStream: Failed to parse final buffer chunk', { data, error: parseError });
@@ -137,36 +141,25 @@ export const chatService = {
 
           chunkCount++;
           const chunk = decoder.decode(value, { stream: true });
-          
+          console.log('sendMessageStream: Decoded chunk', { chunkLength: chunk.length, chunkCount });
 
           buffer += chunk;
           const lines = buffer.split('\n');
           buffer = lines.pop() || '';
 
-
           for (const line of lines) {
-           
-            
             if (line.startsWith('data: ')) {
               const data = line.slice(6);
-            
-              
               if (data === '[DONE]') {
-                if (onComplete) {
-                  onComplete();
-                }
+                console.log('sendMessageStream: Received [DONE] signal');
+                if (onComplete) onComplete();
                 return;
               }
-
               if (data.trim()) {
                 try {
                   const parsedData = JSON.parse(data);
-                
-                  if (onChunk) {
-                    onChunk(parsedData);
-                  } else {
-                    console.log('sendMessageStream: onChunk callback is null');
-                  }
+                  console.log('sendMessageStream: Parsed chunk', { parsedData, chunkCount });
+                  if (onChunk) onChunk(parsedData);
                 } catch (parseError) {
                   console.error('sendMessageStream: Failed to parse chunk', { 
                     data, 
@@ -183,26 +176,39 @@ export const chatService = {
           await new Promise(resolve => setTimeout(resolve, 10));
         }
       } catch (readerError) {
+        if (readerError.name === 'AbortError') {
+          console.log('sendMessageStream: Stream aborted by user');
+          if (onError) onError(readerError);
+          return;
+        }
         console.error('sendMessageStream: Error while reading stream', {
           error: readerError,
           message: readerError.message,
-          stack: readerError.stack
+          stack: readerError.stack,
+          aborted: abortSignal?.aborted
         });
         throw readerError;
       } finally {
         try {
           reader.releaseLock();
+          console.log('sendMessageStream: Reader lock released');
         } catch (lockError) {
           console.warn('sendMessageStream: Error releasing reader lock:', lockError);
         }
       }
     } catch (error) {
+      if (error.name === 'AbortError') {
+        console.log('sendMessageStream: Fetch aborted by user');
+        if (onError) onError(error);
+        return;
+      }
       console.error('sendMessageStream: General error', {
         message: error.message,
         status: error.status,
         response: error.response,
         stack: error.stack,
-        name: error.name
+        name: error.name,
+        aborted: abortSignal?.aborted
       });
       if (onError) {
         onError(error);

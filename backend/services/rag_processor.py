@@ -31,7 +31,7 @@ class RAGProcessor:
             return False
 
     def _initialize_vector_store(self):
-        """Initialize and verify Redis vector store - enhanced with original verification logic."""
+        """Initialize and verify Redis vector store."""
         logger.info(f"Initializing Redis vector store at {llm_config.REDIS_URL}")
         
         if not self._check_redis_connection():
@@ -42,12 +42,10 @@ class RAGProcessor:
         try:
             client = redis.from_url(llm_config.REDIS_URL, decode_responses=True)
             
-            # Enhanced index discovery logic from original
             try:
                 indexes = client.execute_command("FT._LIST")
                 logger.info(f"Available Redis indexes: {indexes}")
                 
-                # Priority-based index selection
                 target_index = llm_config.REDIS_INDEX_NAME
                 if target_index not in indexes:
                     if "copilot_knowledge_base" in indexes:
@@ -70,7 +68,6 @@ class RAGProcessor:
                 index_name=target_index
             )
             
-            # Comprehensive verification from original logic
             try:
                 index_info = client.execute_command("FT.INFO", target_index)
                 doc_count = index_info[index_info.index('num_docs') + 1] if 'num_docs' in index_info else 0
@@ -85,7 +82,6 @@ class RAGProcessor:
                 logger.error("HINT: Run redis_vector_store.py to create the index.")
                 return None
             
-            # Test query from original logic
             try:
                 test_results = vector_store.similarity_search("test", k=1)
                 if test_results:
@@ -106,7 +102,7 @@ class RAGProcessor:
             return None
 
     def search_unified_collection(self, query: str) -> List[Document]:
-        """Search across unified Redis knowledge domain - original multi-stage logic with enhanced logging."""
+        """Search across unified Redis knowledge domain."""
         print("Searching across unified Redis knowledge domain")
         logger.info(f"Starting search for query: '{query}'")
         logger.info(f"RAG_K setting: {self.rag_k}, Broader search limit: {self.broader_search_limit}")
@@ -118,7 +114,6 @@ class RAGProcessor:
             return all_docs
         
         try:
-            # Primary search
             print(f"Performing primary search with k={self.rag_k}")
             logger.info(f"Performing primary similarity search with k={self.rag_k}")
             docs = self.vector_store.similarity_search(query, k=self.rag_k)
@@ -126,7 +121,6 @@ class RAGProcessor:
                 all_docs.extend(docs)
                 print(f"Found {len(docs)} relevant documents")
                 logger.info(f"Primary search found {len(docs)} relevant documents")
-                # Log first few document previews
                 for i, doc in enumerate(docs[:3]):
                     preview = doc.page_content[:150].replace('\n', ' ').strip()
                     print(f"   Doc {i+1} preview: {preview}...")
@@ -140,7 +134,6 @@ class RAGProcessor:
         
         print(f"Documents after primary search: {len(all_docs)}")
         
-        # Expand search if needed - original expansion logic
         if len(all_docs) < 8:
             print("Expanding search with broader queries")
             logger.info(f"Expanding search - current docs: {len(all_docs)}, threshold: 8")
@@ -176,7 +169,6 @@ class RAGProcessor:
         print(f"Total documents before deduplication: {len(all_docs)}")
         logger.info(f"Total documents before deduplication: {len(all_docs)}")
         
-        # Remove duplicates - original deduplication logic
         unique_docs = []
         seen_content = set()
         for i, doc in enumerate(all_docs):
@@ -193,7 +185,6 @@ class RAGProcessor:
         print(f"Final documents after limit: {len(final_docs)}")
         logger.info(f"Total unique documents retrieved: {len(unique_docs)}, final count: {len(final_docs)}")
         
-        # Log final document collection summary
         if final_docs:
             print("Final document collection summary:")
             logger.info("Final document collection summary:")
@@ -209,7 +200,7 @@ class RAGProcessor:
         return final_docs
 
     def format_context(self, docs: List[Document]) -> str:
-        """Format context from retrieved documents - original format logic."""
+        """Format context from retrieved documents."""
         combined_context = ""
         for doc in docs:
             content = doc.page_content.strip()
@@ -218,8 +209,8 @@ class RAGProcessor:
         return combined_context.strip()
 
     async def query_unified_rag(self, query: str, rag_data: Optional[dict] = None, model_name: Optional[str] = None) -> str:
-        """Query the unified RAG system - enhanced with original comprehensive approach and detailed logging."""
-        print("OLLAMA COMPREHENSIVE EXPERT RESPONSE")
+        """Query the unified RAG system and return formatted context."""
+        print("RAG CONTEXT RETRIEVAL")
         print("=" * 80)
         logger.info(f"Starting RAG query for: '{query}'")
         
@@ -229,7 +220,6 @@ class RAGProcessor:
             logger.error(error_msg)
             return error_msg
 
-        # Check Ollama connectivity like original
         try:
             print("Checking Ollama connectivity...")
             logger.info("Checking Ollama server connectivity...")
@@ -257,7 +247,6 @@ class RAGProcessor:
         print(f"Retrieved {len(all_docs)} documents for context building")
         logger.info(f"Retrieved {len(all_docs)} documents for context building")
         
-        # Format context with detailed logging
         print("Formatting context from retrieved documents")
         logger.info("Formatting context from retrieved documents")
         context = self.format_context(all_docs)
@@ -265,98 +254,12 @@ class RAGProcessor:
         print(f"   Context length: {context_length} characters")
         logger.info(f"Context formatted - total length: {context_length} characters")
         
-        # Add dynamic context if provided
         if rag_data:
             temp_doc = Document(page_content=str(rag_data))
             context += "\n\nDynamic Context:\n" + temp_doc.page_content
             print(f"   Added dynamic RAG data: {len(str(rag_data))} characters")
             logger.info(f"Added dynamic RAG data to context: {len(str(rag_data))} characters")
         
-        # Create unified prompt
-        print("Creating unified expert prompt")
-        logger.info("Creating unified expert prompt using PromptTemplate")
-        prompt = PromptTemplate.create_unified_prompt(context, query)
-        prompt_length = len(prompt)
-        print(f"   Final prompt length: {prompt_length} characters")
-        logger.info(f"Generated prompt with {prompt_length} characters")
-        print("Generating comprehensive response with cross-domain expertise")
-        logger.info("Generating comprehensive response with cross-domain expertise")
-
-        # Model selection with original fallback logic
-        if model_name:
-            selected_model = model_name
-            print(f"   Using provided model: {selected_model}")
-            logger.info(f"Using provided model: {selected_model}")
-        else:
-            default_model = getattr(llm_config, 'DEFAULT_MODEL_NAME', 'gpt-oss')
-            default_size = getattr(llm_config, 'MODEL_SIZE', '20b')
-            selected_model = f"{default_model}:{default_size}"
-            print(f"   Using default model: {selected_model}")
-            logger.info(f"Using default model: {selected_model}")
-        
-        logger.info(f"Final selected model for RAG query: {selected_model}")
-
-        try:
-            # Import ensure_model_loaded from chat_service to maintain consistency
-            print(f"Ensuring model {selected_model} is loaded...")
-            logger.info(f"Ensuring model {selected_model} is loaded")
-            from backend.services.chat_service import ensure_model_loaded
-            selected_model = await ensure_model_loaded(selected_model)
-            print(f"   Confirmed model loaded: {selected_model}")
-            logger.info(f"Confirmed model loaded: {selected_model}")
-
-            # Enhanced response generation with original options
-            llm_options = getattr(llm_config, 'LLM_OPTIONS', {
-                "temperature": 0.7, 
-                "max_tokens": 2048, 
-                "top_p": 0.9, 
-                "frequency_penalty": 0.0, 
-                "presence_penalty": 0.0
-            })
-            print(f"   Using LLM options: {llm_options}")
-            logger.info(f"Using LLM options: {llm_options}")
-            
-            print("Calling Ollama chat API...")
-            logger.info("Making Ollama chat API call")
-            response = ollama.chat(
-                model=selected_model,
-                messages=[{"role": "user", "content": prompt}],
-                options=llm_options
-            )
-            
-            full_response = response['message']['content']
-            response_length = len(full_response.strip())
-            print(f"   Initial response length: {response_length} characters")
-            logger.info(f"Received response with {response_length} characters")
-            
-            # Enhanced response check from original logic
-            if response_length < 50:
-                print("Generating enhanced response for more detail")
-                logger.info("Initial response too short, generating enhanced response")
-                enhanced_prompt = prompt + "\n\nPlease provide a more comprehensive response with detailed examples, complete code snippets, and practical implementation guidance."
-                enhanced_prompt_length = len(enhanced_prompt)
-                print(f"   Enhanced prompt length: {enhanced_prompt_length} characters")
-                logger.info(f"Enhanced prompt length: {enhanced_prompt_length} characters")
-                
-                print("\nENHANCED OLLAMA COMPREHENSIVE EXPERT RESPONSE")
-                print("=" * 80)
-                
-                enhanced_response = ollama.chat(
-                    model=selected_model,
-                    messages=[{"role": "user", "content": enhanced_prompt}],
-                    options=llm_options
-                )
-                full_response = enhanced_response['message']['content']
-                final_length = len(full_response.strip())
-                print(f"   Enhanced response length: {final_length} characters")
-                logger.info(f"Enhanced response generated with {final_length} characters")
-            
-            print("\n" + "=" * 80)
-            logger.info(f"Successfully generated RAG response with {len(full_response)} characters")
-            return full_response
-            
-        except Exception as e:
-            error_msg = f"Technical error during comprehensive analysis: {str(e)}. Please check your query and try again."
-            print(f"   ERROR: {error_msg}")
-            logger.error(f"Technical error during LLM call with model {selected_model}: {e}")
-            return error_msg
+        print("\n" + "=" * 80)
+        logger.info(f"Successfully retrieved RAG context with {context_length} characters")
+        return context

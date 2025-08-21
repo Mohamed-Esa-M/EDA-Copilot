@@ -106,228 +106,104 @@ const ChatMessages = ({
       return <>{children}</>;
     },
 
-    table({ node, children, ...props }) {
+    table({ children, ...props }) {
       return (
-        <div className="my-4 overflow-x-auto">
-          <table
-            className="w-full text-sm bg-background border-collapse"
-            style={{ border: '1px solid hsl(var(--border))' }}
-            {...props}
-          >
+        <div className="my-6 overflow-x-auto rounded-lg border border-border">
+          <table className="w-full border-collapse bg-background" {...props}>
             {children}
           </table>
         </div>
       );
     },
 
-    thead({ node, children, ...props }) {
+    thead({ children, ...props }) {
       return (
-        <thead className="bg-muted" {...props}>
+        <thead className="bg-muted/50" {...props}>
           {children}
         </thead>
       );
     },
 
-    tbody({ node, children, ...props }) {
+    tr({ children, ...props }) {
       return (
-        <tbody {...props}>
-          {children}
-        </tbody>
-      );
-    },
-
-    tr({ node, children, ...props }) {
-      return (
-        <tr className="transition-colors hover:bg-muted/50" {...props}>
+        <tr className="border-b border-border hover:bg-muted/30 transition-colors" {...props}>
           {children}
         </tr>
       );
     },
 
-    th({ node, children, ...props }) {
+    th({ children, ...props }) {
       return (
-        <th
-          className="text-left text-xs font-bold uppercase tracking-wider text-muted-foreground bg-muted"
-          style={{ 
-            border: '1px solid hsl(var(--border))',
-            padding: '12px 16px'
-          }}
-          {...props}
-        >
+        <th className="text-left font-semibold text-foreground px-4 py-3 border-r border-border last:border-r-0" {...props}>
           {children}
         </th>
       );
     },
 
-    td({ node, children, ...props }) {
-      const processContent = (content) => {
-        if (typeof content === 'string') {
-          const lines = content.split('\n');
-          return lines.map((line, index) => {
-            if (line.trim().startsWith('•') || line.trim().startsWith('-')) {
-              const text = line.replace(/^[\s]*[•\-][\s]*/, '');
-              return (
-                <div key={index} className="flex items-start mb-1">
-                  <span className="text-primary mr-2 text-sm flex-shrink-0 mt-0.5">•</span>
-                  <span className="flex-1">{text}</span>
-                </div>
-              );
-            }
-            return line && <div key={index} className="mb-1">{line}</div>;
-          }).filter(Boolean);
-        }
-        
-        if (React.isValidElement(content)) {
-          return content;
-        }
-        
-        if (Array.isArray(content)) {
-          return content.map((item, index) => {
-            if (typeof item === 'string') {
-              return processContent(item);
-            }
-            return <span key={index}>{item}</span>;
-          });
-        }
-        
-        return content;
-      };
-
+    td({ children, ...props }) {
       return (
-        <td
-          className="text-sm align-top text-foreground bg-background"
-          style={{ 
-            border: '1px solid hsl(var(--border))',
-            padding: '12px 16px'
-          }}
-          {...props}
-        >
-          {processContent(children)}
+        <td className="px-4 py-3 border-r border-border last:border-r-0 align-top" {...props}>
+          <div className="space-y-1">
+            {children}
+          </div>
         </td>
       );
     },
 
-    ul({ node, children, ...props }) {
-      const parent = node?.parent;
-      const isInTable = parent && (parent.type === 'tableCell' || parent.type === 'td');
-      
-      if (isInTable) {
-        return <>{children}</>;
-      }
-      
-      return <ul className="list-disc list-inside my-2 space-y-1" {...props}>{children}</ul>;
-    },
-
-    ol({ node, children, ...props }) {
-      const parent = node?.parent;
-      const isInTable = parent && (parent.type === 'tableCell' || parent.type === 'td');
-      
-      if (isInTable) {
-        return <>{children}</>;
-      }
-      
-      return <ol className="list-decimal list-inside my-2 space-y-1" {...props}>{children}</ol>;
-    },
-
-    li({ node, children, ...props }) {
-      const parent = node?.parent;
-      const isInTable = parent && (parent.type === 'tableCell' || parent.type === 'td');
-      
-      if (isInTable) {
-        return (
-          <div className="flex items-start mb-1">
-            <span className="text-primary mr-2 text-sm flex-shrink-0 mt-0.5">•</span>
-            <span className="flex-1">{children}</span>
-          </div>
-        );
-      }
-      
-      return <li className="ml-2" {...props}>{children}</li>;
-    },
-
-    p({ node, children, ...props }) {
-      const parent = node?.parent;
-      const isInTable = parent && (parent.type === 'tableCell' || parent.type === 'td');
-      
-      if (isInTable) {
-        return <span {...props}>{children}</span>;
-      }
-      
-      return <p className="my-2 leading-relaxed" {...props}>{children}</p>;
-    },
-
-    h1({ node, children, ...props }) {
-      return <h1 className="text-2xl font-bold my-4 text-foreground" {...props}>{children}</h1>;
-    },
-
-    h2({ node, children, ...props }) {
-      return <h2 className="text-xl font-bold my-3 text-foreground" {...props}>{children}</h2>;
-    },
-
-    h3({ node, children, ...props }) {
-      return <h3 className="text-lg font-bold my-2 text-foreground" {...props}>{children}</h3>;
-    },
-
-    blockquote({ node, children, ...props }) {
+    ul({ children, ...props }) {
       return (
-        <blockquote className="border-l-4 border-border pl-4 my-4 italic text-muted-foreground" {...props}>
+        <ul className="space-y-1 my-2" {...props}>
           {children}
-        </blockquote>
+        </ul>
       );
     },
 
-    a({ node, children, ...props }) {
+    ol({ children, ...props }) {
       return (
-        <a className="underline text-primary hover:text-primary/80" {...props}>
+        <ol className="space-y-1 my-2" {...props}>
           {children}
-        </a>
+        </ol>
       );
     },
 
-    strong({ node, children, ...props }) {
-      return <strong className="font-semibold text-foreground" {...props}>{children}</strong>;
+    li({ children, ...props }) {
+      return (
+        <li className="flex items-start space-x-2" {...props}>
+          <span className="text-primary mt-1.5 text-xs">•</span>
+          <span className="flex-1">{children}</span>
+        </li>
+      );
     },
 
-    em({ node, children, ...props }) {
-      return <em className="italic text-foreground" {...props}>{children}</em>;
-    },
-
-    hr({ node, ...props }) {
-      return <hr className="my-4 border-t border-border" {...props} />;
-    },
-
-    div({ node, children, ...props }) {
-      return <div className="my-2" {...props}>{children}</div>;
+    p({ children, ...props }) {
+      return <p className="leading-relaxed my-2" {...props}>{children}</p>;
     },
   };
 
-  const parseMarkdownWithTables = (markdown) => {
-    let processed = markdown.replace(/<br>/g, '\n');
-    processed = processed.replace(/\|\s*\n\s*•/g, '| •');
-    processed = processed.replace(/\n\s*•/g, ' • ');
-    processed = processed.replace(/\n\s*\|/g, '\n|');
-    processed = processed.replace(/\|\s*\n/g, '|\n');
-    processed = processed.replace(/\n\n+/g, '\n\n');
-    return processed;
-  };
-
-  const handleMarkdownRender = (rawMarkdown) => {
-    const processedMarkdown = parseMarkdownWithTables(rawMarkdown);
+  const handleMarkdownRender = useCallback((rawMarkdown) => {
+    if (!rawMarkdown) return null;
+    
+    // Process markdown for better table and list rendering
+    let processed = rawMarkdown
+      .replace(/\n\s*\|\s*/g, '\n|') // Clean table formatting
+      .replace(/\|\s*\n\s*\|/g, '|\n|') // Fix table row breaks
+      .replace(/(\|[^|\n]+\|)\s*\n\s*(\|[^|\n]+\|)/g, '$1\n$2') // Clean table spacing
+      .trim();
     
     return (
-      <div className={`markdown-content ${isDark ? 'dark' : 'light'}`}>
+      <div className="prose prose-sm max-w-none dark:prose-invert">
         <ReactMarkdown 
           components={markdownComponents}
           remarkPlugins={[remarkGfm, remarkBreaks]}
         >
-          {processedMarkdown}
+          {processed}
         </ReactMarkdown>
       </div>
     );
-  };
+  }, [markdownComponents, isDark]);
 
   return (
-    <div className={`relative h-[80%] flex-1 flex flex-col ${className}`}>
+    <div className={`relative h-[78%] flex-1 flex flex-col ${className}`}>
       <ScrollArea className="flex-1 w-full">
         <div className="px-6 py-6 max-w-4xl mx-auto">
           {messagesArray.length === 0 && !isLoading && !isStreaming ? (
@@ -383,7 +259,7 @@ const ChatMessages = ({
                     <div className="max-w-none">
                       <div className="text-sm">
                         <div className="markdown-wrapper">
-                          {streamingMessage ? handleMarkdownRender(streamingMessage) : <></>}
+                          {streamingMessage && handleMarkdownRender(streamingMessage)}
                         </div>
                       </div>
                     </div>

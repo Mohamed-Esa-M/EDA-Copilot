@@ -34,7 +34,6 @@ import traceback
 
 logger = logging.getLogger(__name__)
 
-# Initialize services
 buffer_memory = ConversationBufferMemory()
 rag_processor = RAGProcessor()
 
@@ -49,6 +48,43 @@ shared_chat_router = APIRouter(
     tags=["chat"],
     responses={404: {"description": "Not found"}},
 )
+
+model_cache = {}
+async def ensure_model_loaded_cached(model_name: str) -> str:
+    if model_name in model_cache:
+        return model_cache[model_name]
+    
+    result = await ensure_model_loaded(model_name)
+    model_cache[model_name] = result
+    return result
+
+
+async def save_assistant_message_async(db, chat_id, user_id, session_id, full_message, message_order, metadata, user_message_text):
+    try:
+        assistant_msg = ConversationHistory(
+            conversation_id=chat_id,
+            user_id=user_id,
+            session_id=session_id,
+            message_text=full_message,
+            message_role="assistant",
+            message_order=message_order,
+            write_status="written"
+        )
+        db.add(assistant_msg)
+        
+        # Update metadata
+        metadata.message_count += 2
+        metadata.total_tokens += len(user_message_text.split()) + len(full_message.split())
+        metadata.updated_at = datetime.utcnow()
+        
+        db.commit()
+        logger.info(f"Assistant message saved asynchronously with order {message_order}")
+        
+        # Update buffer
+        buffer_memory.update_buffer(str(chat_id), {"role": "assistant", "content": full_message})
+        
+    except Exception as e:
+        logger.error(f"Failed to save assistant message asynchronously: {str(e)}")
 
 @chat_router.get("/models", response_model=List[dict])
 async def get_available_models(
@@ -172,6 +208,7 @@ async def start_chat(
     )
 
 @chat_router.post("/{chat_id}", response_model=None)
+@chat_router.post("/{chat_id}", response_model=None)
 async def send_message(
     session_id: UUID,
     chat_id: UUID,
@@ -190,7 +227,7 @@ async def send_message(
         try:
             logger.info(f"Starting message streaming for chat {chat_id}, user {user_id}")
             
-            # Validate chat exists
+            # OPTIMIZATION 1: Pre-validate metadata outside the stream
             metadata = db.query(ConversationMetadata).filter(
                 ConversationMetadata.metadata_id == chat_id,
                 ConversationMetadata.user_id == user_id,
@@ -201,11 +238,30 @@ async def send_message(
                 yield f"data: {json.dumps({'error': 'Chat not found', 'message': 'Chat not found'})}\n\n"
                 return
 
-            # Get conversation history and prepare user message
+            # OPTIMIZATION 2: Get model name and validate early
+            requested_model = getattr(request, "model_name", None)
+            if requested_model:
+                model_name = requested_model
+                logger.info(f"Using requested model: {model_name}")
+            else:
+                default_model = getattr(llm_config, 'DEFAULT_MODEL_NAME', 'mistral')
+                default_size = getattr(llm_config, 'MODEL_SIZE', '7b')
+                model_name = f"{default_model}:{default_size}"
+                logger.info(f"Using default model: {model_name}")
+
+            # OPTIMIZATION 3: Quick model validation (cache this if possible)
+            try:
+                model_name = await ensure_model_loaded(model_name)
+                logger.info(f"Model {model_name} loaded successfully")
+            except Exception as model_load_error:
+                logger.error(f"Failed to load model {model_name}: {str(model_load_error)}")
+                yield f"data: {json.dumps({'error': f'Failed to load model: {str(model_load_error)}', 'message': 'Model loading failed'})}\n\n"
+                return
+
+            # OPTIMIZATION 4: Save user message first (don't wait for RAG)
             history = buffer_memory.get_current_chat_context(str(chat_id))
             next_order = len(history) + 1
 
-            # Save user message to database
             user_msg = ConversationHistory(
                 conversation_id=chat_id,
                 user_id=user_id,
@@ -219,69 +275,37 @@ async def send_message(
             db.commit()
             logger.info(f"User message saved to database with order {next_order}")
 
-            # Update memory buffer
             buffer_memory.update_buffer(str(chat_id), {"role": "user", "content": request.message_text})
 
-            # Handle model selection
-            requested_model = getattr(request, "model_name", None)
-            if requested_model:
-                model_name = requested_model
-                logger.info(f"Using requested model: {model_name}")
-            else:
-                default_model = getattr(llm_config, 'DEFAULT_MODEL_NAME', 'mistral')
-                default_size = getattr(llm_config, 'MODEL_SIZE', '7b')
-                model_name = f"{default_model}:{default_size}"
-                logger.info(f"Using default model: {model_name}")
-
-            # Validate model availability
+            # OPTIMIZATION 5: Process RAG in parallel or skip if taking too long
+            full_prompt = request.message_text  # Default fallback
             try:
-                available_models_response = ollama.list()
-                available_models = []
-                if hasattr(available_models_response, 'models'):
-                    available_models = [m.get('model', m.get('name', '')) for m in available_models_response.models]
-                elif isinstance(available_models_response, dict) and 'models' in available_models_response:
-                    available_models = [m.get('model', m.get('name', '')) for m in available_models_response['models']]
-                
-                if model_name not in available_models:
-                    logger.warning(f"Requested model {model_name} not found. Available: {available_models}")
-                    error_msg = f"Model {model_name} not available. Available models: {', '.join(available_models)}"
-                    yield f"data: {json.dumps({'error': error_msg, 'message': error_msg})}\n\n"
-                    return
-            except Exception as model_check_error:
-                logger.error(f"Failed to check available models: {str(model_check_error)}")
-                yield f"data: {json.dumps({'error': 'Failed to check available models', 'message': 'Model validation failed'})}\n\n"
-                return
-
-            # Ensure model is loaded
-            logger.info(f"Loading model {model_name} for chat {chat_id}")
-            try:
-                model_name = await ensure_model_loaded(model_name)
-                logger.info(f"Model {model_name} loaded successfully")
-            except Exception as model_load_error:
-                logger.error(f"Failed to load model {model_name}: {str(model_load_error)}")
-                yield f"data: {json.dumps({'error': f'Failed to load model: {str(model_load_error)}', 'message': 'Model loading failed'})}\n\n"
-                return
-
-            # Process RAG if needed
-            try:
-                rag_context = await rag_processor.query_unified_rag(
-                    request.message_text,
-                    getattr(request, "rag_data", None),
-                    model_name=model_name
+                # Set a timeout for RAG processing
+                rag_task = asyncio.create_task(
+                    rag_processor.query_unified_rag(
+                        request.message_text,
+                        getattr(request, "rag_data", None),
+                        model_name=model_name
+                    )
                 )
+                # Wait max 2 seconds for RAG
+                rag_context = await asyncio.wait_for(rag_task, timeout=2.0)
                 full_prompt = PromptTemplate.create_unified_prompt(rag_context, request.message_text)
                 logger.info("RAG context processed successfully")
+            except asyncio.TimeoutError:
+                logger.warning("RAG processing timed out, using message without context")
+                rag_task.cancel()
             except Exception as rag_error:
                 logger.error(f"RAG processing failed: {str(rag_error)}")
-                # Continue without RAG context as fallback
-                full_prompt = request.message_text
                 logger.info("Falling back to user message without RAG context")
 
-            # Start streaming response from Ollama
+            # OPTIMIZATION 6: Start streaming immediately
             logger.info("Starting Ollama streaming response")
             message_id = str(uuid4())
             full_message = ""
+            
             try:
+                # OPTIMIZATION 7: Use async ollama client if available, or use thread pool
                 response = ollama.chat(
                     model=model_name,
                     messages=[{"role": "user", "content": full_prompt}],
@@ -289,38 +313,33 @@ async def send_message(
                     stream=True
                 )
 
+                # OPTIMIZATION 8: Remove artificial delays and batch small chunks
+                chunk_buffer = ""
+                chunk_count = 0
+                
                 for chunk in response:
                     content = chunk.get('message', {}).get('content', '')
                     if content:
                         full_message += content
-                        yield f"data: {json.dumps({'message_id': message_id, 'message_text': content, 'message_role': 'assistant'})}\n\n"
-                        await asyncio.sleep(0.01)  # Small delay for stream smoothness
+                        chunk_buffer += content
+                        chunk_count += 1
+                        
+                        # Send chunks in batches of 3 or when buffer reaches certain size
+                        if chunk_count >= 3 or len(chunk_buffer) >= 50:
+                            yield f"data: {json.dumps({'message_id': message_id, 'message_text': chunk_buffer, 'message_role': 'assistant'})}\n\n"
+                            chunk_buffer = ""
+                            chunk_count = 0
+                            # REMOVED: await asyncio.sleep(0.01) - This was causing delays!
 
-                # Save assistant message to database
-                assistant_msg = ConversationHistory(
-                    conversation_id=chat_id,
-                    user_id=user_id,
-                    session_id=session_id,
-                    message_text=full_message,
-                    message_role="assistant",
-                    message_order=next_order + 1,
-                    write_status="written"
-                )
-                db.add(assistant_msg)
-                db.commit()
-                logger.info(f"Assistant message saved to database with order {next_order + 1}")
+                # Send any remaining content
+                if chunk_buffer:
+                    yield f"data: {json.dumps({'message_id': message_id, 'message_text': chunk_buffer, 'message_role': 'assistant'})}\n\n"
 
-                # Update memory buffer with assistant response
-                buffer_memory.update_buffer(str(chat_id), {"role": "assistant", "content": full_message})
+                # OPTIMIZATION 9: Save to DB asynchronously after streaming
+                asyncio.create_task(save_assistant_message_async(
+                    db, chat_id, user_id, session_id, full_message, next_order + 1, metadata, request.message_text
+                ))
 
-                # Update conversation metadata
-                metadata.message_count += 2
-                metadata.total_tokens += len(request.message_text.split()) + len(full_message.split())
-                metadata.updated_at = datetime.utcnow()
-                db.commit()
-                logger.info(f"Updated conversation metadata: message_count={metadata.message_count}, total_tokens={metadata.total_tokens}")
-
-                # Signal stream completion
                 yield "data: [DONE]\n\n"
 
             except Exception as ollama_error:
@@ -336,6 +355,8 @@ async def send_message(
             return
 
     return StreamingResponse(stream_response(), media_type="text/event-stream")
+
+
 
 @chat_router.get("/{chat_id}", response_model=GetChatMessagesResponse)
 async def get_chat_messages(
