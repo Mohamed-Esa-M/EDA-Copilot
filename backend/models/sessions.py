@@ -13,7 +13,8 @@ class Session(Base):
     
     session_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.user_id", ondelete="CASCADE"), nullable=False)
-    token = Column(String(500), nullable=False, unique=True)  # Increased length for JWT
+    token = Column(String(500), nullable=False, unique=True)
+    refresh_token = Column(String(500), nullable=False, unique=True)
     created_at = Column(DateTime(timezone=True), server_default=func.current_timestamp())
     expires_at = Column(DateTime(timezone=True), nullable=False)
     last_activity = Column(DateTime(timezone=True), server_default=func.current_timestamp())
@@ -27,13 +28,11 @@ class Session(Base):
         CheckConstraint("expires_at > created_at", name='valid_expires'),
     )
     
-    # Relationships
     user = relationship("User", back_populates="sessions")
 
     def __repr__(self):
         return f"<Session(session_id={self.session_id}, user_id={self.user_id}, type={self.session_type})>"
 
-# Create indexes as per schema
 Index('idx_sessions_user_active', Session.user_id, Session.is_active,
       postgresql_where=(Session.is_active == True))
 Index('idx_sessions_cleanup', Session.expires_at,

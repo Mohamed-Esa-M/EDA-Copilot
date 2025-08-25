@@ -1,8 +1,7 @@
-// src/contexts/authContext.jsx
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { authService } from '../services/authService';
-import { getCookieValue } from '../utils/storageUtils';
-import { COOKIE_NAMES } from '../utils/constant';
+import { getCookieValue, setCookie, deleteAllAuthCookies } from '../utils/storageUtils';
+import { COOKIE_NAMES, COOKIE_EXPIRY_DAYS } from '../utils/constant';
 
 const AuthContext = createContext(null);
 
@@ -11,21 +10,29 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    initializeAuth();
+    initializeAuth().catch((error) => console.error('Auth initialization failed:', error));
   }, []);
 
   const initializeAuth = async () => {
     try {
-      // Check if security token exists in cookie
       const token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
-      if (token) {
-        const currentUser = await authService.getCurrentUser();
+      if (!token) {
+        console.log('No access token found, skipping user fetch');
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+      const currentUser = await authService.getCurrentUser();
+      const sessionId = getCookieValue(COOKIE_NAMES.SESSION_ID) || currentUser?.session_id;
+      console.log('Initialize auth - currentUser:', currentUser, 'sessionId:', sessionId);
+      if (sessionId) {
+        setUser({ ...currentUser, session_id: sessionId });
+      } else {
+        console.warn('No session_id found, setting user without it:', currentUser);
         setUser(currentUser);
       }
     } catch (error) {
-      console.error('Auth initialization error:', error);
-      // Clear invalid security cookies, but keep localStorage config
-      const { deleteAllAuthCookies } = await import('../utils/storageUtils');
+      console.error('Auth initialization error:', error.message);
       deleteAllAuthCookies();
       setUser(null);
     } finally {
@@ -34,19 +41,33 @@ export const AuthProvider = ({ children }) => {
   };
 
   const login = async (email, password) => {
-    const response = await authService.login(email, password);
-    setUser(response.user);
-    return response;
+    try {
+      const response = await authService.login(email, password);
+      console.log('Login response in context:', response);
+      setUser({ ...response.user, session_id: response.session_id });
+      return response;
+    } catch (error) {
+      console.error('Login error:', error.message);
+      throw error;
+    }
   };
 
   const register = async (email, username, password) => {
-    await authService.register(email, username, password);
+    try {
+      const response = await authService.register(email, username, password);
+      return response;
+    } catch (error) {
+      console.error('Register error:', error.message);
+      throw error;
+    }
   };
 
   const logout = async () => {
     try {
       await authService.logout();
-    } finally {
+      setUser(null);
+    } catch (error) {
+      console.error('Logout error:', error.message);
       setUser(null);
     }
   };
@@ -54,7 +75,9 @@ export const AuthProvider = ({ children }) => {
   const logoutAll = async () => {
     try {
       await authService.logoutAll();
-    } finally {
+      setUser(null);
+    } catch (error) {
+      console.error('Logout all error:', error.message);
       setUser(null);
     }
   };
@@ -62,9 +85,11 @@ export const AuthProvider = ({ children }) => {
   const refreshUser = async () => {
     try {
       const currentUser = await authService.getCurrentUser();
-      setUser(currentUser);
+      const sessionId = getCookieValue(COOKIE_NAMES.SESSION_ID) || currentUser?.session_id;
+      console.log('Refresh user - currentUser:', currentUser, 'sessionId:', sessionId);
+      setUser({ ...currentUser, session_id: sessionId });
     } catch (error) {
-      console.error('Failed to refresh user:', error);
+      console.error('Failed to refresh user:', error.message);
       setUser(null);
     }
   };
@@ -80,7 +105,17 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated: !!user,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {loading && !user ? (
+        <div className="flex items-center justify-center h-screen">
+          <div>Loading...</div>
+        </div>
+      ) : (
+        children
+      )}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => {

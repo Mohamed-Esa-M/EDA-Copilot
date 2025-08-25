@@ -4,21 +4,35 @@ import logging
 import logging.config
 from datetime import datetime
 from pathlib import Path
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# Explicitly set project root and adjust sys.path
+project_root = str(Path(__file__).resolve().parent.parent)
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+print("Adjusted sys.path:", sys.path)
+
+# Verify backend package
+try:
+    import backend
+    print("Backend package found:", backend.__file__)
+except ImportError as e:
+    print(f"Error: Backend package not found: {e}")
+    sys.exit(1)
 
 from backend.config.env_loader import load_environment
 from backend.models.base import create_all_tables, test_database_connection
 from backend.routes.auth_routes import router as auth_router
+from backend.routes.chat_routes import chat_router, shared_chat_router  # Updated import
+from backend.services.rag_processor import RAGProcessor
 
 # Load environment variables first
 load_environment()
 
 # Setup logging directory and file
 def setup_logging():
-    """Setup logging with time and date-based naming convention"""
     log_dir = os.path.expanduser(os.getenv('LOG_DIR', '~/.co-pilot_logs'))
     Path(log_dir).mkdir(parents=True, exist_ok=True)
     
@@ -61,14 +75,14 @@ log_file_path = setup_logging()
 logger = logging.getLogger(__name__)
 
 # Log application startup
-logger.info("Starting Copilot Authentication API...")
+logger.info("Starting Copilot Authentication and Chat API...")
 logger.info(f"Log file created at: {log_file_path}")
 
 # Create FastAPI app
 app = FastAPI(
-    title=os.getenv("APP_NAME", "Copilot Auth API"),
+    title=os.getenv("APP_NAME", "Copilot API"),
     version=os.getenv("APP_VERSION", "1.0.0"),
-    description=os.getenv("APP_DESCRIPTION", "Copilot Authentication and Session Management API"),
+    description=os.getenv("APP_DESCRIPTION", "Copilot Authentication, Session Management, and Chat API"),
     debug=None,
     docs_url=None,
     redoc_url=None
@@ -90,22 +104,34 @@ app.add_middleware(
     allow_headers=cors_headers,
 )
 
+# Add custom 404 handler
+@app.exception_handler(404)
+async def custom_404_handler(request: Request, exc: HTTPException):
+    logger.error(f"404 Not Found: {request.method} {request.url}")
+    return JSONResponse(
+        status_code=404,
+        content={"message": f"Resource not found at {request.url}"}
+    )
+
 # Include routes
 logger.info("Including authentication routes...")
 app.include_router(auth_router)
+logger.info("Including chat routes...")
+app.include_router(chat_router)
+app.include_router(shared_chat_router)
+
+# Initialize RAG processor at startup
+rag_processor = RAGProcessor()
 
 @app.on_event("startup")
 async def startup_event():
-    """Application startup event"""
     logger.info("Application startup sequence initiated")
     
-    # Test database connection
     logger.info("Testing database connection...")
     if not test_database_connection():
         logger.error("Database connection failed - shutting down")
         raise HTTPException(status_code=500, detail="Database connection failed")
     
-    # Create database tables
     logger.info("Creating database tables...")
     try:
         create_all_tables()
@@ -113,20 +139,21 @@ async def startup_event():
         logger.error(f"Failed to create database tables: {e}")
         raise HTTPException(status_code=500, detail="Database setup failed")
     
+    if not rag_processor.vector_store:
+        logger.warning("RAG processor initialized without a valid vector store. Some features may be limited.")
+    
     logger.info("Application startup completed successfully")
-    logger.info(f"{os.getenv('APP_NAME', 'Copilot Auth API')} is ready!")
+    logger.info(f"{os.getenv('APP_NAME', 'Copilot API')} is ready!")
 
 @app.on_event("shutdown")
 async def shutdown_event():
-    """Application shutdown event"""
     logger.info("Application shutdown initiated")
 
 @app.get("/")
 async def root():
-    """Root endpoint"""
     logger.debug("Root endpoint accessed")
     return {
-        "message": f"{os.getenv('APP_NAME', 'Copilot Auth API')} is running",
+        "message": f"{os.getenv('APP_NAME', 'Copilot API')} is running",
         "status": "healthy",
         "version": os.getenv('APP_VERSION', '1.0.0'),
         "environment": os.getenv('ENVIRONMENT', 'development'),
@@ -135,14 +162,14 @@ async def root():
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
     logger.debug("Health check accessed")
     return {
         "status": "healthy",
-        "app": os.getenv('APP_NAME', 'Copilot Auth API'),
+        "app": os.getenv('APP_NAME', 'Copilot API'),
         "version": os.getenv('APP_VERSION', '1.0.0'),
         "environment": os.getenv('ENVIRONMENT', 'development'),
         "database": "connected" if test_database_connection() else "disconnected",
+        "redis_vector_store": "connected" if rag_processor.vector_store else "disconnected",
         "timestamp": datetime.utcnow().isoformat(),
         "log_file": log_file_path
     }

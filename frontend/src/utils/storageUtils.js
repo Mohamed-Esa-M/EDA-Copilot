@@ -1,7 +1,5 @@
-// src/utils/storageUtils.js
 import { COOKIE_DOMAIN, COOKIE_SECURE, STORAGE_KEYS, DEFAULT_CONFIG } from './constant';
 
-// ===== COOKIE UTILITIES (For Security Tokens) =====
 export const setCookie = (name, value, days = 7) => {
   const expires = new Date(Date.now() + days * 864e5).toUTCString();
   const secure = COOKIE_SECURE ? 'Secure;' : '';
@@ -30,7 +28,6 @@ export const deleteAllAuthCookies = () => {
   deleteCookie('refresh_token');
 };
 
-// ===== LOCALSTORAGE UTILITIES (For Configuration) =====
 export const setLocalStorage = (key, value) => {
   try {
     const serializedValue = JSON.stringify(value);
@@ -68,7 +65,6 @@ export const clearAllLocalStorage = () => {
   }
 };
 
-// ===== CONFIGURATION HELPERS =====
 export const saveUserPreferences = (preferences) => {
   const currentPrefs = getUserPreferences();
   const updatedPrefs = { ...currentPrefs, ...preferences };

@@ -67,3 +67,26 @@
     @apply bg-background text-foreground;
   }
 }
+
+
+/* Add this to your CSS file or as a style tag */
+.markdown-content table {
+  border-spacing: 0;
+  border-collapse: separate;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.markdown-content td, .markdown-content th {
+  vertical-align: top;
+}
+
+.markdown-content ul, .markdown-content ol {
+  padding-left: 0;
+  margin-left: 0;
+}
+
+.markdown-content li {
+  list-style: none;
+  margin-bottom: 4px;
+}

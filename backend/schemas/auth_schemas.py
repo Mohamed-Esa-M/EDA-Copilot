@@ -4,10 +4,8 @@ from datetime import datetime
 from uuid import UUID
 import re
 
-# Email validation regex
 EMAIL_REGEX = re.compile(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$')
 
-# Request Schemas
 class RegisterRequest(BaseModel):
     username: str = Field(..., min_length=3, max_length=50, pattern="^[a-zA-Z0-9_]+$")
     email: str = Field(..., description="Valid email address")
@@ -70,7 +68,6 @@ class ResetPasswordRequest(BaseModel):
             raise ValueError('Password must contain at least one lowercase letter')
         return v
 
-# Response Schemas
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     
@@ -81,6 +78,7 @@ class UserResponse(BaseModel):
 
 class LoginResponse(BaseModel):
     access_token: str
+    refresh_token: str
     token_type: str = "bearer"
     session_id: UUID
     expires_at: datetime

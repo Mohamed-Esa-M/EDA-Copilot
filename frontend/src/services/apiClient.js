@@ -1,5 +1,4 @@
-// src/services/apiClient.js
-import { API_BASE_URL, COOKIE_NAMES } from '../utils/constant';
+import { API_BASE_URL, COOKIE_NAMES, COOKIE_EXPIRY_DAYS } from '../utils/constant';
 import { getCookieValue, deleteAllAuthCookies, setCookie } from '../utils/storageUtils';
 
 class ApiClient {
@@ -7,15 +6,25 @@ class ApiClient {
     this.baseURL = API_BASE_URL;
     this.isRefreshing = false;
     this.refreshSubscribers = [];
+    this.token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
+    this.defaultHeaders = {
+      'Content-Type': 'application/json',
+      ...(this.token && { Authorization: `Bearer ${this.token}` }),
+    };
   }
 
   async request(endpoint, options = {}) {
     const url = `${this.baseURL}${endpoint}`;
-    const token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
+    this.token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
+
+    if (!this.token && !options._isPublicEndpoint) {
+      console.error('ApiClient: No access token available');
+      throw new Error('Not authenticated');
+    }
 
     const defaultHeaders = {
       'Content-Type': 'application/json',
-      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(this.token && { Authorization: `Bearer ${this.token}` }),
     };
 
     const config = {
@@ -29,16 +38,17 @@ class ApiClient {
 
     try {
       const response = await fetch(url, config);
-      
-      // Handle 401 responses with token refresh
+
       if (response.status === 401 && !options._retry) {
         return this.handleTokenRefresh(endpoint, { ...options, _retry: true });
       }
 
-      // Handle non-JSON responses
       const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('text/event-stream')) {
+        return response;
+      }
+
       let data;
-      
       if (contentType && contentType.includes('application/json')) {
         data = await response.json();
       } else {
@@ -63,7 +73,6 @@ class ApiClient {
 
   async handleTokenRefresh(endpoint, options) {
     if (this.isRefreshing) {
-      // If already refreshing, wait for it to complete
       return new Promise((resolve, reject) => {
         this.refreshSubscribers.push({ resolve, reject, endpoint, options });
       });
@@ -72,7 +81,7 @@ class ApiClient {
     this.isRefreshing = true;
 
     try {
-      const refreshToken = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
+      const refreshToken = getCookieValue(COOKIE_NAMES.REFRESH_TOKEN);
       if (!refreshToken) {
         throw new Error('No refresh token available');
       }
@@ -91,15 +100,15 @@ class ApiClient {
       }
 
       const data = await response.json();
-      
+
       if (data.access_token) {
-        setCookie(COOKIE_NAMES.ACCESS_TOKEN, data.access_token, 7);
+        setCookie(COOKIE_NAMES.ACCESS_TOKEN, data.access_token, COOKIE_EXPIRY_DAYS);
+        this.token = data.access_token;
+        this.defaultHeaders['Authorization'] = `Bearer ${data.access_token}`;
       }
 
-      // Retry original request
       const retryResult = await this.request(endpoint, options);
 
-      // Resolve all pending requests
       this.refreshSubscribers.forEach(({ resolve }) => {
         resolve(retryResult);
       });
@@ -107,13 +116,11 @@ class ApiClient {
 
       return retryResult;
     } catch (error) {
-      // Reject all pending requests
       this.refreshSubscribers.forEach(({ reject }) => {
         reject(error);
       });
       this.refreshSubscribers = [];
 
-      // Clear auth cookies and redirect to login
       deleteAllAuthCookies();
       if (typeof window !== 'undefined') {
         window.location.href = '/auth/login';

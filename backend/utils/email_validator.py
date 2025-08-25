@@ -11,7 +11,6 @@ class EmailValidationError(Exception):
 class CustomEmailValidator:
     """Custom email validator without external dependencies"""
     
-    # RFC 5322 compliant regex (simplified)
     EMAIL_PATTERN = re.compile(
         r'^[a-zA-Z0-9!#$%&\'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&\'*+/=?^_`{|}~-]+)*'
         r'@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$'
@@ -40,28 +39,22 @@ class CustomEmailValidator:
         
         email = email.strip().lower()
         
-        # Basic format validation
         if not cls.EMAIL_PATTERN.match(email):
             raise EmailValidationError("Invalid email format")
         
-        # Split email into local and domain parts
         try:
             local_part, domain_part = email.split('@')
         except ValueError:
             raise EmailValidationError("Email must contain exactly one @ symbol")
         
-        # Validate local part
         cls._validate_local_part(local_part)
         
-        # Validate domain part
         cls._validate_domain_part(domain_part)
         
-        # Optional domain existence check
         domain_exists = True
         if check_domain:
             domain_exists = cls._check_domain_exists(domain_part)
         
-        # Check for common typos
         suggested_domain = cls._suggest_domain_correction(domain_part)
         
         return {
@@ -103,7 +96,6 @@ class CustomEmailValidator:
         if '..' in domain_part:
             raise EmailValidationError("Domain cannot contain consecutive dots")
         
-        # Check domain has valid TLD
         if '.' not in domain_part:
             raise EmailValidationError("Domain must contain at least one dot")
         
@@ -130,7 +122,6 @@ class CustomEmailValidator:
         suggestions = get_close_matches(domain, cls.COMMON_DOMAINS, n=1, cutoff=0.6)
         return suggestions[0] if suggestions else None
 
-# Convenience function
 def validate_email(email: str, check_domain: bool = False) -> str:
     """Validate email and return normalized version"""
     try:
