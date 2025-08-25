@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from backend.models.users import User
@@ -12,12 +12,10 @@ from backend.schemas.chat_schemas import (
     StartChatRequest,
     ChatResponse,
     SendMessageRequest,
-    MessageResponse,
     GetChatMessagesResponse,
     ConversationSummary,
     ShareChatResponse,
-    SharedChatResponse,
-    APIResponse
+    SharedChatResponse
 )
 from backend.models.base import get_db
 from backend.models.conversation_metadata import ConversationMetadata
@@ -31,6 +29,8 @@ import asyncio
 import ollama
 from datetime import datetime
 import traceback
+import queue
+import threading
 
 logger = logging.getLogger(__name__)
 
@@ -49,18 +49,19 @@ shared_chat_router = APIRouter(
     responses={404: {"description": "Not found"}},
 )
 
-model_cache = {}
-async def ensure_model_loaded_cached(model_name: str) -> str:
-    if model_name in model_cache:
-        return model_cache[model_name]
-    
-    result = await ensure_model_loaded(model_name)
-    model_cache[model_name] = result
-    return result
-
-
-async def save_assistant_message_async(db, chat_id, user_id, session_id, full_message, message_order, metadata, user_message_text):
+async def save_assistant_message_async(
+    db: Session,
+    chat_id: UUID,
+    user_id: UUID,
+    session_id: UUID,
+    full_message: str,
+    message_order: int,
+    metadata: ConversationMetadata,
+    user_message_text: str,
+):
+    """Persist assistant reply + update metadata + buffer."""
     try:
+        logger.info(f"Saving assistant message for chat_id: {chat_id}, order: {message_order}")
         assistant_msg = ConversationHistory(
             conversation_id=chat_id,
             user_id=user_id,
@@ -68,123 +69,99 @@ async def save_assistant_message_async(db, chat_id, user_id, session_id, full_me
             message_text=full_message,
             message_role="assistant",
             message_order=message_order,
-            write_status="written"
+            write_status="written",
         )
         db.add(assistant_msg)
-        
-        # Update metadata
+
         metadata.message_count += 2
         metadata.total_tokens += len(user_message_text.split()) + len(full_message.split())
         metadata.updated_at = datetime.utcnow()
-        
         db.commit()
-        logger.info(f"Assistant message saved asynchronously with order {message_order}")
-        
-        # Update buffer
+
         buffer_memory.update_buffer(str(chat_id), {"role": "assistant", "content": full_message})
-        
+        logger.info(f"Assistant message saved for chat_id: {chat_id}, order: {message_order}")
     except Exception as e:
-        logger.error(f"Failed to save assistant message asynchronously: {str(e)}")
+        logger.error(f"Failed to save assistant message for chat_id {chat_id}: {str(e)}")
+        logger.error(traceback.format_exc())
+        raise
 
 @chat_router.get("/models", response_model=List[dict])
 async def get_available_models(
     session_id: UUID,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    session: DBSession = Depends(get_current_session)
+    session: DBSession = Depends(get_current_session),
 ):
-    logger.info(f"Fetching available models for user {user.user_id}, session {session_id}")
-    if session.session_id != session_id:
-        logger.error(f"Session ID mismatch: expected {session.session_id}, got {session_id}")
-        raise HTTPException(status_code=403, detail="Session ID mismatch")
-    
     try:
-        models_response = ollama.list()
-        logger.info(f"Raw Ollama response type: {type(models_response)}")
-        logger.info(f"Raw Ollama response: {models_response}")
-        
+        logger.info(f"Fetching available models for session_id: {session_id}")
+        if session.session_id != session_id:
+            raise HTTPException(status_code=403, detail="Session ID mismatch")
+
+        models_response = await asyncio.to_thread(ollama.list)
         model_list = []
-        if hasattr(models_response, 'models') and models_response.models:
+        models_data = []
+
+        if hasattr(models_response, "models") and models_response.models:
             models_data = models_response.models
-        elif isinstance(models_response, dict) and 'models' in models_response:
-            models_data = models_response['models']
+        elif isinstance(models_response, dict) and "models" in models_response:
+            models_data = models_response["models"]
         elif isinstance(models_response, list):
             models_data = models_response
-        else:
-            models_data = getattr(models_response, 'models', [])
-        
-        logger.info(f"Extracted models_data: {models_data}")
-        logger.info(f"Number of models found: {len(models_data) if models_data else 0}")
-        
-        if not models_data:
-            logger.warning("No models returned from Ollama. Check if models are installed on the Ollama server.")
-            return []
-        
+
         for model in models_data:
-            try:
-                if isinstance(model, dict):
-                    model_name = model.get('model', model.get('name', ''))
-                else:
-                    model_name = getattr(model, 'model', getattr(model, 'name', ''))
-                
-                if not model_name or not isinstance(model_name, str):
-                    logger.warning(f"Skipping model with invalid name: {model}")
-                    continue
-                
-                name_parts = model_name.split(":")
-                base_name = name_parts[0] if name_parts else model_name
-                
-                if not base_name:
-                    logger.warning(f"Skipping model with empty base name: {model_name}")
-                    continue
-                
-                size_info = ""
-                if isinstance(model, dict):
-                    size = model.get('size', 0)
-                    if size > 0:
-                        size_gb = round(size / (1024**3), 1)
-                        size_info = f" ({size_gb}GB)"
-                else:
-                    size = getattr(model, 'size', 0)
-                    if size > 0:
-                        size_gb = round(size / (1024**3), 1)
-                        size_info = f" ({size_gb}GB)"
-                
-                model_entry = {
+            if isinstance(model, dict):
+                model_name = model.get("model", model.get("name", ""))
+                size = model.get("size", 0)
+            else:
+                model_name = getattr(model, "model", getattr(model, "name", ""))
+                size = getattr(model, "size", 0)
+
+            if not model_name:
+                continue
+
+            size_info = f" ({round(size / (1024**3), 1)}GB)" if size else ""
+            base_name = model_name.split(":")[0]
+            model_list.append(
+                {
                     "id": base_name,
                     "name": f"{base_name.replace('-', ' ').title()}{size_info}",
                     "provider": "ollama",
                     "requiresApi": False,
-                    "full_name": model_name
+                    "full_name": model_name,
                 }
-                model_list.append(model_entry)
-                logger.info(f"Added model: {model_entry}")
-            except Exception as model_error:
-                logger.error(f"Error processing individual model {model}: {str(model_error)}")
-                continue
-        
-        logger.info(f"Successfully retrieved {len(model_list)} valid models from Ollama")
+            )
+
+        logger.info(f"Retrieved {len(model_list)} models")
         return model_list
     except Exception as e:
         logger.error(f"Failed to fetch models from Ollama: {str(e)}")
-        logger.error(f"Exception type: {type(e)}")
-        logger.error(f"Traceback: {traceback.format_exc()}")
-        return []
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=f"Failed to fetch models: {str(e)}")
 
 @chat_router.get("/history", response_model=List[ConversationSummary])
 async def list_chat_history(
     session_id: UUID,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    session: DBSession = Depends(get_current_session)
+    session: DBSession = Depends(get_current_session),
 ):
-    logger.info(f"Fetching chat history for user {user.user_id}, session {session_id}")
-    if session.session_id != session_id:
-        logger.error(f"Session ID mismatch: expected {session.session_id}, got {session_id}")
-        raise HTTPException(status_code=403, detail="Session ID mismatch")
-    history = ChatService.list_chat_history(db, user)
-    logger.info(f"Retrieved {len(history)} chats")
-    return history
+    try:
+        logger.info(f"Session ID: {session_id}")
+        logger.info(f"DB Session: {db}")
+        logger.info(f"User: {user}")
+        logger.info(f"Session: {session}")
+        logger.info(f"Getting chat history for user: {user.user_id}")
+        if session.session_id != session_id:
+            raise HTTPException(status_code=403, detail="Session ID mismatch")
+        
+        result = ChatService.list_chat_history(db, user)
+        logger.info(f"Successfully retrieved {len(result)} chats")
+        return result
+        
+    except Exception as e:
+        logger.error(f"Error in list_chat_history: {str(e)}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=str(e))
 
 @chat_router.post("", response_model=ChatResponse)
 async def start_chat(
@@ -192,22 +169,26 @@ async def start_chat(
     request: StartChatRequest,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    session: DBSession = Depends(get_current_session)
+    session: DBSession = Depends(get_current_session),
 ):
-    logger.info(f"Starting chat for session_id: {session_id}, user: {user.email}")
-    if session.session_id != session_id:
-        logger.error(f"Session ID mismatch: expected {session.session_id}, got {session_id}")
-        raise HTTPException(status_code=403, detail="Session ID mismatch")
-    metadata = await ChatService.create_chat(db, session_id, user, request.dict(exclude_unset=True))
-    logger.info(f"Chat created with ID: {metadata.metadata_id}")
-    return ChatResponse(
-        chat_id=metadata.metadata_id,
-        session_id=session_id,
-        title=metadata.title,
-        created_at=metadata.created_at
-    )
+    try:
+        logger.info(f"Starting new chat for session_id: {session_id}, user: {user.user_id}")
+        if session.session_id != session_id:
+            raise HTTPException(status_code=403, detail="Session ID mismatch")
 
-@chat_router.post("/{chat_id}", response_model=None)
+        metadata = await ChatService.create_chat(db, session_id, user, request.dict(exclude_unset=True))
+        logger.info(f"Created chat with metadata_id: {metadata.metadata_id}")
+        return ChatResponse(
+            chat_id=metadata.metadata_id,
+            session_id=session_id,
+            title=metadata.title,
+            created_at=metadata.created_at,
+        )
+    except Exception as e:
+        logger.error(f"Error starting chat: {str(e)}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=str(e))
+
 @chat_router.post("/{chat_id}", response_model=None)
 async def send_message(
     session_id: UUID,
@@ -215,148 +196,234 @@ async def send_message(
     request: SendMessageRequest,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    session: DBSession = Depends(get_current_session)
+    session: DBSession = Depends(get_current_session),
+    request_context: Request = None,
 ):
-    if session.session_id != session_id:
-        logger.error(f"Session ID mismatch: expected {session.session_id}, got {session_id}")
-        raise HTTPException(status_code=403, detail="Session ID mismatch")
+    try:
+        logger.info(f"=== STREAM RESPONSE STARTED for chat_id: {chat_id}, session_id: {session_id}, user: {user.user_id} ===")
+        if session.session_id != session_id:
+            raise HTTPException(status_code=403, detail="Session ID mismatch")
 
-    user_id = user.user_id
+        user_id = user.user_id
 
-    async def stream_response():
-        try:
-            logger.info(f"Starting message streaming for chat {chat_id}, user {user_id}")
-            
-            # OPTIMIZATION 1: Pre-validate metadata outside the stream
-            metadata = db.query(ConversationMetadata).filter(
-                ConversationMetadata.metadata_id == chat_id,
-                ConversationMetadata.user_id == user_id,
-                ConversationMetadata.session_id == session_id
-            ).first()
-            if not metadata:
-                logger.error(f"Chat {chat_id} not found for user {user_id}")
-                yield f"data: {json.dumps({'error': 'Chat not found', 'message': 'Chat not found'})}\n\n"
-                return
-
-            # OPTIMIZATION 2: Get model name and validate early
-            requested_model = getattr(request, "model_name", None)
-            if requested_model:
-                model_name = requested_model
-                logger.info(f"Using requested model: {model_name}")
-            else:
-                default_model = getattr(llm_config, 'DEFAULT_MODEL_NAME', 'mistral')
-                default_size = getattr(llm_config, 'MODEL_SIZE', '7b')
-                model_name = f"{default_model}:{default_size}"
-                logger.info(f"Using default model: {model_name}")
-
-            # OPTIMIZATION 3: Quick model validation (cache this if possible)
+        async def stream_response():
             try:
-                model_name = await ensure_model_loaded(model_name)
-                logger.info(f"Model {model_name} loaded successfully")
-            except Exception as model_load_error:
-                logger.error(f"Failed to load model {model_name}: {str(model_load_error)}")
-                yield f"data: {json.dumps({'error': f'Failed to load model: {str(model_load_error)}', 'message': 'Model loading failed'})}\n\n"
-                return
+                yield f"data: {json.dumps({'debug': 'Stream response started'})}\n\n"
 
-            # OPTIMIZATION 4: Save user message first (don't wait for RAG)
-            history = buffer_memory.get_current_chat_context(str(chat_id))
-            next_order = len(history) + 1
+                def get_metadata_sync():
+                    try:
+                        logger.info(f"Fetching metadata for chat_id: {chat_id}, user_id: {user_id}")
+                        metadata = db.query(ConversationMetadata).filter(
+                            ConversationMetadata.metadata_id == chat_id,
+                            ConversationMetadata.user_id == user_id,
+                        ).first()
+                        logger.info(f"Metadata found: {metadata is not None}")
+                        return metadata
+                    except Exception as e:
+                        logger.error(f"Error fetching metadata: {str(e)}")
+                        raise
 
-            user_msg = ConversationHistory(
-                conversation_id=chat_id,
-                user_id=user_id,
-                session_id=session_id,
-                message_text=request.message_text,
-                message_role="user",
-                message_order=next_order,
-                write_status="written"
-            )
-            db.add(user_msg)
-            db.commit()
-            logger.info(f"User message saved to database with order {next_order}")
+                metadata = await asyncio.to_thread(get_metadata_sync)
+                if not metadata:
+                    logger.error(f"Chat not found for chat_id: {chat_id}")
+                    yield f"data: {json.dumps({'error': 'Chat not found'})}\n\n"
+                    return
 
-            buffer_memory.update_buffer(str(chat_id), {"role": "user", "content": request.message_text})
+                if getattr(request, "model_name", None):
+                    model_name = request.model_name
+                else:
+                    model_name = f"{getattr(llm_config, 'DEFAULT_MODEL_NAME', 'llama3')}:{getattr(llm_config, 'MODEL_SIZE', 'latest')}"
 
-            # OPTIMIZATION 5: Process RAG in parallel or skip if taking too long
-            full_prompt = request.message_text  # Default fallback
-            try:
-                # Set a timeout for RAG processing
-                rag_task = asyncio.create_task(
-                    rag_processor.query_unified_rag(
-                        request.message_text,
-                        getattr(request, "rag_data", None),
-                        model_name=model_name
+                try:
+                    logger.info(f"Ensuring model is loaded: {model_name}")
+                    model_name = await asyncio.wait_for(ensure_model_loaded(model_name), timeout=10.0)
+                    logger.info(f"Model loaded successfully: {model_name}")
+                except asyncio.TimeoutError:
+                    logger.warning(f"Timeout loading model {model_name}. Assuming model exists.")
+                    model_name = "gpt-oss:20b"
+                except Exception as e:
+                    logger.error(f"Model load failed: {str(e)}")
+                    yield f"data: {json.dumps({'error': f'Model load failed: {str(e)}'})}\n\n"
+                    return
+
+                try:
+                    logger.info(f"Testing model availability: {model_name}")
+                    test_response = await asyncio.to_thread(lambda: ollama.generate(model=model_name, prompt="test", stream=False))
+                    logger.info(f"Model test successful: {test_response.get('response', 'No response')}")
+                except Exception as e:
+                    logger.error(f"Model test failed: {str(e)}")
+                    yield f"data: {json.dumps({'error': f'Model test failed: {str(e)}'})}\n\n"
+                    return
+
+                history = buffer_memory.get_current_chat_context(str(chat_id))
+                next_order = len(history) + 1
+                logger.info(f"Retrieved history with {len(history)} messages, next_order: {next_order}")
+
+                user_msg = ConversationHistory(
+                    conversation_id=chat_id,
+                    user_id=user_id,
+                    session_id=session_id,
+                    message_text=request.message_text,
+                    message_role="user",
+                    message_order=next_order,
+                    write_status="written",
+                )
+                
+                def save_user_msg_sync():
+                    try:
+                        logger.info(f"Saving user message for chat_id: {chat_id}")
+                        db.add(user_msg)
+                        db.commit()
+                    except Exception as e:
+                        logger.error(f"Error saving user message: {str(e)}")
+                        raise
+                
+                await asyncio.to_thread(save_user_msg_sync)
+                logger.info(f"User message saved for chat_id: {chat_id}")
+
+                buffer_memory.update_buffer(str(chat_id), {"role": "user", "content": request.message_text})
+
+                full_prompt = request.message_text
+                try:
+                    logger.info("Starting RAG processing")
+                    rag_task = asyncio.create_task(
+                        rag_processor.query_unified_rag(
+                            request.message_text, getattr(request, "rag_data", None), model_name=model_name
+                        )
                     )
-                )
-                # Wait max 2 seconds for RAG
-                rag_context = await asyncio.wait_for(rag_task, timeout=2.0)
-                full_prompt = PromptTemplate.create_unified_prompt(rag_context, request.message_text)
-                logger.info("RAG context processed successfully")
-            except asyncio.TimeoutError:
-                logger.warning("RAG processing timed out, using message without context")
-                rag_task.cancel()
-            except Exception as rag_error:
-                logger.error(f"RAG processing failed: {str(rag_error)}")
-                logger.info("Falling back to user message without RAG context")
+                    rag_context = await asyncio.wait_for(rag_task, timeout=2.0)
+                    full_prompt = PromptTemplate.create_unified_prompt(rag_context, request.message_text)
+                    logger.info("RAG processing completed")
+                except Exception as e:
+                    logger.warning(f"RAG processing failed: {str(e)}")
+                    pass
 
-            # OPTIMIZATION 6: Start streaming immediately
-            logger.info("Starting Ollama streaming response")
-            message_id = str(uuid4())
-            full_message = ""
-            
-            try:
-                # OPTIMIZATION 7: Use async ollama client if available, or use thread pool
-                response = ollama.chat(
-                    model=model_name,
-                    messages=[{"role": "user", "content": full_prompt}],
-                    options=getattr(llm_config, 'LLM_OPTIONS', {}),
-                    stream=True
-                )
+                conversation_messages = []
+                for msg in buffer_memory.get_current_chat_context(str(chat_id)):
+                    role = msg.get("role") or msg.get("message_role") or "user"
+                    content = msg.get("content") or msg.get("message_text") or ""
+                    conversation_messages.append({"role": role, "content": content})
 
-                # OPTIMIZATION 8: Remove artificial delays and batch small chunks
+                conversation_messages.append({"role": "user", "content": full_prompt})
+                logger.info(f"Conversation messages: {conversation_messages}")
+                logger.info(f"LLM Options: {getattr(llm_config, 'LLM_OPTIONS', {})}")
+
+                async def async_ollama_stream():
+                    q = queue.Queue()
+
+                    def producer():
+                        try:
+                            logger.info(f"Starting ollama.chat with model: {model_name}")
+                            response = ollama.chat(
+                                model=model_name,
+                                messages=conversation_messages,
+                                options=getattr(llm_config, "LLM_OPTIONS", {}),
+                                stream=True,
+                            )
+                            logger.info(f"Ollama.chat returned iterator: {type(response)}")
+                            for chunk in response:
+                                logger.debug(f"Produced chunk: {chunk}")
+                                q.put(chunk)
+                            q.put(None)
+                        except Exception as e:
+                            logger.error(f"Ollama producer error: {str(e)}")
+                            q.put(e)
+
+                    thread = threading.Thread(target=producer)
+                    thread.start()
+
+                    loop = asyncio.get_running_loop()
+                    while True:
+                        try:
+                            chunk = await loop.run_in_executor(None, lambda: q.get(timeout=10))
+                            if chunk is None:
+                                logger.info("Ollama stream completed")
+                                break
+                            if isinstance(chunk, Exception):
+                                logger.error(f"Error in stream chunk: {str(chunk)}")
+                                raise chunk
+                            yield chunk
+                        except queue.Empty:
+                            logger.error("Ollama stream timed out waiting for chunks")
+                            raise HTTPException(status_code=500, detail="Ollama stream timed out")
+                        except Exception as e:
+                            logger.error(f"Error in async_ollama_stream: {str(e)}")
+                            raise
+
+                    thread.join()
+
+                message_id = str(uuid4())
+                full_message = ""
                 chunk_buffer = ""
                 chunk_count = 0
-                
-                for chunk in response:
-                    content = chunk.get('message', {}).get('content', '')
-                    if content:
-                        full_message += content
-                        chunk_buffer += content
-                        chunk_count += 1
-                        
-                        # Send chunks in batches of 3 or when buffer reaches certain size
-                        if chunk_count >= 3 or len(chunk_buffer) >= 50:
-                            yield f"data: {json.dumps({'message_id': message_id, 'message_text': chunk_buffer, 'message_role': 'assistant'})}\n\n"
-                            chunk_buffer = ""
-                            chunk_count = 0
-                            # REMOVED: await asyncio.sleep(0.01) - This was causing delays!
 
-                # Send any remaining content
+                BATCH_CHUNKS = 8
+                BATCH_CHARS = 200
+
+                try:
+                    async for chunk in async_ollama_stream():
+                        content = chunk.get("message", {}).get("content", "")
+                        if content:
+                            full_message += content
+                            chunk_buffer += content
+                            chunk_count += 1
+                            logger.debug(f"Processed chunk {chunk_count}: {content}")
+
+                            if chunk_count >= BATCH_CHUNKS or len(chunk_buffer) >= BATCH_CHARS:
+                                json_data = await asyncio.to_thread(json.dumps, {
+                                    "message_id": message_id,
+                                    "message_text": chunk_buffer,
+                                    "message_role": "assistant",
+                                })
+                                yield f"data: {json_data}\n\n"
+                                chunk_buffer, chunk_count = "", 0
+                except asyncio.CancelledError:
+                    logger.info(f"Stream cancelled by user for chat_id: {chat_id}")
+                    # Save partial response before stopping
+                    if full_message.strip():
+                        asyncio.create_task(
+                            save_assistant_message_async(
+                                db, chat_id, user_id, session_id, full_message, next_order + 1, metadata, request.message_text
+                            )
+                        )
+                    yield f"data: {json.dumps({'stopped': True, 'message': 'Response stopped by user'})}\n\n"
+                    return
+
                 if chunk_buffer:
-                    yield f"data: {json.dumps({'message_id': message_id, 'message_text': chunk_buffer, 'message_role': 'assistant'})}\n\n"
+                    json_data = await asyncio.to_thread(json.dumps, {
+                        "message_id": message_id,
+                        "message_text": chunk_buffer,
+                        "message_role": "assistant",
+                    })
+                    yield f"data: {json_data}\n\n"
+                    logger.info(f"Flushed residual chunk for message_id: {message_id}")
 
-                # OPTIMIZATION 9: Save to DB asynchronously after streaming
-                asyncio.create_task(save_assistant_message_async(
-                    db, chat_id, user_id, session_id, full_message, next_order + 1, metadata, request.message_text
-                ))
+                asyncio.create_task(
+                    save_assistant_message_async(
+                        db, chat_id, user_id, session_id, full_message, next_order + 1, metadata, request.message_text
+                    )
+                )
 
                 yield "data: [DONE]\n\n"
+                logger.info(f"Stream response completed for chat_id: {chat_id}")
 
-            except Exception as ollama_error:
-                logger.error(f"Ollama streaming error: {str(ollama_error)}")
-                logger.error(f"Traceback: {traceback.format_exc()}")
-                yield f"data: {json.dumps({'error': f'Ollama error: {str(ollama_error)}', 'message': 'Failed to process message'})}\n\n"
-                return
+            except Exception as e:
+                logger.error(f"Error in stream_response: {str(e)}")
+                logger.error(traceback.format_exc())
+                json_data = await asyncio.to_thread(json.dumps, {'error': {'message': str(e), 'type': type(e).__name__}})
+                yield f"data: {json_data}\n\n"
 
-        except Exception as e:
-            logger.error(f"Error in stream_response: {str(e)}")
-            logger.error(f"Traceback: {traceback.format_exc()}")
-            yield f"data: {json.dumps({'error': str(e), 'message': 'Failed to process message'})}\n\n"
-            return
+        headers = {
+            "Cache-Control": "no-cache, no-transform",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        }
+        return StreamingResponse(stream_response(), media_type="text/event-stream", headers=headers)
 
-    return StreamingResponse(stream_response(), media_type="text/event-stream")
-
-
+    except Exception as e:
+        logger.error(f"Error initializing send_message: {str(e)}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=str(e))
 
 @chat_router.get("/{chat_id}", response_model=GetChatMessagesResponse)
 async def get_chat_messages(
@@ -364,15 +431,20 @@ async def get_chat_messages(
     chat_id: UUID,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    session: DBSession = Depends(get_current_session)
+    session: DBSession = Depends(get_current_session),
 ):
-    if session.session_id != session_id:
-        raise HTTPException(status_code=403, detail="Session ID mismatch")
-    
-    user_id = user.user_id
-    
-    response = ChatService.get_chat_messages(db, chat_id, session_id, user)
-    return response
+    try:
+        logger.info(f"Session ID: {session_id}, Chat ID: {chat_id}")
+        logger.info(f"DB Session: {db}")
+        logger.info(f"User: {user}")
+        logger.info(f"Session: {session}")
+        if session.session_id != session_id:
+            raise HTTPException(status_code=403, detail="Session ID mismatch")
+        return ChatService.get_chat_messages(db, chat_id, session_id, user)
+    except Exception as e:
+        logger.error(f"Error in get_chat_messages endpoint: {str(e)}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=str(e))
 
 @chat_router.post("/{chat_id}/share", response_model=ShareChatResponse)
 async def share_chat(
@@ -380,16 +452,24 @@ async def share_chat(
     chat_id: UUID,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
-    session: DBSession = Depends(get_current_session)
+    session: DBSession = Depends(get_current_session),
 ):
-    if session.session_id != session_id:
-        raise HTTPException(status_code=403, detail="Session ID mismatch")
-    response = await ChatService.share_chat(db, chat_id, user)
-    return response
+    try:
+        logger.info(f"Sharing chat for chat_id: {chat_id}, session_id: {session_id}")
+        if session.session_id != session_id:
+            raise HTTPException(status_code=403, detail="Session ID mismatch")
+        return await ChatService.share_chat(db, chat_id, user)
+    except Exception as e:
+        logger.error(f"Error in share_chat: {str(e)}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=str(e))
 
 @shared_chat_router.get("/shared/{share_token}", response_model=SharedChatResponse)
-async def access_shared_chat(
-    share_token: str,
-    db: Session = Depends(get_db)
-):
-    return ChatService.access_shared_chat(db, share_token)
+async def access_shared_chat(share_token: str, db: Session = Depends(get_db)):
+    try:
+        logger.info(f"Accessing shared chat with share_token: {share_token}")
+        return ChatService.access_shared_chat(db, share_token)
+    except Exception as e:
+        logger.error(f"Error in access_shared_chat: {str(e)}")
+        logger.error(traceback.format_exc())
+        raise HTTPException(status_code=500, detail=str(e))

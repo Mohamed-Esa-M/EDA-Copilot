@@ -4,24 +4,25 @@ import { chatService } from '../services/chatService';
 const ChatContext = createContext();
 
 export const ChatProvider = ({ children, sessionId }) => {
-  const [currentChatId, setCurrentChatId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [chatHistory, setChatHistory] = useState([]);
-  const [availableModels, setAvailableModels] = useState([]); // New state for models
+  const [availableModels, setAvailableModels] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const startNewChat = useCallback(async (data) => {
     if (!sessionId) {
+      console.error('chatContext.jsx: Missing sessionId for startNewChat');
       throw new Error('Session ID is required');
     }
     setLoading(true);
     try {
+      console.log('chatContext.jsx: Starting new chat', { sessionId, data });
       const response = await chatService.startNewChat(sessionId, data);
-      setCurrentChatId(response.chat_id);
       setMessages([]);
       const updatedHistory = await chatService.getChatHistory(sessionId);
       setChatHistory(updatedHistory);
+      console.log('chatContext.jsx: New chat created', response);
       return response;
     } catch (err) {
       console.error('chatContext.jsx: Failed to start new chat', {
@@ -46,14 +47,6 @@ export const ChatProvider = ({ children, sessionId }) => {
       const history = await chatService.getChatHistory(sessionId);
       console.log('chatContext.jsx: Chat history fetched', history);
       setChatHistory(history);
-      if (history.length > 0) {
-        const latestChat = history.reduce((latest, current) =>
-          new Date(latest.created_at) > new Date(current.created_at) ? latest : current
-        );
-        setCurrentChatId(latestChat.chat_id);
-        const messages = await chatService.getChatMessages(sessionId, latestChat.chat_id);
-        setMessages(Array.isArray(messages.messages) ? messages.messages : []);
-      }
       return history;
     } catch (err) {
       console.error('chatContext.jsx: Failed to fetch chat history', {
@@ -67,36 +60,48 @@ export const ChatProvider = ({ children, sessionId }) => {
     }
   }, [sessionId]);
 
-  const getChatMessages = useCallback(async (chatId) => {
-    if (!sessionId) {
-      console.error('chatContext.jsx: Missing sessionId for getChatMessages');
-      throw new Error('Session ID is required');
-    }
-    if (!chatId) {
-      console.error('chatContext.jsx: Missing chatId for getChatMessages');
-      throw new Error('Chat ID is required');
-    }
-    setLoading(true);
-    try {
-      console.log('chatContext.jsx: Fetching messages', { sessionId, chatId });
-      const response = await chatService.getChatMessages(sessionId, chatId);
-      const messagesArray = Array.isArray(response.messages) ? response.messages : [];
-      setMessages(messagesArray);
-      setCurrentChatId(chatId);
-      console.log('chatContext.jsx: Messages fetched', messagesArray);
-      return response;
-    } catch (err) {
-      console.error('chatContext.jsx: Failed to fetch messages', {
-        message: err.message,
-        response: err.response
-      });
-      setError(err.message);
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, [sessionId]);
-
+ const getChatMessages = useCallback(async (chatId, targetSessionId) => {
+  // Validate inputs before proceeding
+  if (!targetSessionId) {
+    console.error('chatContext.jsx: Missing sessionId for getChatMessages', { chatId, targetSessionId });
+    throw new Error('Session ID is required');
+  }
+  if (!chatId) {
+    console.error('chatContext.jsx: Missing chatId for getChatMessages', { chatId, targetSessionId });
+    throw new Error('Chat ID is required');
+  }
+  
+  // Additional validation to ensure they are not empty strings
+  if (!String(targetSessionId).trim()) {
+    console.error('chatContext.jsx: Empty sessionId for getChatMessages', { chatId, targetSessionId });
+    throw new Error('Session ID cannot be empty');
+  }
+  if (!String(chatId).trim()) {
+    console.error('chatContext.jsx: Empty chatId for getChatMessages', { chatId, targetSessionId });
+    throw new Error('Chat ID cannot be empty');
+  }
+  
+  setLoading(true);
+  try {
+    console.log('chatContext.jsx: Fetching messages', { sessionId: targetSessionId, chatId });
+    const response = await chatService.getChatMessages(targetSessionId, chatId);
+    const messagesArray = Array.isArray(response.messages) ? response.messages : [];
+    setMessages(messagesArray);
+    console.log('chatContext.jsx: Messages fetched', messagesArray);
+    return response;
+  } catch (err) {
+    console.error('chatContext.jsx: Failed to fetch messages', {
+      message: err.message,
+      response: err.response,
+      chatId,
+      targetSessionId
+    });
+    setError(err.message);
+    throw err;
+  } finally {
+    setLoading(false);
+  }
+}, []);
   const sendMessage = useCallback(async (chatId, message) => {
     if (!sessionId) {
       console.error('chatContext.jsx: Missing sessionId for sendMessage');
@@ -109,7 +114,9 @@ export const ChatProvider = ({ children, sessionId }) => {
     setLoading(true);
     try {
       console.log('chatContext.jsx: Sending message', { sessionId, chatId, message });
-      const response = await chatService.sendMessage(sessionId, chatId, message);
+      const chat = chatHistory.find(c => c.chat_id === chatId);
+      const targetSessionId = chat ? chat.session_id || sessionId : sessionId;
+      const response = await chatService.sendMessage(targetSessionId, chatId, message);
       setMessages((prev) => [...prev, response]);
       const updatedHistory = await chatService.getChatHistory(sessionId);
       setChatHistory(updatedHistory);
@@ -125,7 +132,7 @@ export const ChatProvider = ({ children, sessionId }) => {
     } finally {
       setLoading(false);
     }
-  }, [sessionId]);
+  }, [sessionId, chatHistory]);
 
   const getAvailableModels = useCallback(async () => {
     if (!sessionId) {
@@ -137,7 +144,7 @@ export const ChatProvider = ({ children, sessionId }) => {
       console.log('chatContext.jsx: Fetching available models', { sessionId });
       const models = await chatService.getAvailableModels(sessionId);
       console.log('chatContext.jsx: Available models fetched', { models });
-      setAvailableModels(models); // Update the state with fetched models
+      setAvailableModels(models);
       return models;
     } catch (err) {
       console.error('chatContext.jsx: Failed to fetch available models', {
@@ -152,12 +159,10 @@ export const ChatProvider = ({ children, sessionId }) => {
   }, [sessionId]);
 
   const value = {
-    currentChatId,
-    setCurrentChatId,
     messages,
     setMessages,
     chatHistory,
-    availableModels, // Expose the models state
+    availableModels,
     loading,
     error,
     startNewChat,
@@ -168,10 +173,9 @@ export const ChatProvider = ({ children, sessionId }) => {
   };
 
   console.log('chatContext.jsx: Providing context value:', {
-    currentChatId,
     messages: Array.isArray(messages) ? messages : 'Not an array',
     chatHistory: Array.isArray(chatHistory) ? chatHistory : 'Not an array',
-    availableModels: Array.isArray(availableModels) ? availableModels : 'Not an array', // Log the models
+    availableModels: Array.isArray(availableModels) ? availableModels : 'Not an array',
     loading,
     error,
     startNewChat: typeof startNewChat,

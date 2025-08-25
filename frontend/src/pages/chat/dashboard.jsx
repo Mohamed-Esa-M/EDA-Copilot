@@ -22,6 +22,7 @@ import ChatSettings from '../../components/chat/chatSettings';
 import ChatWelcome from '../../components/chat/chatWelcome';
 import ChatInput from '../../components/chat/chatInput';
 import { chatService } from '../../services/chatService';
+import { toast } from 'react-toastify';
 
 // Error Boundary Component
 class ErrorBoundary extends React.Component {
@@ -47,12 +48,11 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-const DashboardContent = ({ initialChatId, sessionId }) => {
+const DashboardContent = ({ sessionId, chatId }) => {
   const { user, logout } = useAuth();
   const { sidebarCollapsed, setSidebarCollapsed } = useUserPreferences();
   const navigate = useNavigate();
   const { 
-    currentChatId, 
     setMessages, 
     messages, 
     chatHistory, 
@@ -74,6 +74,27 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
   const [newChatTitle, setNewChatTitle] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingMessage, setStreamingMessage] = useState('');
+  const [currentAbortController, setCurrentAbortController] = useState(null);
+
+  useEffect(() => {
+    if (user && sessionId) {
+      console.log('dashboard.jsx: Fetching chat history for session:', sessionId);
+      fetchChatHistory().catch((error) => console.error('dashboard.jsx: Fetch chat history error:', error));
+    }
+  }, [user, sessionId, fetchChatHistory]);
+
+  useEffect(() => {
+    if (user && sessionId && chatId && chatHistory.length > 0) {
+      const chat = chatHistory.find(c => c.chat_id === chatId);
+      if (chat) {
+        const targetSessionId = chat.session_id || sessionId;
+        console.log('dashboard.jsx: Fetching messages for chat:', chatId, 'with session:', targetSessionId);
+        getChatMessages(chatId, targetSessionId).catch((error) => console.error('dashboard.jsx: Fetch messages error:', error));
+      } else {
+        console.warn('dashboard.jsx: Chat not found in history:', chatId, 'Available chats:', chatHistory.map(c => c.chat_id));
+      }
+    }
+  }, [user, sessionId, chatId, chatHistory, getChatMessages]);
 
   useEffect(() => {
     const loadApiKeys = () => {
@@ -88,23 +109,11 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     loadApiKeys();
   }, []);
 
-  useEffect(() => {
-    if (user && sessionId === user.session_id) {
-      console.log('dashboard.jsx: Fetching chat history for session:', sessionId);
-      fetchChatHistory().catch((error) => console.error('dashboard.jsx: Fetch chat history error:', error));
-      if (currentChatId) {
-        console.log('dashboard.jsx: Fetching messages for chat:', currentChatId);
-        getChatMessages(currentChatId).catch((error) => console.error('dashboard.jsx: Fetch messages error:', error));
-      }
-    }
-  }, [user, sessionId, currentChatId, fetchChatHistory, getChatMessages]);
-
   const validateSession = () => {
-    if (!user || !sessionId || user.session_id !== sessionId) {
+    if (!user || !sessionId) {
       console.error('dashboard.jsx: Session validation failed', {
         user: user ? { username: user.username, session_id: user.session_id } : null,
-        sessionId,
-        match: user?.session_id === sessionId
+        sessionId
       });
       throw new Error('Session validation failed. Please log in again.');
     }
@@ -118,7 +127,7 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
       navigate('/auth/login', { replace: true });
     } catch (error) {
       console.error('dashboard.jsx: Logout failed:', error.message);
-      alert('Failed to log out. Please try again.');
+      toast.error('Failed to log out. Please try again.');
     }
   };
 
@@ -144,7 +153,7 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
         message: error.message,
         response: error.response
       });
-      alert(`Failed to start new chat: ${error.message}`);
+      toast.error(`Failed to start new chat: ${error.message}`);
     } finally {
       setIsCreatingChat(false);
     }
@@ -177,33 +186,49 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
         message: error.message,
         response: error.response
       });
-      alert(`Failed to start chat and send message: ${error.message}`);
+      toast.error(`Failed to start chat and send message: ${error.message}`);
       setIsCreatingChat(false);
     }
   };
 
-  const handleSelectChat = async (chatId) => {
+  const handleSelectChat = async (selectedChatId) => {
     try {
       validateSession();
-      console.log('dashboard.jsx: Selecting chat:', chatId);
-      await getChatMessages(chatId);
+      const chat = chatHistory.find(c => c.chat_id === selectedChatId);
+      if (!chat) {
+        console.error('dashboard.jsx: Chat not found in history:', selectedChatId);
+        toast.error('Chat not found. Please try another chat.');
+        return;
+      }
+      
+      const targetSessionId = chat.session_id || sessionId;
+      if (!targetSessionId) {
+        console.error('dashboard.jsx: No valid session ID found for chat:', selectedChatId);
+        toast.error('Invalid session. Please refresh and try again.');
+        return;
+      }
+      
+      console.log('dashboard.jsx: Selecting chat:', selectedChatId, 'with session:', targetSessionId);
+      await getChatMessages(selectedChatId, targetSessionId);
       setActiveView('chat');
       setInputMessage('');
-      navigate(`/${sessionId}/chat/${chatId}`);
+      navigate(`/${targetSessionId}/chat/${selectedChatId}`);
     } catch (error) {
       console.error('dashboard.jsx: Failed to fetch messages:', {
         message: error.message,
         response: error.response
       });
-      alert('Failed to load chat messages. Please try again.');
+      toast.error('Failed to load chat messages. Please try again.');
     }
   };
 
-  const handleSendMessage = async (chatId, messageData, abortController = null) => {
+  const handleSendMessage = async (chatId, messageData) => {
     if (!messageData.message_text.trim() || loading || !chatId) return;
 
     try {
       validateSession();
+      const chat = chatHistory.find((c) => c.chat_id === chatId);
+      const targetSessionId = chat ? chat.session_id || sessionId : sessionId;
       setIsStreaming(true);
       setStreamingMessage('');
       setIsCreatingChat(true);
@@ -213,27 +238,29 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
         message_role: 'user', 
         message_text: messageData.message_text 
       };
-      setMessages(prev => [...prev, userMessage]);
+      setMessages((prev) => [...prev, userMessage]);
       setInputMessage('');
 
-      console.log('dashboard.jsx: Starting streaming message', { chatId, message: messageData.message_text });
       let accumulatedMessage = '';
       let finalMessageId = null;
-      
+      let wasAborted = false;
+
+      const abortController = new AbortController();
+      setCurrentAbortController(abortController);
+
       await chatService.sendMessageStream(
-        sessionId,
+        targetSessionId,
         chatId,
         {
           message_text: messageData.message_text,
           model_name: selectedModel,
         },
-        abortController?.signal, // Pass abort signal
+        abortController.signal,
         (chunk) => {
-          console.log('dashboard.jsx: Received stream chunk', {
-            chunk,
-            messageId: chunk.message_id,
-            messageTextPreview: chunk.message_text?.substring(0, 50) + (chunk.message_text?.length > 50 ? '...' : ''),
-          });
+          if (chunk.stopped) {
+            wasAborted = true;
+            return;
+          }
           if (chunk.message_id) {
             finalMessageId = chunk.message_id;
           }
@@ -243,33 +270,41 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
           }
         },
         async () => {
-          console.log('dashboard.jsx: Stream completed', { finalMessageId, accumulatedMessageLength: accumulatedMessage.length });
-          setMessages(prev => [
-            ...prev,
-            {
-              message_id: finalMessageId || `assistant-${Date.now()}`,
-              message_role: 'assistant',
-              message_text: accumulatedMessage,
-            }
-          ]);
+          // Add the partial/complete message
+          if (accumulatedMessage.trim()) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                message_id: finalMessageId || `assistant-${Date.now()}`,
+                message_role: 'assistant',
+                message_text: accumulatedMessage,
+              }
+            ]);
+          }
+          
+          // Add stop message if aborted
+          if (wasAborted) {
+            setMessages((prev) => [
+              ...prev,
+              {
+                message_id: `stopped-${Date.now()}`,
+                message_role: 'system',
+                message_text: '⏹️ Response stopped by user',
+              }
+            ]);
+          }
+          
           setIsStreaming(false);
           setStreamingMessage('');
           setIsCreatingChat(false);
+          setCurrentAbortController(null);
         },
         (error) => {
           if (error.name === 'AbortError') {
-            console.log('dashboard.jsx: Request was aborted by user');
-            setMessages(prev => [
-              ...prev,
-              {
-                message_id: `aborted-${Date.now()}`,
-                message_role: 'assistant',
-                message_text: 'Request was stopped by user.',
-              }
-            ]);
+            // Handle abort - partial message already added above
+            console.log('Request aborted by user');
           } else {
-            console.error('dashboard.jsx: Streaming error:', error);
-            setMessages(prev => [
+            setMessages((prev) => [
               ...prev,
               {
                 message_id: `error-${Date.now()}`,
@@ -281,24 +316,26 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
           setIsStreaming(false);
           setStreamingMessage('');
           setIsCreatingChat(false);
+          setCurrentAbortController(null);
         }
       );
     } catch (error) {
       console.error('dashboard.jsx: Failed to send message:', {
         message: error.message,
-        response: error.response
+        response: error.response,
       });
-      setIsStreaming(false);
-      setStreamingMessage('');
-      setMessages(prev => [
+      setMessages((prev) => [
         ...prev,
         {
           message_id: `error-${Date.now()}`,
           message_role: 'assistant',
           message_text: `Error: ${error.message}`,
-        }
+        },
       ]);
+      setIsStreaming(false);
+      setStreamingMessage('');
       setIsCreatingChat(false);
+      setCurrentAbortController(null);
     }
   };
 
@@ -306,10 +343,10 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       console.log('dashboard.jsx: Handling key press for message:', inputMessage);
-      if (!currentChatId) {
+      if (!chatId) {
         handleNewChatAndSendMessage(inputMessage);
       } else {
-        handleSendMessage(currentChatId, {
+        handleSendMessage(chatId, {
           message_text: inputMessage,
           message_role: 'user',
         });
@@ -345,7 +382,19 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
       await getAvailableModels(sessionId);
     } catch (error) {
       console.error('dashboard.jsx: Failed to refresh models:', error);
+      toast.error('Failed to refresh models. Please try again.');
     }
+  };
+
+  const handleStopRequest = () => {
+    console.log('dashboard.jsx: handleStopRequest triggered');
+    if (currentAbortController) {
+      currentAbortController.abort();
+      setCurrentAbortController(null);
+    }
+    setIsStreaming(false);
+    setStreamingMessage('');  
+    setIsCreatingChat(false);
   };
 
   const getModelProvider = (modelId) => {
@@ -368,12 +417,6 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
   const hasRequiredApiKey = () => {
     const provider = getModelProvider(selectedModel);
     return !provider || apiKeys[provider];
-  };
-
-  const handleStopRequest = () => {
-    console.log('dashboard.jsx: handleStopRequest triggered', { isStreaming, isCreatingChat });
-    setIsStreaming(false);
-    setIsCreatingChat(false);
   };
 
   return (
@@ -427,7 +470,7 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
           onNewChat={() => setIsDialogOpen(true)}
           onSelectChat={handleSelectChat}
           onOpenSettings={handleOpenSettings}
-          selectedChatId={currentChatId}
+          selectedChatId={chatId}
           activeView={activeView}
           chatHistory={chatHistory}
         />
@@ -439,7 +482,7 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
               apiKeys={apiKeys}
               setApiKeys={setApiKeys}
             />
-          ) : !currentChatId ? (
+          ) : !chatId ? (
             <ChatWelcome onNewChat={() => setIsDialogOpen(true)} />
           ) : (
             <div className="h-full flex flex-col relative">
@@ -464,15 +507,15 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
                 <ChatInput
                   message={inputMessage}
                   setMessage={setInputMessage}
-                  onSend={(abortController) => {
+                  onSend={() => {
                     console.log('dashboard.jsx: Sending message from ChatInput');
-                    if (!currentChatId) {
+                    if (!chatId) {
                       handleNewChatAndSendMessage(inputMessage);
                     } else {
-                      handleSendMessage(currentChatId, {
+                      handleSendMessage(chatId, {
                         message_text: inputMessage,
                         message_role: 'user',
-                      }, abortController); // Pass abort controller
+                      });
                     }
                   }}
                   onKeyPress={handleKeyPress}
@@ -528,12 +571,12 @@ const DashboardContent = ({ initialChatId, sessionId }) => {
   );
 };
 
-const Dashboard = ({ initialChatId }) => {
-  const { sessionId } = useParams();
+const Dashboard = () => {
+  const { sessionId, chatId } = useParams();
   return (
     <ErrorBoundary>
       <ChatProvider sessionId={sessionId}>
-        <DashboardContent initialChatId={initialChatId} sessionId={sessionId} />
+        <DashboardContent sessionId={sessionId} chatId={chatId} />
       </ChatProvider>
     </ErrorBoundary>
   );

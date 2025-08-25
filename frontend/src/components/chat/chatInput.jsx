@@ -1,6 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '../ui/button';
-import { Textarea } from '../ui/textarea';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -14,6 +13,7 @@ import { Settings, Paperclip, ArrowUp, ChevronDown, RefreshCw } from 'lucide-rea
 import { useAuth } from '../../contexts/authContext';
 import { useParams } from 'react-router-dom';
 import { useChat } from '../../contexts/chatContext';
+import { toast } from 'react-toastify';
 
 const ChatInput = ({
   message,
@@ -36,174 +36,146 @@ const ChatInput = ({
   const { getAvailableModels, availableModels: contextModels } = useChat();
   const [loadingModels, setLoadingModels] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
-  const [abortController, setAbortController] = useState(null);
+  const [previousHeight, setPreviousHeight] = useState(60);
 
-  useEffect(() => {
-    console.log('ChatInput.jsx: Initial availableModels prop received:', {
-      availableModels,
-      isArray: Array.isArray(availableModels),
-      length: Array.isArray(availableModels) ? availableModels.length : 'N/A',
-    });
-    console.log('ChatInput.jsx: Initial context availableModels received:', {
-      contextModels,
-      isArray: Array.isArray(contextModels),
-      length: Array.isArray(contextModels) ? contextModels.length : 'N/A',
-    });
-  }, [availableModels, contextModels]);
-
-  useEffect(() => {
-    console.log('ChatInput.jsx: Component mounted, checking conditions for model refresh:', {
-      sessionId,
-      user: user ? { username: user.username } : null,
-      onRefreshModels: !!onRefreshModels,
-      getAvailableModels: typeof getAvailableModels,
-      availableModelsLength: availableModels.length,
-    });
-    if (sessionId && user && !hasFetched && availableModels.length === 0 && contextModels.length === 0) {
-      console.log('ChatInput.jsx: Triggering initial model fetch on mount');
-      fetchModelsDirectly();
-      setHasFetched(true);
-    } else {
-      console.log('ChatInput.jsx: Skipping initial model fetch due to valid conditions or already fetched');
-    }
-  }, [sessionId, user, onRefreshModels, getAvailableModels, availableModels.length, contextModels.length, hasFetched]);
-
-  useEffect(() => {
-    setHasFetched(false);
-  }, [sessionId]);
-
-  const adjustTextareaHeight = () => {
+  const resetTextareaHeight = useCallback(() => {
     const textarea = textareaRef.current;
     if (textarea) {
-      textarea.style.height = 'auto';
-      const scrollHeight = textarea.scrollHeight;
-      const lineHeight = 20;
-      const maxHeight = lineHeight * 10;
-      const minHeight = 60;
-      const newHeight = Math.min(Math.max(scrollHeight, minHeight), maxHeight);
-      textarea.style.height = `${newHeight}px`;
+      textarea.style.height = '60px';
+      setPreviousHeight(60);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    adjustTextareaHeight();
-  }, [message]);
+    if (sessionId && user && !hasFetched && availableModels.length === 0 && contextModels.length === 0) {
+      fetchModelsDirectly();
+      setHasFetched(true);
+    }
+  }, [sessionId, user, hasFetched, availableModels, contextModels]);
 
-  const handleInputChange = (e) => {
-    setMessage(e.target.value);
-    setTimeout(adjustTextareaHeight, 0);
-  };
+  const handleInputChange = useCallback(
+    (e) => {
+      setMessage(e.target.value);
+      const textarea = textareaRef.current;
+      if (textarea) {
+        textarea.style.height = 'auto';
+        const scrollHeight = textarea.scrollHeight;
+        const lineHeight = 20;
+        const maxHeight = lineHeight * 8;
+        const minHeight = 60;
+        const newHeight = Math.min(Math.max(scrollHeight, minHeight), maxHeight);
+        textarea.style.height = `${newHeight}px`;
+        setPreviousHeight(newHeight);
+        if (scrollHeight > maxHeight) {
+          textarea.scrollTop = textarea.scrollHeight;
+        }
+      }
+    },
+    [setMessage]
+  );
 
   const refreshModels = async () => {
-    if (!sessionId || !user || loadingModels || !onRefreshModels) {
-      console.log('ChatInput.jsx: Skipping refreshModels due to invalid conditions:', {
-        sessionId,
-        user: user ? { username: user.username } : null,
-        loadingModels,
-        onRefreshModels: !!onRefreshModels,
-      });
-      return;
-    }
+    if (!sessionId || !user || loadingModels || !onRefreshModels) return;
     setLoadingModels(true);
-    console.log('ChatInput.jsx: Starting model refresh for session:', sessionId);
     try {
       await onRefreshModels();
-      console.log('ChatInput.jsx: Model refresh completed, awaiting updated availableModels prop');
     } catch (error) {
-      console.error('ChatInput.jsx: Failed to refresh models:', {
-        message: error.message,
-        status: error.status,
-        response: error.response,
-        stack: error.stack,
-      });
-      alert(`Failed to refresh models: ${error.message}. Please try again.`);
+      toast.error(`Failed to refresh models: ${error.message}`);
     } finally {
       setLoadingModels(false);
-      console.log('ChatInput.jsx: Model refresh finished, loadingModels set to false');
     }
   };
 
   const fetchModelsDirectly = async () => {
-    if (!sessionId || !user || loadingModels || !getAvailableModels) {
-      console.log('ChatInput.jsx: Skipping direct fetch due to invalid conditions:', {
-        sessionId,
-        user: user ? { username: user.username } : null,
-        loadingModels,
-        getAvailableModels: !!getAvailableModels,
-      });
-      return;
-    }
+    if (!sessionId || !user || loadingModels || !getAvailableModels) return;
     setLoadingModels(true);
-    console.log('ChatInput.jsx: Starting direct model fetch for session:', sessionId);
     try {
-      const models = await getAvailableModels(sessionId);
-      console.log('ChatInput.jsx: Models fetched directly:', {
-        models,
-        isArray: Array.isArray(models),
-        length: Array.isArray(models) ? models.length : 'N/A',
-      });
+      await getAvailableModels(sessionId);
     } catch (error) {
-      console.error('ChatInput.jsx: Failed to fetch models directly:', {
-        message: error.message,
-        status: error.status,
-        response: error.response,
-        stack: error.stack,
-      });
-      alert(`Failed to fetch models: ${error.message}. Please try again.`);
+      toast.error(`Failed to fetch models: ${error.message}`);
     } finally {
       setLoadingModels(false);
-      console.log('ChatInput.jsx: Direct model fetch finished, loadingModels set to false');
     }
   };
 
-  const currentModels = availableModels.length > 0 ? availableModels : contextModels;
+  const currentModels = useMemo(
+    () => (availableModels.length > 0 ? availableModels : contextModels),
+    [availableModels, contextModels]
+  );
 
-  const modelCategories = {
-    ollama: {
-      name: 'Default Models',
-      requiresApi: false,
-      models: currentModels.length > 0 
-        ? currentModels.map(model => ({
-            id: model.id,
-            name: model.name || model.id,
-            provider: model.provider || 'ollama',
-            requiresApi: model.requiresApi || false,
-            full_name: model.full_name,
-          }))
-        : [],
-    },
-    openai: {
-      name: 'OpenAI',
-      requiresApi: true,
-      models: [
-        { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', requiresApi: true, full_name: 'gpt-4o' },
-        { id: 'gpt-4-turbo', name: 'GPT-4 Turbo', provider: 'openai', requiresApi: true, full_name: 'gpt-4-turbo' },
-        { id: 'gpt-4', name: 'GPT-4', provider: 'openai', requiresApi: true, full_name: 'gpt-4' },
-        { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', provider: 'openai', requiresApi: true, full_name: 'gpt-3.5-turbo' },
-      ],
-    },
-    gemini: {
-      name: 'Gemini',
-      requiresApi: true,
-      models: [
-        { id: 'gemini-pro', name: 'Gemini Pro', provider: 'google', requiresApi: true, full_name: 'gemini-pro' },
-        { id: 'gemini-flash', name: 'Gemini Flash', provider: 'google', requiresApi: true, full_name: 'gemini-flash' },
-        { id: 'gemini-ultra', name: 'Gemini Ultra', provider: 'google', requiresApi: true, full_name: 'gemini-ultra' },
-      ],
-    },
-    anthropic: {
-      name: 'Anthropic',
-      requiresApi: true,
-      models: [
-        { id: 'claude-3-opus', name: 'Claude 3 Opus', provider: 'anthropic', requiresApi: true, full_name: 'claude-3-opus' },
-        { id: 'claude-3-sonnet', name: 'Claude 3 Sonnet', provider: 'anthropic', requiresApi: true, full_name: 'claude-3-sonnet' },
-        { id: 'claude-3-haiku', name: 'Claude 3 Haiku', provider: 'anthropic', requiresApi: true, full_name: 'claude-3-haiku' },
-        { id: 'claude-2', name: 'Claude 2', provider: 'anthropic', requiresApi: true, full_name: 'claude-2' },
-      ],
-    },
-  };
+  const modelCategories = useMemo(
+    () => ({
+      ollama: {
+        name: 'Default Models',
+        requiresApi: false,
+        models: currentModels.length > 0
+          ? currentModels.map((model) => ({
+              id: model.id,
+              name: model.name || model.id,
+              provider: model.provider || 'ollama',
+              requiresApi: model.requiresApi || false,
+              full_name: model.full_name,
+            }))
+          : [],
+      },
+      openai: {
+        name: 'OpenAI',
+        requiresApi: true,
+        models: [
+          { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', requiresApi: true, full_name: 'gpt-4o' },
+          { id: 'gpt-4-turbo', name: 'GPT-4 Turbo', provider: 'openai', requiresApi: true, full_name: 'gpt-4-turbo' },
+          { id: 'gpt-4', name: 'GPT-4', provider: 'openai', requiresApi: true, full_name: 'gpt-4' },
+          {
+            id: 'gpt-3.5-turbo',
+            name: 'GPT-3.5 Turbo',
+            provider: 'openai',
+            requiresApi: true,
+            full_name: 'gpt-3.5-turbo',
+          },
+        ],
+      },
+      gemini: {
+        name: 'Gemini',
+        requiresApi: true,
+        models: [
+          { id: 'gemini-pro', name: 'Gemini Pro', provider: 'google', requiresApi: true, full_name: 'gemini-pro' },
+          { id: 'gemini-flash', name: 'Gemini Flash', provider: 'google', requiresApi: true, full_name: 'gemini-flash' },
+          { id: 'gemini-ultra', name: 'Gemini Ultra', provider: 'google', requiresApi: true, full_name: 'gemini-ultra' },
+        ],
+      },
+      anthropic: {
+        name: 'Anthropic',
+        requiresApi: true,
+        models: [
+          {
+            id: 'claude-3-opus',
+            name: 'Claude 3 Opus',
+            provider: 'anthropic',
+            requiresApi: true,
+            full_name: 'claude-3-opus',
+          },
+          {
+            id: 'claude-3-sonnet',
+            name: 'Claude 3 Sonnet',
+            provider: 'anthropic',
+            requiresApi: true,
+            full_name: 'claude-3-sonnet',
+          },
+          {
+            id: 'claude-3-haiku',
+            name: 'Claude 3 Haiku',
+            provider: 'anthropic',
+            requiresApi: true,
+            full_name: 'claude-3-haiku',
+          },
+          { id: 'claude-2', name: 'Claude 2', provider: 'anthropic', requiresApi: true, full_name: 'claude-2' },
+        ],
+      },
+    }),
+    [currentModels]
+  );
 
-  const getCurrentModelDetails = () => {
+  const currentModelDetails = useMemo(() => {
     for (const [categoryKey, category] of Object.entries(modelCategories)) {
       const model = category.models.find((m) => m.full_name === selectedModel);
       if (model) {
@@ -215,7 +187,6 @@ const ChatInput = ({
         };
       }
     }
-    
     return {
       id: 'select-model',
       name: 'Select Model',
@@ -224,36 +195,26 @@ const ChatInput = ({
       requiresApi: false,
       full_name: '',
     };
-  };
+  }, [modelCategories, selectedModel]);
 
-  const currentModelDetails = getCurrentModelDetails();
   const needsApiKey = currentModelDetails.requiresApi && !hasApiKey;
 
   const handleModelSelect = (model) => {
-    console.log('ChatInput.jsx: Selected model:', model);
-    console.log('ChatInput.jsx: Sending model request with full_name:', model.full_name);
     onModelChange(model.full_name);
   };
 
   const handleAttachFile = () => {
-    console.log('ChatInput.jsx: Attach file clicked');
     // TODO: Implement file attachment
   };
 
-  const handleSendOrStop = () => {
+  const handleSendOrStop = useCallback(() => {
     if (isRequestActive) {
-      if (abortController) {
-        console.log('ChatInput.jsx: Aborting request');
-        abortController.abort();
-        setAbortController(null);
-      }
       onStopRequest();
     } else {
-      const newAbortController = new AbortController();
-      setAbortController(newAbortController);
-      onSend(newAbortController); // Pass the entire controller
+      onSend();
+      resetTextareaHeight();
     }
-  };
+  }, [isRequestActive, onStopRequest, onSend, resetTextareaHeight]);
 
   return (
     <div className="p-4 scale-90">
@@ -267,7 +228,7 @@ const ChatInput = ({
               onKeyPress={onKeyPress}
               placeholder={needsApiKey ? 'Please configure API key in settings to continue' : 'Type your prompt...'}
               disabled={needsApiKey}
-              className="w-full min-h-[60px] bg-transparent px-4 py-3 text-md resize-none overflow-y-auto transition-all duration-200 !border-0 !outline-0 !ring-0 !shadow-none"
+              className="w-full min-h-[60px] bg-transparent px-4 py-3 text-md resize-none overflow-y-auto transition-all duration-200 !border-0 !outline-0 !ring-0 !shadow-none scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200"
               style={{
                 border: 'none',
                 outline: 'none',
@@ -275,15 +236,14 @@ const ChatInput = ({
                 borderRadius: '0',
                 WebkitAppearance: 'none',
                 MozAppearance: 'none',
-                scrollbarWidth: 'none',
-                msOverflowStyle: 'none',
                 fontFamily: 'inherit',
                 lineHeight: '1.4',
+                scrollbarWidth: 'thin',
+                scrollbarColor: '#9ca3af #e5e7eb',
               }}
               rows={1}
             />
           </div>
-          
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <Button
@@ -293,10 +253,10 @@ const ChatInput = ({
                 className="h-9 w-9 rounded-full hover:bg-muted border-0 outline-none focus:outline-none focus:ring-0"
                 disabled={needsApiKey}
                 title="Attach file"
+                aria-label="Attach file"
               >
                 <Paperclip className="h-4 w-4" />
               </Button>
-              
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -321,7 +281,6 @@ const ChatInput = ({
                       Refresh Local Models
                     </Button>
                   </div>
-                  
                   {Object.entries(modelCategories).map(([categoryKey, category]) => {
                     if (category.models.length === 0 && categoryKey === 'ollama') {
                       return (
@@ -337,7 +296,6 @@ const ChatInput = ({
                         </DropdownMenuSub>
                       );
                     }
-                    
                     return (
                       <DropdownMenuSub key={categoryKey}>
                         <DropdownMenuSubTrigger className="border-0 outline-none focus:outline-none hover:bg-muted/50">
@@ -368,7 +326,6 @@ const ChatInput = ({
                   })}
                 </DropdownMenuContent>
               </DropdownMenu>
-              
               {needsApiKey && (
                 <Button
                   variant="ghost"
@@ -381,15 +338,15 @@ const ChatInput = ({
                 </Button>
               )}
             </div>
-            
             <Button
               onClick={handleSendOrStop}
               disabled={!isRequestActive && (!message?.trim() || needsApiKey)}
               className="h-9 w-9 rounded-full p-0 bg-primary hover:bg-primary/90 border-0 outline-none focus:outline-none focus:ring-0"
               title={isRequestActive ? 'Stop' : 'Send message'}
+              aria-label={isRequestActive ? 'Stop streaming response' : 'Send message'}
             >
               {isRequestActive ? (
-                <div className="h-3 w-3 bg-white rounded-sm" />
+                <div className="h-3.5 w-3.5 bg-white dark:bg-background rounded-sm border border-white/20" />
               ) : (
                 <ArrowUp className="h-4 w-4" />
               )}
@@ -401,4 +358,22 @@ const ChatInput = ({
   );
 };
 
-export default ChatInput;
+function areEqual(prevProps, nextProps) {
+  const modelsEqual =
+    prevProps.availableModels?.length === nextProps.availableModels?.length &&
+    (prevProps.availableModels?.length === 0 ||
+      prevProps.availableModels?.every(
+        (model, idx) => model.id === nextProps.availableModels[idx]?.id
+      ));
+
+  return (
+    prevProps.message === nextProps.message &&
+    prevProps.isRequestActive === nextProps.isRequestActive &&
+    prevProps.selectedModel === nextProps.selectedModel &&
+    prevProps.hasApiKey === nextProps.hasApiKey &&
+    prevProps.isLoading === nextProps.isLoading &&
+    modelsEqual
+  );
+}
+
+export default React.memo(ChatInput, areEqual);
