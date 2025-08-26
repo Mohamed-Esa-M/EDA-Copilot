@@ -28,7 +28,7 @@ const MessageItem = React.memo(function MessageItem({ message, user, handleMarkd
           </div>
         </div>
       )}
-      <div className={`flex-1 min-w-0 ${message.message_role === 'assistant' ? 'ml-12' : ''}`}>
+      <div className={`flex-1 min-w-0 ${message.message_role === 'Copilot' ? 'ml-12' : ''}`}>
         {message.message_role === 'user' && (
           <div className="flex items-center mb-2">
             <span className="font-semibold text-sm text-foreground">
@@ -44,7 +44,7 @@ const MessageItem = React.memo(function MessageItem({ message, user, handleMarkd
           ) : (
             <div className="text-sm">
               <div className="mb-2">
-                <span className="font-semibold text-sm text-foreground">Assistant</span>
+                <span className="font-semibold text-sm text-foreground">Copilot</span>
               </div>
               <div className="markdown-wrapper">
                 {handleMarkdownRender(message.message_text)}
@@ -282,7 +282,7 @@ const ChatMessages = ({
                 <div className="flex space-x-4 mb-8">
                   <div className="flex-1 min-w-0 ml-12">
                     <div className="flex items-center space-x-2 mb-2">
-                      <span className="font-semibold text-sm text-foreground">Assistant</span>
+                      <span className="font-semibold text-sm text-foreground">Copilot</span>
                       {isStreaming && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                     </div>
                     <div className="max-w-none text-sm markdown-wrapper">
@@ -298,7 +298,7 @@ const ChatMessages = ({
             <div className="flex space-x-4 mb-8">
               <div className="flex-1 min-w-0 ml-12">
                 <div className="flex items-center space-x-2 mb-2">
-                  <span className="font-semibold text-sm text-foreground">Assistant</span>
+                  <span className="font-semibold text-sm text-foreground">Copilot</span>
                   <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
                 </div>
                 <div className="flex space-x-1"></div>

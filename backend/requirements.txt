@@ -16,3 +16,4 @@ langchain-google-genai
 langchain-huggingface
 langchain-ollama
 langchain-redis
+traceback2

@@ -305,8 +305,7 @@ async def send_message(
                     conversation_messages.append({"role": role, "content": content})
 
                 conversation_messages.append({"role": "user", "content": full_prompt})
-                logger.info(f"Conversation messages: {conversation_messages}")
-                logger.info(f"LLM Options: {getattr(llm_config, 'LLM_OPTIONS', {})}")
+
 
                 async def async_ollama_stream():
                     q = queue.Queue()
