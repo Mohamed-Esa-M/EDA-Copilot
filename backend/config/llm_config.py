@@ -39,7 +39,7 @@ class UPFConfig:
         self.PROGRESS_CHANNEL = os.getenv("UPF_PROGRESS_CHANNEL", "upf_progress_channel")
 
         # OpenAI settings for UPF agent
-        self.OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+        self.OPENAI_API_KEY = os.getenv("OPENAI_API_KEY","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")
         self.DEFAULT_MODEL_NAME = os.getenv("DEFAULT_MODEL_NAME", "gpt-4.1-mini")  # UPF prefers smaller model
         self.LLM_OPTIONS = {
             "temperature": float(os.getenv("LLM_TEMPERATURE", 0.1)),

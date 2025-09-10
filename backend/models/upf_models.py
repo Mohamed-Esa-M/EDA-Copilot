@@ -13,23 +13,25 @@ class UPFGenerationState(TypedDict):
     needs_fix: bool
     current_stage: str
     model_name: str
-    selected_version: str  
+    selected_version: str
+    fix_choice: str
     timings: dict
-    run_status: str
-    progress_log: Annotated[List[str], operator.add]  # Tracks UPF generation progress
+    run_status: str  # Supports "version_select", "fix_decide", "issues_found", "finished", "restarted", "fixing"
+    progress_log: Annotated[List[str], operator.add]
+    thread_id: str
 
 class StartRequest(BaseModel):
     image_source: str
-    model_name: Optional[str] = None  
+    model_name: Optional[str] = None
 
 class ResumeRequest(BaseModel):
     thread_id: str
-    selected_version: Optional[str] = None  
-    fix_choice: Optional[Literal["fix", "no"]] = None
+    selected_version: Optional[str] = None
+    fix_choice: Optional[Literal["fix", "skip"]] = None
 
 class GraphResponse(BaseModel):
     thread_id: str
-    run_status: Literal["version_select", "fix_decide", "finished"]
+    run_status: Literal["version_select", "fix_decide", "issues_found", "finished", "restarted", "fixing"]
     extracted_text: Optional[str] = None
     summary: Optional[str] = None
     generated_upf: Optional[str] = None

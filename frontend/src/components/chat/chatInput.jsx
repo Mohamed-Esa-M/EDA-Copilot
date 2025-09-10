@@ -9,12 +9,22 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '../ui/dropdown-menu';
-import { Settings, Paperclip, ArrowUp, ChevronDown, RefreshCw, File as FileIcon, Image as ImageIcon, X } from 'lucide-react';
+import {
+  Settings,
+  Paperclip,
+  ArrowUp,
+  ChevronDown,
+  RefreshCw,
+  File as FileIcon,
+  Image as ImageIcon,
+  X,
+} from 'lucide-react';
 import { useAuth } from '../../contexts/authContext';
 import { useParams } from 'react-router-dom';
 import { useChat } from '../../contexts/chatContext';
 import { toast } from 'react-toastify';
 import { fileService } from '@/services/fileService';
+import { upfService } from '@/services/upfService';
 
 const ChatInput = ({
   message,
@@ -38,7 +48,8 @@ const ChatInput = ({
   const [loadingModels, setLoadingModels] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
   const [previousHeight, setPreviousHeight] = useState(60);
-  const [attachments, setAttachments] = useState([]); // store uploaded files
+  const [attachments, setAttachments] = useState([]);
+  const [selectedAgent, setSelectedAgent] = useState('none');
 
   const resetTextareaHeight = useCallback(() => {
     const textarea = textareaRef.current;
@@ -49,7 +60,13 @@ const ChatInput = ({
   }, []);
 
   useEffect(() => {
-    if (sessionId && user && !hasFetched && availableModels.length === 0 && contextModels.length === 0) {
+    if (
+      sessionId &&
+      user &&
+      !hasFetched &&
+      availableModels.length === 0 &&
+      contextModels.length === 0
+    ) {
       fetchModelsDirectly();
       setHasFetched(true);
     }
@@ -110,15 +127,16 @@ const ChatInput = ({
       ollama: {
         name: 'Default Models',
         requiresApi: false,
-        models: currentModels.length > 0
-          ? currentModels.map((model) => ({
-              id: model.id,
-              name: model.name || model.id,
-              provider: model.provider || 'ollama',
-              requiresApi: model.requiresApi || false,
-              full_name: model.full_name,
-            }))
-          : [],
+        models:
+          currentModels.length > 0
+            ? currentModels.map((model) => ({
+                id: model.id,
+                name: model.name || model.id,
+                provider: model.provider || 'ollama',
+                requiresApi: model.requiresApi || false,
+                full_name: model.full_name,
+              }))
+            : [],
       },
       openai: {
         name: 'OpenAI',
@@ -127,13 +145,7 @@ const ChatInput = ({
           { id: 'gpt-4o', name: 'GPT-4o', provider: 'openai', requiresApi: true, full_name: 'gpt-4o' },
           { id: 'gpt-4-turbo', name: 'GPT-4 Turbo', provider: 'openai', requiresApi: true, full_name: 'gpt-4-turbo' },
           { id: 'gpt-4', name: 'GPT-4', provider: 'openai', requiresApi: true, full_name: 'gpt-4' },
-          {
-            id: 'gpt-3.5-turbo',
-            name: 'GPT-3.5 Turbo',
-            provider: 'openai',
-            requiresApi: true,
-            full_name: 'gpt-3.5-turbo',
-          },
+          { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo', provider: 'openai', requiresApi: true, full_name: 'gpt-3.5-turbo' },
         ],
       },
       gemini: {
@@ -149,27 +161,9 @@ const ChatInput = ({
         name: 'Anthropic',
         requiresApi: true,
         models: [
-          {
-            id: 'claude-3-opus',
-            name: 'Claude 3 Opus',
-            provider: 'anthropic',
-            requiresApi: true,
-            full_name: 'claude-3-opus',
-          },
-          {
-            id: 'claude-3-sonnet',
-            name: 'Claude 3 Sonnet',
-            provider: 'anthropic',
-            requiresApi: true,
-            full_name: 'claude-3-sonnet',
-          },
-          {
-            id: 'claude-3-haiku',
-            name: 'Claude 3 Haiku',
-            provider: 'anthropic',
-            requiresApi: true,
-            full_name: 'claude-3-haiku',
-          },
+          { id: 'claude-3-opus', name: 'Claude 3 Opus', provider: 'anthropic', requiresApi: true, full_name: 'claude-3-opus' },
+          { id: 'claude-3-sonnet', name: 'Claude 3 Sonnet', provider: 'anthropic', requiresApi: true, full_name: 'claude-3-sonnet' },
+          { id: 'claude-3-haiku', name: 'Claude 3 Haiku', provider: 'anthropic', requiresApi: true, full_name: 'claude-3-haiku' },
           { id: 'claude-2', name: 'Claude 2', provider: 'anthropic', requiresApi: true, full_name: 'claude-2' },
         ],
       },
@@ -219,7 +213,10 @@ const ChatInput = ({
           const result = await fileService.uploadFile(user.id, selectedFile);
           const { download_link, original_filename } = result;
 
-          setAttachments((prev) => [...prev, { name: original_filename, url: download_link, type: selectedFile.type }]);
+          setAttachments((prev) => [
+            ...prev,
+            { name: original_filename, url: download_link, type: selectedFile.type },
+          ]);
           toast.success(`Uploaded ${original_filename}`);
         } catch (err) {
           toast.error(`Upload failed: ${err.message}`);
@@ -236,68 +233,73 @@ const ChatInput = ({
     setAttachments((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSendOrStop = useCallback(() => {
+  const handleSendOrStop = useCallback(async () => {
     if (isRequestActive) {
       onStopRequest();
     } else {
-      // send message along with attachments if needed
-      onSend({ text: message, attachments });
-      setAttachments([]); // clear attachments after send
-      resetTextareaHeight();
+      if (selectedAgent === 'upf') {
+        if (attachments.length === 0) {
+          toast.error('Please attach an image before running UPF generation.');
+          return;
+        }
+        try {
+          toast.info('Starting UPF generation...');
+          await upfService.start(attachments[0].url);
+          setAttachments([]);
+          resetTextareaHeight();
+        } catch (err) {
+          toast.error(`UPF request failed: ${err.message}`);
+        }
+      } else {
+        onSend({ text: message, attachments });
+        setAttachments([]);
+        resetTextareaHeight();
+      }
     }
-  }, [isRequestActive, onStopRequest, onSend, message, attachments, resetTextareaHeight]);
+  }, [isRequestActive, onStopRequest, onSend, message, attachments, resetTextareaHeight, selectedAgent]);
 
   return (
     <div className="p-4 scale-90">
       <div className="flex justify-center">
         <div className="w-full max-w-4xl px-6 bg-muted/90 border border-2 rounded-xl py-4 space-y-4">
-          {/* Attachments preview */}
           {attachments.length > 0 && (
             <div className="flex flex-wrap gap-3 mb-2">
               {attachments.map((file, index) => (
-  <div
-    key={index}
-    className="flex items-center space-x-2 bg-white dark:bg-gray-800 px-3 py-2 rounded-lg shadow-sm"
-  >
-    <button
-      onClick={() => window.open(file.url, "_blank")}
-      className="flex items-center"
-      title="Open file"
-    >
-      {file.type.startsWith("image/") ? (
-        <ImageIcon className="h-4 w-4 text-blue-500" />
-      ) : (
-        <FileIcon className="h-4 w-4 text-gray-600" />
-      )}
-    </button>
-    <span className="text-sm truncate max-w-[150px]">{file.name}</span>
-    <button
-      onClick={() => handleRemoveAttachment(index)}
-      className="text-gray-500 hover:text-red-600"
-    >
-      <X className="h-3 w-3" />
-    </button>
-  </div>
-))}
-
+                <div
+                  key={index}
+                  className="flex items-center space-x-2 bg-white dark:bg-gray-800 px-3 py-2 rounded-lg shadow-sm"
+                >
+                  <button onClick={() => window.open(file.url, '_blank')} className="flex items-center" title="Open file">
+                    {file.type.startsWith('image/') ? (
+                      <ImageIcon className="h-4 w-4 text-blue-500" />
+                    ) : (
+                      <FileIcon className="h-4 w-4 text-gray-600" />
+                    )}
+                  </button>
+                  <span className="text-sm truncate max-w-[150px]">{file.name}</span>
+                  <button onClick={() => handleRemoveAttachment(index)} className="text-gray-500 hover:text-red-600">
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
             </div>
           )}
 
-          {/* Textarea */}
           <div className="w-full">
             <textarea
               ref={textareaRef}
               value={message}
               onChange={handleInputChange}
               onKeyPress={onKeyPress}
-              placeholder={needsApiKey ? 'Please configure API key in settings to continue' : 'Type your prompt...'}
+              placeholder={
+                needsApiKey ? 'Please configure API key in settings to continue' : 'Type your prompt...'
+              }
               disabled={needsApiKey}
               className="w-full min-h-[60px] bg-transparent px-4 py-3 text-md resize-none overflow-y-auto transition-all duration-200 !border-0 !outline-0 !ring-0 !shadow-none scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200"
               rows={1}
             />
           </div>
 
-          {/* Controls */}
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <Button
@@ -311,7 +313,6 @@ const ChatInput = ({
                 <Paperclip className="h-4 w-4" />
               </Button>
 
-              {/* Model selector */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -374,6 +375,24 @@ const ChatInput = ({
                 </DropdownMenuContent>
               </DropdownMenu>
 
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="h-9 px-3 text-sm min-w-[160px] justify-between hover:bg-muted border-0"
+                  >
+                    <span className="text-sm font-medium truncate">
+                      {selectedAgent === 'none' ? 'No Agent' : 'UPF Generation'}
+                    </span>
+                    <ChevronDown className="h-3 w-3 ml-2 flex-shrink-0" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-48 border-0 shadow-lg bg-background" align="start">
+                  <DropdownMenuItem onClick={() => setSelectedAgent('none')}>None</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setSelectedAgent('upf')}>UPF Generation</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
               {needsApiKey && (
                 <Button
                   variant="ghost"
@@ -387,10 +406,9 @@ const ChatInput = ({
               )}
             </div>
 
-            {/* Send button */}
             <Button
               onClick={handleSendOrStop}
-              disabled={!isRequestActive && (!message?.trim() || needsApiKey)}
+              disabled={!isRequestActive && !message?.trim() && attachments.length === 0}
               className="h-9 w-9 rounded-full p-0 bg-primary hover:bg-primary/90"
               title={isRequestActive ? 'Stop' : 'Send message'}
             >
@@ -411,9 +429,7 @@ function areEqual(prevProps, nextProps) {
   const modelsEqual =
     prevProps.availableModels?.length === nextProps.availableModels?.length &&
     (prevProps.availableModels?.length === 0 ||
-      prevProps.availableModels?.every(
-        (model, idx) => model.id === nextProps.availableModels[idx]?.id
-      ));
+      prevProps.availableModels?.every((model, idx) => model.id === nextProps.availableModels[idx]?.id));
 
   return (
     prevProps.message === nextProps.message &&

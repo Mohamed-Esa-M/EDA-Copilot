@@ -12,17 +12,18 @@ from backend.models.upf_models import StartRequest, ResumeRequest, GraphResponse
 
 router = APIRouter(prefix="/upf", tags=["upf"])
 
-# Configure logging to match main.py
+# Configure logging
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
 
-# Custom exception handler aligned with main.py
+# Custom exception handler
 async def custom_exception_handler(request: Request, exc: Exception):
     logger.error(f"UPF endpoint error: {request.method} {request.url} - {str(exc)}")
     return JSONResponse(
         status_code=500,
         content={"detail": f"UPF Generation Error: {str(exc)}"},
         headers={
-            "Access-Control-Allow-Origin": request.headers.get("origin", os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")),
+            "Access-Control-Allow-Origin": request.headers.get("origin", os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")),
             "Access-Control-Allow-Credentials": os.getenv("CORS_ALLOW_CREDENTIALS", "True").lower() == "true",
             "Access-Control-Allow-Methods": os.getenv("CORS_ALLOW_METHODS", "*"),
             "Access-Control-Allow-Headers": os.getenv("CORS_ALLOW_HEADERS", "*"),
@@ -54,7 +55,7 @@ async def upf_progress():
 
 async def run_upf_graph(input_state: dict, config: dict) -> GraphResponse:
     """Execute the UPF generation graph and return the response."""
-    logger.info(f"Running UPF generation graph with config: {config}")
+    logger.info(f"Running UPF generation graph with config: {json.dumps(config, default=str)}")
     try:
         result = await upf_app_graph.ainvoke(input_state, config)
         state = upf_app_graph.get_state(config)
@@ -62,8 +63,12 @@ async def run_upf_graph(input_state: dict, config: dict) -> GraphResponse:
         
         run_status = state.values.get("run_status", "finished")
         
-        await broadcast_progress(f"UPF generation graph state updated: run_status={run_status}")
-        return GraphResponse(
+        await broadcast_progress({
+            "message": f"UPF generation graph state updated: run_status={run_status}",
+            "thread_id": thread_id,
+            "run_status": run_status
+        })
+        response = GraphResponse(
             thread_id=thread_id,
             run_status=run_status,
             extracted_text=state.values.get("extracted_text"),
@@ -73,9 +78,15 @@ async def run_upf_graph(input_state: dict, config: dict) -> GraphResponse:
             timings=state.values.get("timings"),
             progress_log=state.values.get("progress_log")
         )
+        logger.info(f"GraphResponse: {json.dumps(response.dict(), default=str)}")
+        return response
     except Exception as e:
         logger.error(f"UPF generation graph execution error: {str(e)}")
-        await broadcast_progress(f"UPF generation graph error: {str(e)}")
+        await broadcast_progress({
+            "message": f"UPF generation graph error: {str(e)}",
+            "thread_id": config["configurable"]["thread_id"],
+            "run_status": "error"
+        })
         raise
 
 @router.post("/generate", response_model=GraphResponse, response_description="Start UPF generation from an image")
@@ -95,13 +106,18 @@ async def generate_upf(request: StartRequest):
         "needs_fix": False,
         "current_stage": "starting",
         "model_name": request.model_name or upf_config.DEFAULT_MODEL_NAME,
-        "selected_version": "4.0",  # Default to UPF 4.0 (IEEE 1801-2024)
+        "selected_version": "4.0",
         "timings": {},
         "run_status": "starting",
-        "progress_log": []
+        "progress_log": [],
+        "thread_id": thread_id
     }
     
-    await broadcast_progress(f"Starting UPF generation for image: {request.image_source}")
+    await broadcast_progress({
+        "message": f"Starting UPF generation for image: {request.image_source}",
+        "thread_id": thread_id,
+        "run_status": "starting"
+    })
     return await run_upf_graph(initial_state, config)
 
 @router.post("/resume", response_model=GraphResponse, response_description="Resume UPF generation with version or fix choice")
@@ -111,28 +127,68 @@ async def resume_upf(request: ResumeRequest):
     config = {"configurable": {"thread_id": request.thread_id}}
     
     try:
+        logger.info(f"Checking state for thread_id: {request.thread_id}")
         current_state = upf_app_graph.get_state(config)
-        if not current_state.values:
-            logger.error(f"Invalid thread_id or expired session: {request.thread_id}")
-            raise Exception("Invalid thread_id or expired session")
+        logger.info(f"Current state: {current_state}")
+        logger.info(f"State values: {current_state.values if current_state else 'None'}")
+        logger.info(f"State keys: {list(current_state.values.keys()) if current_state and current_state.values else 'None'}")
+        
+        if not current_state or not current_state.values:
+            logger.warning(f"Invalid or expired thread_id: {request.thread_id}")
+            new_thread_id = str(uuid4())
+            logger.info(f"Generating new thread_id: {new_thread_id}")
+            await broadcast_progress({
+                "message": f"Session expired for thread_id {request.thread_id}. Restarting with new thread_id {new_thread_id}.",
+                "thread_id": new_thread_id,
+                "run_status": "restarted",
+                "old_thread_id": request.thread_id
+            })
+            response = GraphResponse(
+                thread_id=new_thread_id,
+                run_status="restarted",
+                extracted_text="",
+                summary="",
+                generated_upf="",
+                issues="Session expired. Process restarted.",
+                timings={},
+                progress_log=[f"Restarted with new thread_id: {new_thread_id}"]
+            )
+            logger.info(f"Restart response: {json.dumps(response.dict(), default=str)}")
+            return response
         
         update_values = {}
         if request.selected_version:
             update_values["selected_version"] = request.selected_version or "4.0"
-            await broadcast_progress(f"Resuming UPF generation with version: {update_values['selected_version']}")
+            await broadcast_progress({
+                "message": f"Resuming UPF generation with version: {update_values['selected_version']}",
+                "thread_id": request.thread_id,
+                "run_status": "resumed"
+            })
         elif request.fix_choice:
             update_values["needs_fix"] = (request.fix_choice == "fix")
-            await broadcast_progress(f"Resuming UPF generation with fix choice: {request.fix_choice}")
+            update_values["fix_choice"] = request.fix_choice
+            await broadcast_progress({
+                "message": f"Resuming UPF generation with fix choice: {request.fix_choice}",
+                "thread_id": request.thread_id,
+                "run_status": "resumed"
+            })
         
         if update_values:
             upf_app_graph.update_state(config, update_values)
+        
+        if request.fix_choice == "fix":
+            await broadcast_progress({
+                "message": "Starting UPF code fixes...",
+                "thread_id": request.thread_id,
+                "run_status": "fixing"
+            })
         
         result = await upf_app_graph.ainvoke(None, config)
         
         final_state = upf_app_graph.get_state(config)
         combined_result = {**final_state.values, **(result or {})}
         
-        return GraphResponse(
+        response = GraphResponse(
             thread_id=request.thread_id,
             run_status=combined_result.get("run_status", "finished"),
             extracted_text=combined_result.get("extracted_text"),
@@ -142,9 +198,15 @@ async def resume_upf(request: ResumeRequest):
             timings=combined_result.get("timings"),
             progress_log=combined_result.get("progress_log", [])
         )
+        logger.info(f"Resume response: {json.dumps(response.dict(), default=str)}")
+        return response
     except Exception as e:
         logger.error(f"UPF resume error: {str(e)}")
-        await broadcast_progress(f"UPF resume error: {str(e)}")
+        await broadcast_progress({
+            "message": f"UPF resume error: {str(e)}",
+            "thread_id": request.thread_id,
+            "run_status": "error"
+        })
         raise
 
 @router.get("/", response_description="UPF Generator API root endpoint")

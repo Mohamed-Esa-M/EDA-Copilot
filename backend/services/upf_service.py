@@ -1,3 +1,4 @@
+# upf_service.py (backend)
 import os
 import io
 import logging
@@ -82,16 +83,17 @@ class UPFChatGPTLLM:
             return AIMessage(content=f"ERROR: {str(e)}")
 
 # ---------------- SSE Broadcasting (UPF-specific) ----------------
-async def broadcast_progress(message: str):
-    logger.info(f"Broadcasting UPF progress: {message}")
-    timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
-    pub_message = json.dumps({"upf_progress": f"[{timestamp}] {message}"})
+async def broadcast_progress(data):
+    """Broadcast progress updates to the Redis channel."""
+    redis_client = aioredis.from_url(upf_config.REDIS_URL)
     try:
-        redis_client = aioredis.from_url(upf_config.REDIS_URL)
-        await redis_client.publish(upf_config.PROGRESS_CHANNEL, pub_message)
+        if isinstance(data, dict):
+            message = json.dumps(data)
+        else:
+            message = str(data)
+        await redis_client.publish(upf_config.PROGRESS_CHANNEL, message)
+    finally:
         await redis_client.close()
-    except Exception as e:
-        logger.error(f"UPF publish error: {e}")
 
 # ---------------- Enhanced Tools (UPF-tuned) ----------------
 @tool
@@ -384,7 +386,7 @@ Output only the UPF code for version {version}, ensuring hierarchy, switches, is
         "progress_log": progress_log
     }
 
-async def upf_node_3_review_upf(state: UPFGenerationState) -> UPFGenerationState:
+async def upf_node_3_review_upf(state: UPFGenerationState, config: dict = None) -> UPFGenerationState:
     await broadcast_progress("Node 3: Starting UPF Review")
     timings = state.get("timings", {})
     progress_log = state.get("progress_log", [])
@@ -435,13 +437,30 @@ Think step by step: Identify only UPF syntactic and logical issues, such as miss
     
     if needs_fix:
         progress_log.append("Node 3: Issues found; awaiting fix decision")
+        
+        # Ensure thread_id is always valid
+        thread_id = state.get("thread_id") or (config.get("configurable", {}).get("thread_id") if config else None) or str(uuid_module.uuid4())
+        logger.info(f"[UPF Node 3] Using thread_id: {thread_id}")
+        
+        # Update state with thread_id if it was missing
+        state["thread_id"] = thread_id
+        
+        sse_message = {
+            "message": f"Issues found in UPF code: {issues[:100]}...",
+            "thread_id": thread_id,
+            "run_status": "issues_found"
+        }
+        logger.info(f"[UPF Node 3] Broadcasting SSE message: {json.dumps(sse_message)}")
+        await broadcast_progress(sse_message)
+        
         return {
             "issues": issues,
             "needs_fix": True,
             "current_stage": "reviewed",
-            "run_status": "fix_decide",
+            "run_status": "issues_found",
             "timings": timings,
-            "progress_log": progress_log
+            "progress_log": progress_log,
+            "thread_id": thread_id
         }
     else:
         progress_log.append("Node 3: No issues found; ending")
@@ -451,7 +470,8 @@ Think step by step: Identify only UPF syntactic and logical issues, such as miss
             "current_stage": "reviewed",
             "run_status": "finished",
             "timings": timings,
-            "progress_log": progress_log
+            "progress_log": progress_log,
+            "thread_id": state.get("thread_id", "unknown")
         }
 
 async def upf_node_4_fix_upf(state: UPFGenerationState) -> UPFGenerationState:

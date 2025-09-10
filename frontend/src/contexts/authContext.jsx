@@ -24,7 +24,6 @@ export const AuthProvider = ({ children }) => {
       }
       const currentUser = await authService.getCurrentUser();
       const sessionId = getCookieValue(COOKIE_NAMES.SESSION_ID) || currentUser?.session_id;
-      console.log('Initialize auth - currentUser:', currentUser, 'sessionId:', sessionId);
       if (sessionId) {
         setUser({ ...currentUser, session_id: sessionId });
       } else {
