@@ -9,11 +9,12 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from '../ui/dropdown-menu';
-import { Settings, Paperclip, ArrowUp, ChevronDown, RefreshCw } from 'lucide-react';
+import { Settings, Paperclip, ArrowUp, ChevronDown, RefreshCw, File as FileIcon, Image as ImageIcon, X } from 'lucide-react';
 import { useAuth } from '../../contexts/authContext';
 import { useParams } from 'react-router-dom';
 import { useChat } from '../../contexts/chatContext';
 import { toast } from 'react-toastify';
+import { fileService } from '@/services/fileService';
 
 const ChatInput = ({
   message,
@@ -37,6 +38,7 @@ const ChatInput = ({
   const [loadingModels, setLoadingModels] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
   const [previousHeight, setPreviousHeight] = useState(60);
+  const [attachments, setAttachments] = useState([]); // store uploaded files
 
   const resetTextareaHeight = useCallback(() => {
     const textarea = textareaRef.current;
@@ -204,22 +206,84 @@ const ChatInput = ({
   };
 
   const handleAttachFile = () => {
-    // TODO: Implement file attachment
+    try {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '*/*';
+      input.onchange = async (event) => {
+        const selectedFile = event.target.files[0];
+        if (!selectedFile) return;
+
+        try {
+          toast.info(`Uploading ${selectedFile.name}...`);
+          const result = await fileService.uploadFile(user.id, selectedFile);
+          const { download_link, original_filename } = result;
+
+          setAttachments((prev) => [...prev, { name: original_filename, url: download_link, type: selectedFile.type }]);
+          toast.success(`Uploaded ${original_filename}`);
+        } catch (err) {
+          toast.error(`Upload failed: ${err.message}`);
+        }
+      };
+      input.click();
+    } catch (err) {
+      console.error('Attach file error:', err);
+      toast.error('Could not attach file');
+    }
+  };
+
+  const handleRemoveAttachment = (index) => {
+    setAttachments((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSendOrStop = useCallback(() => {
     if (isRequestActive) {
       onStopRequest();
     } else {
-      onSend();
+      // send message along with attachments if needed
+      onSend({ text: message, attachments });
+      setAttachments([]); // clear attachments after send
       resetTextareaHeight();
     }
-  }, [isRequestActive, onStopRequest, onSend, resetTextareaHeight]);
+  }, [isRequestActive, onStopRequest, onSend, message, attachments, resetTextareaHeight]);
 
   return (
     <div className="p-4 scale-90">
       <div className="flex justify-center">
         <div className="w-full max-w-4xl px-6 bg-muted/90 border border-2 rounded-xl py-4 space-y-4">
+          {/* Attachments preview */}
+          {attachments.length > 0 && (
+            <div className="flex flex-wrap gap-3 mb-2">
+              {attachments.map((file, index) => (
+  <div
+    key={index}
+    className="flex items-center space-x-2 bg-white dark:bg-gray-800 px-3 py-2 rounded-lg shadow-sm"
+  >
+    <button
+      onClick={() => window.open(file.url, "_blank")}
+      className="flex items-center"
+      title="Open file"
+    >
+      {file.type.startsWith("image/") ? (
+        <ImageIcon className="h-4 w-4 text-blue-500" />
+      ) : (
+        <FileIcon className="h-4 w-4 text-gray-600" />
+      )}
+    </button>
+    <span className="text-sm truncate max-w-[150px]">{file.name}</span>
+    <button
+      onClick={() => handleRemoveAttachment(index)}
+      className="text-gray-500 hover:text-red-600"
+    >
+      <X className="h-3 w-3" />
+    </button>
+  </div>
+))}
+
+            </div>
+          )}
+
+          {/* Textarea */}
           <div className="w-full">
             <textarea
               ref={textareaRef}
@@ -229,39 +293,30 @@ const ChatInput = ({
               placeholder={needsApiKey ? 'Please configure API key in settings to continue' : 'Type your prompt...'}
               disabled={needsApiKey}
               className="w-full min-h-[60px] bg-transparent px-4 py-3 text-md resize-none overflow-y-auto transition-all duration-200 !border-0 !outline-0 !ring-0 !shadow-none scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200"
-              style={{
-                border: 'none',
-                outline: 'none',
-                boxShadow: 'none',
-                borderRadius: '0',
-                WebkitAppearance: 'none',
-                MozAppearance: 'none',
-                fontFamily: 'inherit',
-                lineHeight: '1.4',
-                scrollbarWidth: 'thin',
-                scrollbarColor: '#9ca3af #e5e7eb',
-              }}
               rows={1}
             />
           </div>
+
+          {/* Controls */}
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={handleAttachFile}
-                className="h-9 w-9 rounded-full hover:bg-muted border-0 outline-none focus:outline-none focus:ring-0"
+                className="h-9 w-9 rounded-full hover:bg-muted border-0"
                 disabled={needsApiKey}
                 title="Attach file"
-                aria-label="Attach file"
               >
                 <Paperclip className="h-4 w-4" />
               </Button>
+
+              {/* Model selector */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="h-9 px-3 text-sm min-w-[160px] justify-between hover:bg-muted border-0 outline-none focus:outline-none focus:ring-0"
+                    className="h-9 px-3 text-sm min-w-[160px] justify-between hover:bg-muted border-0"
                     disabled={false}
                   >
                     <span className="text-sm font-medium truncate">{currentModelDetails.id}</span>
@@ -285,39 +340,31 @@ const ChatInput = ({
                     if (category.models.length === 0 && categoryKey === 'ollama') {
                       return (
                         <DropdownMenuSub key={categoryKey}>
-                          <DropdownMenuSubTrigger className="border-0 outline-none focus:outline-none hover:bg-muted/50">
+                          <DropdownMenuSubTrigger>
                             <span className="text-sm">{category.name}</span>
                           </DropdownMenuSubTrigger>
-                          <DropdownMenuSubContent className="w-56 border-0 shadow-lg bg-background">
-                            <DropdownMenuItem disabled className="text-xs text-muted-foreground">
-                              No models available
-                            </DropdownMenuItem>
+                          <DropdownMenuSubContent>
+                            <DropdownMenuItem disabled>No models available</DropdownMenuItem>
                           </DropdownMenuSubContent>
                         </DropdownMenuSub>
                       );
                     }
                     return (
                       <DropdownMenuSub key={categoryKey}>
-                        <DropdownMenuSubTrigger className="border-0 outline-none focus:outline-none hover:bg-muted/50">
+                        <DropdownMenuSubTrigger>
                           <span className="text-sm">{category.name}</span>
                           {categoryKey === 'ollama' && currentModels.length > 0 && (
-                            <span className="ml-auto text-xs text-muted-foreground">
-                              ({currentModels.length})
-                            </span>
+                            <span className="ml-auto text-xs text-muted-foreground">({currentModels.length})</span>
                           )}
                         </DropdownMenuSubTrigger>
-                        <DropdownMenuSubContent className="w-56 border-0 shadow-lg bg-background">
+                        <DropdownMenuSubContent>
                           {category.models.map((model) => (
                             <DropdownMenuItem
                               key={model.id}
                               onClick={() => handleModelSelect(model)}
-                              className={`border-0 outline-none focus:outline-none hover:bg-muted/50 cursor-pointer ${
-                                selectedModel === model.full_name ? 'bg-accent' : ''
-                              }`}
+                              className={selectedModel === model.full_name ? 'bg-accent' : ''}
                             >
-                              <div className="flex flex-col items-start">
-                                <span className="text-sm font-medium">{model.id}</span>
-                              </div>
+                              <span className="text-sm font-medium">{model.id}</span>
                             </DropdownMenuItem>
                           ))}
                         </DropdownMenuSubContent>
@@ -326,27 +373,29 @@ const ChatInput = ({
                   })}
                 </DropdownMenuContent>
               </DropdownMenu>
+
               {needsApiKey && (
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={onOpenSettings}
-                  className="text-orange-600 bg-orange-50 hover:bg-orange-100 dark:bg-orange-950 dark:hover:bg-orange-900 border-0 outline-none focus:outline-none focus:ring-0"
+                  className="text-orange-600 bg-orange-50 hover:bg-orange-100"
                 >
                   <Settings className="h-3 w-3 mr-1" />
                   Configure API
                 </Button>
               )}
             </div>
+
+            {/* Send button */}
             <Button
               onClick={handleSendOrStop}
               disabled={!isRequestActive && (!message?.trim() || needsApiKey)}
-              className="h-9 w-9 rounded-full p-0 bg-primary hover:bg-primary/90 border-0 outline-none focus:outline-none focus:ring-0"
+              className="h-9 w-9 rounded-full p-0 bg-primary hover:bg-primary/90"
               title={isRequestActive ? 'Stop' : 'Send message'}
-              aria-label={isRequestActive ? 'Stop streaming response' : 'Send message'}
             >
               {isRequestActive ? (
-                <div className="h-3.5 w-3.5 bg-white dark:bg-background rounded-sm border border-white/20" />
+                <div className="h-3.5 w-3.5 bg-white dark:bg-background rounded-sm border" />
               ) : (
                 <ArrowUp className="h-4 w-4" />
               )}

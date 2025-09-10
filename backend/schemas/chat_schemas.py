@@ -36,7 +36,7 @@ class ChatResponse(BaseModel):
     created_at: datetime
 
 class SendMessageRequest(BaseModel):
-    message_text: str = Field(..., max_length=1000, description="The message content")
+    message_text: str = Field(..., max_length=5000, description="The message content")
     model_name: Optional[str] = Field(None, max_length=50, description="Selected model name or ID")
     model: Optional[ModelInfo] = Field(None, description="Complete model information")
     rag_data: Optional[Dict[str, Any]] = Field(None, description="RAG context data")

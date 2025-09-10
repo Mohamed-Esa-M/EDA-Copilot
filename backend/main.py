@@ -7,28 +7,25 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-
+import redis
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from backend.config.env_loader import load_environment
+from backend.models.base import create_all_tables, test_database_connection
+from backend.routes.auth_routes import router as auth_router
+from backend.routes.chat_routes import chat_router, shared_chat_router
+from backend.routes.upf_routes import router as upf_router  # Add UPF router
+from backend.services.rag_processor import RAGProcessor
+from backend.config.llm_config import upf_config  # Import UPFConfig for Redis check
+from backend.routes.file_routes import router as file_router
 # Explicitly set project root and adjust sys.path
-project_root = str(Path(__file__).resolve().parent.parent)
+project_root = str(Path(__file__).resolve().parent)
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 print("Adjusted sys.path:", sys.path)
 
-# Verify backend package
-try:
-    import backend
-    print("Backend package found:", backend.__file__)
-except ImportError as e:
-    print(f"Error: Backend package not found: {e}")
-    sys.exit(1)
 
-from backend.config.env_loader import load_environment
-from backend.models.base import create_all_tables, test_database_connection
-from backend.routes.auth_routes import router as auth_router
-from backend.routes.chat_routes import chat_router, shared_chat_router  # Updated import
-from backend.services.rag_processor import RAGProcessor
 
-# Load environment variables first
+# Load environment variables
 load_environment()
 
 # Setup logging directory and file
@@ -75,14 +72,14 @@ log_file_path = setup_logging()
 logger = logging.getLogger(__name__)
 
 # Log application startup
-logger.info("Starting Copilot Authentication and Chat API...")
+logger.info("Starting Copilot Authentication, Chat, and UPF API...")
 logger.info(f"Log file created at: {log_file_path}")
 
 # Create FastAPI app
 app = FastAPI(
     title=os.getenv("APP_NAME", "Copilot API"),
     version=os.getenv("APP_VERSION", "1.0.0"),
-    description=os.getenv("APP_DESCRIPTION", "Copilot Authentication, Session Management, and Chat API"),
+    description=os.getenv("APP_DESCRIPTION", "Copilot Authentication, Session Management, Chat, and UPF Generation API"),
     debug=None,
     docs_url=None,
     redoc_url=None
@@ -119,9 +116,22 @@ app.include_router(auth_router)
 logger.info("Including chat routes...")
 app.include_router(chat_router)
 app.include_router(shared_chat_router)
-
+logger.info("Including UPF routes...")
+app.include_router(upf_router)
+app.include_router(file_router)
 # Initialize RAG processor at startup
 rag_processor = RAGProcessor()
+
+# Test UPF Redis connection
+def test_upf_redis_connection():
+    try:
+        client = redis.Redis.from_url(upf_config.REDIS_URL, decode_responses=True)
+        client.ping()
+        logger.info("UPF Redis connection successful")
+        return True
+    except redis.ConnectionError as e:
+        logger.error(f"UPF Redis connection failed: {e}")
+        return False
 
 @app.on_event("startup")
 async def startup_event():
@@ -138,6 +148,10 @@ async def startup_event():
     except Exception as e:
         logger.error(f"Failed to create database tables: {e}")
         raise HTTPException(status_code=500, detail="Database setup failed")
+    
+    logger.info("Testing UPF Redis connection...")
+    if not test_upf_redis_connection():
+        logger.warning("UPF Redis connection failed. UPF features may be limited.")
     
     if not rag_processor.vector_store:
         logger.warning("RAG processor initialized without a valid vector store. Some features may be limited.")
@@ -170,6 +184,7 @@ async def health_check():
         "environment": os.getenv('ENVIRONMENT', 'development'),
         "database": "connected" if test_database_connection() else "disconnected",
         "redis_vector_store": "connected" if rag_processor.vector_store else "disconnected",
+        "upf_redis": "connected" if test_upf_redis_connection() else "disconnected",
         "timestamp": datetime.utcnow().isoformat(),
         "log_file": log_file_path
     }

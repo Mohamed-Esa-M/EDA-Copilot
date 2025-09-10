@@ -318,6 +318,7 @@ async def send_message(
                                 messages=conversation_messages,
                                 options=getattr(llm_config, "LLM_OPTIONS", {}),
                                 stream=True,
+                                think = False
                             )
                             logger.info(f"Ollama.chat returned iterator: {type(response)}")
                             for chunk in response:
