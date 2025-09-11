@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 from typing import Literal, Optional, TypedDict, List, Annotated
 import operator
+from uuid import UUID
 
 class UPFGenerationState(TypedDict):
     messages: Annotated[List, operator.add]
@@ -19,15 +20,18 @@ class UPFGenerationState(TypedDict):
     run_status: str  # Supports "version_select", "fix_decide", "issues_found", "finished", "restarted", "fixing"
     progress_log: Annotated[List[str], operator.add]
     thread_id: str
+    conversation_id: UUID
 
 class StartRequest(BaseModel):
     image_source: str
     model_name: Optional[str] = None
+    conversation_id: UUID
 
 class ResumeRequest(BaseModel):
     thread_id: str
     selected_version: Optional[str] = None
     fix_choice: Optional[Literal["fix", "skip"]] = None
+    conversation_id: UUID
 
 class GraphResponse(BaseModel):
     thread_id: str
@@ -38,3 +42,4 @@ class GraphResponse(BaseModel):
     issues: Optional[str] = None
     timings: Optional[dict] = None
     progress_log: Optional[List[str]] = None
+    current_stage: Optional[str] = None

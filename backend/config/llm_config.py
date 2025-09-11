@@ -40,7 +40,7 @@ class UPFConfig:
 
         # OpenAI settings for UPF agent
         self.OPENAI_API_KEY = os.getenv("OPENAI_API_KEY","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")
-        self.DEFAULT_MODEL_NAME = os.getenv("DEFAULT_MODEL_NAME", "gpt-4.1-mini")  # UPF prefers smaller model
+        self.DEFAULT_MODEL_NAME = os.getenv("DEFAULT_MODEL_NAME", "gpt-4o-mini")  # UPF prefers smaller model
         self.LLM_OPTIONS = {
             "temperature": float(os.getenv("LLM_TEMPERATURE", 0.1)),
             "max_tokens": int(os.getenv("LLM_MAX_TOKENS", 2048)),  # Suitable for UPF code

@@ -1,8 +1,9 @@
+# backend/services/upf_graph.py
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
 from typing import Literal
-from models.upf_models import UPFGenerationState
-from services.upf_service import (
+from backend.models.upf_models import UPFGenerationState
+from backend.services.upf_service import (
     upf_node_1_extract_and_plan,
     upf_node_2_generate_upf,
     upf_node_3_review_upf,
@@ -26,7 +27,7 @@ workflow.add_edge("upf_node_1_extract_and_plan", "upf_node_2_generate_upf")
 workflow.add_edge("upf_node_2_generate_upf", "upf_node_3_review_upf")
 
 def upf_route_after_review(state: UPFGenerationState) -> Literal["upf_node_4_fix_upf", "upf_finish"]:
-    if state["needs_fix"]:
+    if state.get("needs_fix"):
         return "upf_node_4_fix_upf"
     return "upf_finish"
 

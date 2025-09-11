@@ -33,6 +33,45 @@ import { chatService } from '../../services/chatService';
 import { upfService } from '../../services/upfService';
 import { toast } from 'react-toastify';
 
+// Utility function for parsing stream data
+const parseStreamData = (data) => {
+  try {
+    // If data is already an object, return it
+    if (typeof data === 'object') return data;
+    // Assume string input, parse as JSON
+    return JSON.parse(data);
+  } catch (error) {
+    // Fallback: Try to parse as key-value lines
+    try {
+      const lines = data.split('\n');
+      const result = {};
+      lines.forEach(line => {
+        if (line.includes(':')) {
+          const [key, ...valueParts] = line.split(':');
+          result[key.trim()] = valueParts.join(':').trim();
+        }
+      });
+      if (Object.keys(result).length > 0) return result;
+      return { error: 'Could not parse data', raw: data };
+    } catch (parseError) {
+      return { error: parseError.message, raw: data };
+    }
+  }
+};
+
+// Utility to generate UUID v4 for conversation_id
+const generateUUID = () => {
+  if (crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  // Fallback for older browsers (though unlikely)
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+};
+
 // Error Boundary Component
 class ErrorBoundary extends React.Component {
   state = { hasError: false, error: null };
@@ -93,6 +132,20 @@ const DashboardContent = ({ sessionId, chatId }) => {
   const [isInterruptDialogOpen, setIsInterruptDialogOpen] = useState(false);
   const [interruptData, setInterruptData] = useState(null);
   const [currentUpfThreadId, setCurrentUpfThreadId] = useState(null);
+  const [upfProgressLogs, setUpfProgressLogs] = useState([]);
+  const [parsedUpfParams, setParsedUpfParams] = useState({});
+  const [upfConversationId, setUpfConversationId] = useState(null); // Track UPF-specific UUID
+
+  // Generate UPF conversation ID on mount if no chatId
+  useEffect(() => {
+    if (!chatId) {
+      const uuid = generateUUID();
+      setUpfConversationId(uuid);
+      console.log('[UPF Debug] Generated UPF conversation UUID:', uuid);
+    } else {
+      setUpfConversationId(chatId);
+    }
+  }, [chatId]);
 
   // Debug dialog state changes
   useEffect(() => {
@@ -155,47 +208,49 @@ const DashboardContent = ({ sessionId, chatId }) => {
     ]);
   }, []);
 
-  // SSE Subscription for UPF progress
+  // SSE Subscription for UPF progress (filter by upfConversationId)
   useEffect(() => {
-    console.log('[UPF] Setting up SSE subscription...');
-    const eventSource = upfService.subscribeToProgress((data) => {
+    if (!upfConversationId) return;
+    console.log('[UPF] Setting up SSE subscription for conversationId:', upfConversationId);
+    const eventSource = upfService.subscribeToProgress(upfConversationId,(data) => {
       console.log('[UPF SSE] Received:', JSON.stringify(data, null, 2));
 
-      // Handle both old and new SSE formats
-      let runStatus = data.run_status;
-      let threadId = data.thread_id;
-
-      // Fallback for old format
-      if (!runStatus && data.upf_progress && typeof data.upf_progress === 'string') {
-        const match = data.upf_progress.match(/run_status=([a-z_]+)/);
-        if (match && match[1]) {
-          runStatus = match[1];
-        }
-      }
-
-      console.log('[UPF SSE] Extracted run_status:', runStatus, 'thread_id:', threadId);
-
-      // Handle restarted status
-      if (runStatus === 'restarted') {
-        console.log('[UPF SSE] Process restarted with new thread_id:', data.thread_id);
-        setCurrentUpfThreadId(data.thread_id);
-        setInterruptData({ ...data, run_status: 'issues_found', thread_id: data.thread_id });
-        setIsInterruptDialogOpen(true);
-        toast.warn(`Session expired. Restarted with new thread ID: ${data.thread_id}`);
+      const parsed = parseStreamData(data);
+      if (parsed.error) {
+        toast.error('Failed to parse UPF progress: ' + parsed.error);
         return;
       }
 
-      // Handle fixing status
+      // Filter by current UPF conversation
+      if (parsed.conversation_id && parsed.conversation_id !== upfConversationId) {
+        console.log('[UPF SSE] Ignoring event from different conversation:', parsed.conversation_id);
+        return;
+      }
+
+      setParsedUpfParams(parsed);
+      setUpfProgressLogs((prev) => [...prev, { timestamp: Date.now(), ...parsed }]);
+
+      let runStatus = parsed.run_status;
+      let threadId = parsed.thread_id;
+
+      if (runStatus === 'restarted') {
+        console.log('[UPF SSE] Process restarted with new thread_id:', parsed.thread_id);
+        setCurrentUpfThreadId(parsed.thread_id);
+        setInterruptData({ ...parsed, run_status: 'issues_found', thread_id: parsed.thread_id });
+        setIsInterruptDialogOpen(true);
+        toast.warn(`Session expired. Restarted with new thread ID: ${parsed.thread_id}`);
+        return;
+      }
+
       if (runStatus === 'fixing') {
         console.log('[UPF SSE] Process is fixing issues for thread_id:', threadId);
         toast.info('Fixing UPF issues...');
         return;
       }
 
-      // Open dialog for version_select, fix_decide, or issues_found
       if (runStatus === 'version_select' || runStatus === 'issues_found' || runStatus === 'fix_decide') {
-        console.log('[UPF SSE] Interrupt detected, opening dialog with data:', data);
-        setInterruptData({ ...data, run_status: runStatus, thread_id: threadId || 'unknown' });
+        console.log('[UPF SSE] Interrupt detected, opening dialog with data:', parsed);
+        setInterruptData({ ...parsed, run_status: runStatus, thread_id: threadId || 'unknown' });
         setIsInterruptDialogOpen(true);
         if (threadId && threadId !== 'unknown') {
           setCurrentUpfThreadId(threadId);
@@ -205,7 +260,18 @@ const DashboardContent = ({ sessionId, chatId }) => {
         setIsInterruptDialogOpen(false);
         setInterruptData(null);
         if (runStatus === 'error') {
-          toast.error(`UPF process failed: ${data.message || 'Unknown error'}`);
+          toast.error(`UPF process failed: ${parsed.message || 'Unknown error'}`);
+        } else {
+          // Add finished UPF message to chat
+          setMessages((prev) => [
+            ...prev,
+            {
+              message_id: `upf-finished-${Date.now()}`,
+              message_role: 'system',
+              message_text: `UPF Generation Completed:\n\nSummary: ${parsed.summary || 'N/A'}\n\nGenerated UPF: ${parsed.generated_upf || 'N/A'}\n\nIssues: ${parsed.issues || 'None'}`,
+              upf_thread_id: threadId,
+            },
+          ]);
         }
       } else {
         console.log('[UPF SSE] Non-interrupt status received, no dialog change:', runStatus);
@@ -224,54 +290,52 @@ const DashboardContent = ({ sessionId, chatId }) => {
       console.log('[UPF SSE] Closing subscription');
       eventSource.close();
     };
-  }, []);
+  }, [upfConversationId, setMessages]);
 
-  // Handle Interrupt Choice
-  const handleInterruptChoice = async (choice) => {
-    console.log('[UPF Interrupt] User choice:', choice, 'with interruptData:', JSON.stringify(interruptData, null, 2));
-    
-    const threadId = interruptData?.thread_id || 
-                    interruptData?.data?.thread_id || 
-                    interruptData?.state?.thread_id || 
-                    currentUpfThreadId || 
-                    `fallback-${Date.now()}`;
-    
-    if (!threadId || threadId === 'unknown') {
-      console.error('[UPF Interrupt] Missing or invalid thread_id in interruptData:', JSON.stringify(interruptData, null, 2));
-      toast.error('Cannot resume UPF: Missing thread ID');
-      setIsInterruptDialogOpen(false);
-      setInterruptData(null);
-      return;
-    }
+  // Handle Interrupt Choice (pass upfConversationId)
+// In Dashboard.jsx (inside DashboardContent component)
+const handleInterruptChoice = async (choice) => {
+  console.log('[UPF Interrupt] User choice:', choice, 'with interruptData:', JSON.stringify(interruptData, null, 2));
 
-    setCurrentUpfThreadId(threadId);
-    
-    try {
-      const response = await upfService.resume(threadId, {
-        selected_version: choice === '1.0' || choice === '2.1' || choice === '3.0' || choice === '4.0' ? choice : undefined,
-        fix_choice: choice === 'fix' ? 'fix' : choice === 'skip' ? 'skip' : undefined,
-      });
-      console.log('[UPF Interrupt] Resume response:', response);
-      if (response.run_status === 'restarted') {
-        console.log('[UPF Interrupt] Process restarted with new thread_id:', response.thread_id);
-        setCurrentUpfThreadId(response.thread_id);
-        setInterruptData({ ...response, run_status: 'issues_found', thread_id: response.thread_id });
-        setIsInterruptDialogOpen(true);
-        toast.warn(`Session expired. Restarted with new thread ID: ${response.thread_id}`);
-      } else if (response.run_status === 'fixing') {
-        console.log('[UPF Interrupt] Process is fixing issues for thread_id:', threadId);
-        toast.info('Fixing UPF issues...');
-      } else {
-        toast.success('UPF generation resumed successfully');
-      }
-    } catch (error) {
-      console.error('[UPF Interrupt] Resume error:', error);
-      toast.error(`Failed to resume UPF: ${error.message}`);
-      setIsInterruptDialogOpen(false);
-      setInterruptData(null);
-      console.log('[CORS Debug] Resume error details:', error);
-    }
-  };
+  const threadId = interruptData?.thread_id || currentUpfThreadId;
+  const conversationId = chatId; // Use chatId from state (should be UUID string)
+
+  if (!threadId || threadId === 'unknown') {
+    console.error('[UPF Interrupt] Missing thread_id');
+    toast.error('Cannot resume UPF: Missing thread ID');
+    return;
+  }
+
+  if (!conversationId) {
+    console.error('[UPF Interrupt] Missing conversation_id');
+    toast.error('Cannot resume UPF: Missing conversation ID');
+    return;
+  }
+
+  try {
+    const payload = {
+      selected_version: ['1.0', '2.1', '3.0', '4.0'].includes(choice) ? String(choice) : undefined,
+      fix_choice: choice === 'fix' || choice === 'skip' ? String(choice) : undefined,
+    };
+
+    const response = await upfService.resume(threadId, conversationId, payload);
+
+    console.log('[UPF Interrupt] Resume response:', response);
+    setMessages((prev) => [
+      ...prev,
+      {
+        message_id: `upf-resume-${Date.now()}`,
+        message_role: 'system',
+        message_text: `Resumed UPF with choice: ${choice}`,
+        upf_thread_id: threadId,
+      },
+    ]);
+    toast.success('UPF generation resumed');
+  } catch (error) {
+    console.error('[UPF Interrupt] Resume error:', error);
+    toast.error(`Failed to resume UPF: ${error.message}`);
+  }
+};
 
   // Session Validation
   const validateSession = () => {
@@ -376,7 +440,7 @@ const DashboardContent = ({ sessionId, chatId }) => {
     }
   };
 
-  // Send Message
+  // Send Message (enhanced error logging)
   const handleSendMessage = async (chatId, messageData) => {
     if (!messageData.message_text.trim() || loading || !chatId) return;
 
@@ -412,16 +476,26 @@ const DashboardContent = ({ sessionId, chatId }) => {
         },
         abortController.signal,
         (chunk) => {
-          if (chunk.stopped) {
+          const parsedChunk = parseStreamData(chunk);
+          if (parsedChunk.error) {
+            console.error('Chunk parse error:', parsedChunk.error);
+            return;
+          }
+
+          if (parsedChunk.stopped) {
             wasAborted = true;
             return;
           }
-          if (chunk.message_id) {
-            finalMessageId = chunk.message_id;
+          if (parsedChunk.message_id) {
+            finalMessageId = parsedChunk.message_id;
           }
-          if (chunk.message_text) {
-            accumulatedMessage += chunk.message_text;
+          if (parsedChunk.message_text) {
+            accumulatedMessage += parsedChunk.message_text;
             setStreamingMessage(accumulatedMessage);
+          }
+          // Handle additional params if present
+          if (parsedChunk.run_status) {
+            setUpfProgressLogs((prev) => [...prev, { type: 'chat_param', ...parsedChunk }]);
           }
         },
         async () => {
@@ -454,6 +528,10 @@ const DashboardContent = ({ sessionId, chatId }) => {
           if (error.name === 'AbortError') {
             console.log('[Dashboard] Request aborted');
           } else {
+            // Enhanced logging for 422 or other errors
+            if (error.message.includes('422')) {
+              console.error('[Dashboard Debug] Full send message error response:', error.message);
+            }
             setMessages((prev) => [
               ...prev,
               {
@@ -472,6 +550,10 @@ const DashboardContent = ({ sessionId, chatId }) => {
       );
     } catch (error) {
       console.error('[Dashboard] Failed to send message:', error.message);
+      // Enhanced logging
+      if (error.message.includes('422')) {
+        console.error('[Dashboard Debug] Full catch error response:', error.message);
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -537,6 +619,45 @@ const DashboardContent = ({ sessionId, chatId }) => {
       console.log('[CORS Debug] Refresh models error:', error);
     }
   };
+
+  // Pass upfConversationId to ChatInput for UPF calls
+// Pass upfConversationId to ChatInput for UPF calls
+const handleUpfStart = async (imageUrl) => {
+  console.log('[Dashboard Debug] handleUpfStart called with:', { imageUrl, chatId, upfConversationId });
+  
+  if (!chatId) {
+    console.error('[Dashboard Debug] No chatId available for UPF');
+    toast.error('No active chat for UPF generation');
+    return;
+  }
+  
+  try {
+    console.log('[Dashboard Debug] Calling upfService.start...');
+    const response = await upfService.start(imageUrl, chatId);
+    console.log('[Dashboard Debug] upfService.start response:', response);
+    
+    setCurrentUpfThreadId(response.thread_id);
+    
+    // Add system message to chat
+    setMessages(prev => {
+      const newMsg = {
+        message_id: `upf-start-${Date.now()}`,
+        message_role: 'system',
+        message_text: `Starting UPF generation from image: ${imageUrl}`,
+        upf_thread_id: response.thread_id
+      };
+      console.log('[Dashboard Debug] Adding system message:', newMsg);
+      return [...prev, newMsg];
+    });
+    
+    toast.success('UPF generation started');
+    console.log('[Dashboard Debug] handleUpfStart completed successfully');
+    
+  } catch (error) {
+    console.error('[Dashboard Debug] handleUpfStart failed:', error);
+    toast.error(`UPF generation failed: ${error.message}`);
+  }
+};
 
   return (
     <ErrorBoundary>
@@ -620,6 +741,7 @@ const DashboardContent = ({ sessionId, chatId }) => {
                     isStreaming={isStreaming}
                     streamingMessage={streamingMessage}
                     className="h-full"
+                    upfProgressLogs={upfProgressLogs}
                   />
                 </div>
 
@@ -672,6 +794,10 @@ const DashboardContent = ({ sessionId, chatId }) => {
                     }}
                     availableModels={availableModels || []}
                     onRefreshModels={handleRefreshModels}
+                    chatId={chatId}
+                    setMessages={setMessages}
+                    upfConversationId={upfConversationId} // Pass for UPF
+                    onUpfStart={handleUpfStart} // Pass handler for UPF start
                   />
                 </div>
               </div>

@@ -1,4 +1,3 @@
-
 import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { ScrollArea } from '../ui/scroll-area';
 import { User as UserIcon, Loader2, Copy, Check } from 'lucide-react';
@@ -57,6 +56,22 @@ const MessageItem = React.memo(function MessageItem({ message, user, handleMarkd
   );
 });
 
+const UpfProgressLog = ({ logs }) => {
+  return (
+    // <div className="my-4 p-4 bg-muted rounded-lg">
+    //   <h3 className="font-semibold mb-2">UPF Progress Logs</h3>
+    //   <ul className="space-y-2">
+    //     {logs.map((log, index) => (
+    //       <li key={index} className="text-sm">
+    //         <span className="text-muted-foreground">[{new Date(log.timestamp).toLocaleTimeString()}] </span>
+    //         {log.message || `Status: ${log.run_status || 'update'}`}
+    //       </li>
+    //     ))}
+    //   </ul>
+    // </div>
+     "");
+};
+
 const ChatMessages = ({
   messages = [],
   isLoading = false,
@@ -73,6 +88,7 @@ const ChatMessages = ({
   className,
   streamingMessage = '',
   isStreaming = false,
+  upfProgressLogs = [],
 }) => {
   const messagesEndRef = useRef(null);
   const [copiedStates, setCopiedStates] = useState({});
@@ -242,7 +258,6 @@ const ChatMessages = ({
     (rawMarkdown) => {
       if (!rawMarkdown) return null;
 
- 
       const processed = rawMarkdown
         .replace(/\n\s*\|\s*/g, '\n|')
         .replace(/\|\s*\n\s*\|/g, '|\n|')
@@ -305,6 +320,7 @@ const ChatMessages = ({
               </div>
             </div>
           )}
+          {upfProgressLogs.length > 0 && <UpfProgressLog logs={upfProgressLogs} />}
           <div ref={messagesEndRef} />
         </div>
       </ScrollArea>

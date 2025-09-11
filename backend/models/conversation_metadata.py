@@ -23,7 +23,7 @@ class ConversationMetadata(Base):
     last_summary = Column(TEXT)
     created_at = Column(DateTime(timezone=True), server_default=func.current_timestamp())
     updated_at = Column(DateTime(timezone=True), server_default=func.current_timestamp(), onupdate=func.current_timestamp())
-
+    upf_message_count = Column(Integer, default=0)
     __table_args__ = (
         Index('idx_conversation_meta_user', 'user_id', 'updated_at', postgresql_ops={'updated_at': 'DESC'}),
         Index('idx_conversation_meta_shared', 'is_shared', postgresql_where=(is_shared == True)),

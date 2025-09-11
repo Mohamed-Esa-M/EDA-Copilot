@@ -40,6 +40,10 @@ const ChatInput = ({
   hasApiKey,
   availableModels = [],
   onRefreshModels,
+  chatId, // For UPF
+  upfConversationId, // UUID for UPF
+  setMessages, // For adding UPF system messages
+  onUpfStart, // Handler from Dashboard for starting UPF
 }) => {
   const textareaRef = useRef(null);
   const { user } = useAuth();
@@ -50,6 +54,73 @@ const ChatInput = ({
   const [previousHeight, setPreviousHeight] = useState(60);
   const [attachments, setAttachments] = useState([]);
   const [selectedAgent, setSelectedAgent] = useState('none');
+
+  // Upload image function (using fileService)
+  const uploadImage = async (imageFile) => {
+    console.log('[ChatInput Debug] Starting uploadImage for:', imageFile?.name);
+    if (!user?.id) {
+      const err = new Error('User ID not available for upload');
+      console.error('[ChatInput Debug] uploadImage error:', err);
+      throw err;
+    }
+    try {
+      const result = await fileService.uploadFile(user.id, imageFile);
+      console.log('[ChatInput Debug] uploadImage success:', result.download_link);
+      return result.download_link;
+    } catch (error) {
+      console.error('[ChatInput Debug] uploadImage failed:', error);
+      throw error;
+    }
+  };
+
+  // Handle image upload for UPF
+  const handleImageUpload = async (fileOrUrl) => {
+    console.log('[ChatInput Debug] handleImageUpload called with:', {
+      isFile: fileOrUrl instanceof File,
+      name: fileOrUrl?.name,
+      url: fileOrUrl?.url,
+      chatId,
+      upfConversationId,
+      onUpfStart: typeof onUpfStart,
+      selectedAgent,
+    });
+    
+    let imageUrl;
+    if (fileOrUrl instanceof File) {
+      imageUrl = await uploadImage(fileOrUrl);
+    } else if (fileOrUrl.url) {
+      imageUrl = fileOrUrl.url; // Use existing URL
+    } else {
+      console.error('[ChatInput Debug] Invalid input to handleImageUpload');
+      toast.error('Invalid image data for UPF');
+      return;
+    }
+    
+    console.log('[ChatInput Debug] Image URL ready:', imageUrl);
+    
+    try {
+      if (onUpfStart) {
+        console.log('[ChatInput Debug] Calling onUpfStart...');
+        await onUpfStart(imageUrl);
+        console.log('[ChatInput Debug] onUpfStart completed');
+      } else {
+        console.error('[ChatInput Debug] onUpfStart missing');
+        toast.error('UPF handler not available');
+      }
+    } catch (error) {
+      console.error('[ChatInput Debug] onUpfStart failed:', error);
+      toast.error(`UPF generation failed: ${error.message}`);
+    }
+  };
+
+  // Prop validation for UPF
+  useEffect(() => {
+    console.log('[ChatInput Debug] Prop validation - selectedAgent:', selectedAgent, 'onUpfStart:', typeof onUpfStart);
+    if (selectedAgent === 'upf' && !onUpfStart) {
+      console.error('[ChatInput Debug] UPF agent selected but onUpfStart handler missing');
+      toast.error('UPF functionality not properly configured');
+    }
+  }, [selectedAgent, onUpfStart]);
 
   const resetTextareaHeight = useCallback(() => {
     const textarea = textareaRef.current;
@@ -95,10 +166,13 @@ const ChatInput = ({
 
   const refreshModels = async () => {
     if (!sessionId || !user || loadingModels || !onRefreshModels) return;
+    console.log('[ChatInput Debug] refreshModels triggered');
     setLoadingModels(true);
     try {
       await onRefreshModels();
+      console.log('[ChatInput Debug] refreshModels completed');
     } catch (error) {
+      console.error('[ChatInput Debug] refreshModels failed:', error);
       toast.error(`Failed to refresh models: ${error.message}`);
     } finally {
       setLoadingModels(false);
@@ -107,10 +181,13 @@ const ChatInput = ({
 
   const fetchModelsDirectly = async () => {
     if (!sessionId || !user || loadingModels || !getAvailableModels) return;
+    console.log('[ChatInput Debug] fetchModelsDirectly triggered');
     setLoadingModels(true);
     try {
       await getAvailableModels(sessionId);
+      console.log('[ChatInput Debug] fetchModelsDirectly completed');
     } catch (error) {
+      console.error('[ChatInput Debug] fetchModelsDirectly failed:', error);
       toast.error(`Failed to fetch models: ${error.message}`);
     } finally {
       setLoadingModels(false);
@@ -196,67 +273,114 @@ const ChatInput = ({
   const needsApiKey = currentModelDetails.requiresApi && !hasApiKey;
 
   const handleModelSelect = (model) => {
+    console.log('[ChatInput Debug] Model selected:', model.full_name);
     onModelChange(model.full_name);
   };
 
   const handleAttachFile = () => {
+    console.log('[ChatInput Debug] handleAttachFile clicked - selectedAgent:', selectedAgent);
     try {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = '*/*';
       input.onchange = async (event) => {
         const selectedFile = event.target.files[0];
-        if (!selectedFile) return;
+        if (!selectedFile) {
+          console.log('[ChatInput Debug] No file selected');
+          return;
+        }
+
+        console.log('[ChatInput Debug] File selected:', {
+          name: selectedFile.name,
+          type: selectedFile.type,
+          size: selectedFile.size,
+          selectedAgent,
+        });
 
         try {
           toast.info(`Uploading ${selectedFile.name}...`);
           const result = await fileService.uploadFile(user.id, selectedFile);
           const { download_link, original_filename } = result;
 
-          setAttachments((prev) => [
-            ...prev,
-            { name: original_filename, url: download_link, type: selectedFile.type },
-          ]);
+          console.log('[ChatInput Debug] File uploaded successfully:', { download_link, original_filename });
+
+          setAttachments((prev) => {
+            const newAttachments = [
+              ...prev,
+              { name: original_filename, url: download_link, type: selectedFile.type },
+            ];
+            console.log('[ChatInput Debug] Attachments after add:', newAttachments.length);
+            return newAttachments;
+          });
           toast.success(`Uploaded ${original_filename}`);
         } catch (err) {
+          console.error('[ChatInput Debug] Upload failed:', err);
           toast.error(`Upload failed: ${err.message}`);
         }
       };
       input.click();
+      console.log('[ChatInput Debug] File input clicked');
     } catch (err) {
-      console.error('Attach file error:', err);
+      console.error('[ChatInput Debug] handleAttachFile error:', err);
       toast.error('Could not attach file');
     }
   };
 
   const handleRemoveAttachment = (index) => {
-    setAttachments((prev) => prev.filter((_, i) => i !== index));
+    console.log('[ChatInput Debug] Removing attachment at index:', index);
+    setAttachments((prev) => {
+      const newAttachments = prev.filter((_, i) => i !== index);
+      console.log('[ChatInput Debug] Attachments after remove:', newAttachments.length);
+      return newAttachments;
+    });
   };
 
   const handleSendOrStop = useCallback(async () => {
+    console.log('[ChatInput Debug] handleSendOrStop clicked - isRequestActive:', isRequestActive, 'attachments:', attachments.length, 'message:', message.trim(), 'selectedAgent:', selectedAgent);
+    
     if (isRequestActive) {
+      console.log('[ChatInput Debug] Stopping request');
       onStopRequest();
-    } else {
-      if (selectedAgent === 'upf') {
-        if (attachments.length === 0) {
-          toast.error('Please attach an image before running UPF generation.');
-          return;
-        }
-        try {
-          toast.info('Starting UPF generation...');
-          await upfService.start(attachments[0].url);
-          setAttachments([]);
-          resetTextareaHeight();
-        } catch (err) {
-          toast.error(`UPF request failed: ${err.message}`);
-        }
-      } else {
-        onSend({ text: message, attachments });
+      return;
+    }
+    
+    // Check if UPF agent is selected and there are image attachments
+    if (selectedAgent === 'upf' && attachments.some(att => att.type.startsWith('image/'))) {
+      console.log('[ChatInput Debug] UPF mode with image - triggering UPF generation');
+      const lastAttachment = attachments[attachments.length - 1];
+      if (lastAttachment.type.startsWith('image/')) {
+        await handleImageUpload(lastAttachment);
+        setMessages(prev => [...prev, {
+          message_id: `upf-start-${Date.now()}`,
+          message_role: 'system',
+          message_text: `Starting UPF generation from image: ${lastAttachment.url}`,
+        }]);
         setAttachments([]);
         resetTextareaHeight();
+        toast.info('UPF generation started');
+        console.log('[ChatInput Debug] UPF triggered - cleared attachments');
+      } else {
+        console.log('[ChatInput Debug] Last attachment not an image, skipping UPF');
+        toast.error('Please attach an image for UPF generation');
       }
+      return;
     }
-  }, [isRequestActive, onStopRequest, onSend, message, attachments, resetTextareaHeight, selectedAgent]);
+    
+    // Default chat send for other cases
+    const sendPayload = { text: message, attachments };
+    console.log('[ChatInput Debug] Calling onSend with payload:', sendPayload);
+    onSend(sendPayload);
+    setAttachments([]);
+    setMessage('');
+    resetTextareaHeight();
+    console.log('[ChatInput Debug] Default chat send completed - cleared attachments');
+  }, [isRequestActive, onStopRequest, onSend, message, attachments, resetTextareaHeight, selectedAgent, setMessages]);
+
+  // Log agent changes
+  const handleAgentSelect = useCallback((agent) => {
+    console.log('[ChatInput Debug] Agent selected:', agent, 'previous:', selectedAgent);
+    setSelectedAgent(agent);
+  }, [selectedAgent]);
 
   return (
     <div className="p-4 scale-90">
@@ -290,7 +414,14 @@ const ChatInput = ({
               ref={textareaRef}
               value={message}
               onChange={handleInputChange}
-              onKeyPress={onKeyPress}
+              onKeyPress={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSendOrStop();
+                } else if (onKeyPress) {
+                  onKeyPress(e);
+                }
+              }}
               placeholder={
                 needsApiKey ? 'Please configure API key in settings to continue' : 'Type your prompt...'
               }
@@ -388,8 +519,8 @@ const ChatInput = ({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-48 border-0 shadow-lg bg-background" align="start">
-                  <DropdownMenuItem onClick={() => setSelectedAgent('none')}>None</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setSelectedAgent('upf')}>UPF Generation</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleAgentSelect('none')}>None</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleAgentSelect('upf')}>UPF Generation</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
 
@@ -437,6 +568,10 @@ function areEqual(prevProps, nextProps) {
     prevProps.selectedModel === nextProps.selectedModel &&
     prevProps.hasApiKey === nextProps.hasApiKey &&
     prevProps.isLoading === nextProps.isLoading &&
+    prevProps.chatId === nextProps.chatId &&
+    prevProps.upfConversationId === nextProps.upfConversationId &&
+    prevProps.setMessages === nextProps.setMessages &&
+    prevProps.onUpfStart === nextProps.onUpfStart &&
     modelsEqual
   );
 }
