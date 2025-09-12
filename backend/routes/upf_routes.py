@@ -16,7 +16,8 @@ from sqlalchemy import func
 import asyncio
 import redis.asyncio as aioredis  # Added for SSE Redis integration
 from typing import AsyncGenerator  # Added for SSE generator typing
-
+from backend.services.upf_service import upf_rag_search
+from pydantic import BaseModel
 router = APIRouter(prefix="/upf", tags=["upf"])
 
 # Configure logging
@@ -111,7 +112,7 @@ async def generate_upf(request: StartRequest):
         "needs_fix": False,
         "current_stage": "starting",
         "model_name": request.model_name or upf_config.DEFAULT_MODEL_NAME,
-        "selected_version": "4.0",
+        "selected_version": None,
         "timings": {},
         "run_status": "starting",
         "progress_log": [],
@@ -269,7 +270,7 @@ async def resume_upf(request: ResumeRequest):
         
         update_values = {}
         if request.selected_version:
-            update_values["selected_version"] = request.selected_version or "4.0"
+            update_values["selected_version"] = request.selected_version or "2.1"
             await broadcast_progress({
                 "message": f"Resuming UPF generation with version: {update_values['selected_version']}",
                 "conversation_id": str(request.conversation_id),  # Convert to string
@@ -403,7 +404,7 @@ async def upf_progress_stream(
             if pubsub:
                 await pubsub.unsubscribe(channel)
             if redis_client:
-                await redis_client.aclose()
+                await redis_client.close()
             logger.info(f"SSE connection closed for conversation_id: {conversation_id}")
     
     return StreamingResponse(
@@ -455,3 +456,25 @@ async def get_upf_result(thread_id: str, conversation_id: str):
     except Exception as e:
         logger.error(f"Error fetching UPF result: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to fetch UPF result: {str(e)}")
+
+class RAGTestRequest(BaseModel):
+    query: str
+    k: int = 15
+    conversation_id: str = None
+    thread_id: str = None
+
+@router.post("/test/rag")
+async def test_rag(request: RAGTestRequest):
+    logger.info(f"Testing RAG with query: {request.query}, k={request.k}, conversation_id={request.conversation_id}, thread_id={request.thread_id}")
+    try:
+        # Invoke upf_rag_search as a LangChain Tool with a dictionary input
+        result = await upf_rag_search.ainvoke({
+            "query": request.query,
+            "k": request.k,
+            "conversation_id": request.conversation_id,
+            "thread_id": request.thread_id
+        })
+        return {"status": "success", "context": result}
+    except Exception as e:
+        logger.error(f"RAG test error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"RAG test failed: {str(e)}")

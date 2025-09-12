@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/select";
 
 const InterruptDialog = ({ open, onOpenChange, data, onSelect }) => {
-  const [selectedVersion, setSelectedVersion] = React.useState("4.0");
+  const [selectedVersion, setSelectedVersion] = React.useState("3.0");
 
   // Debug logging for props and lifecycle
   useEffect(() => {
@@ -107,9 +107,9 @@ const InterruptDialog = ({ open, onOpenChange, data, onSelect }) => {
                 <SelectValue placeholder="Select UPF version" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="2.1">UPF 1.0</SelectItem>
-                <SelectItem value="3.0">UPF 2.1</SelectItem>
-                <SelectItem value="4.0">UPF 3.0 (Latest)</SelectItem>
+                <SelectItem value="1.0">UPF 1.0</SelectItem>
+                <SelectItem value="2.1">UPF 2.1</SelectItem>
+                <SelectItem value="3.0">UPF 3.0 (Latest)</SelectItem>
               </SelectContent>
             </Select>
           </div>

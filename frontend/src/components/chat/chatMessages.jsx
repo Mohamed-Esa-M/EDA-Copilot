@@ -8,6 +8,7 @@ import remarkBreaks from 'remark-breaks';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { useTheme } from '../../contexts/themeContext';
+import { toast } from 'react-toastify';
 
 const generateSafeId = (str) => {
   let hash = 0;
@@ -15,6 +16,97 @@ const generateSafeId = (str) => {
     hash = ((hash << 5) - hash + str.charCodeAt(i)) & 0x7fffffff;
   }
   return `code-${hash}-${str.length}`;
+};
+
+const UpfProgressLog = ({ logs, onFetchChatHistory }) => {
+  const latestLog = logs[logs.length - 1];
+  const isFinished = latestLog && (latestLog.run_status === 'finished' || latestLog.run_status === 'error');
+  const hasFetchedRef = useRef(false); // Track if fetch has been triggered for the current completion
+  const lastLogIdRef = useRef(null); // Track the latest log ID to detect new logs
+
+  // Debug logs to track prop updates
+  useEffect(() => {
+    console.log('[UpfProgressLog] Logs updated:', {
+      logCount: logs.length,
+      latestLog: latestLog,
+      isFinished: isFinished,
+      hasFetched: hasFetchedRef.current,
+    });
+  }, [logs, isFinished]);
+
+  // Handle automatic fetch on completion
+  useEffect(() => {
+    if (isFinished && !hasFetchedRef.current && latestLog?.id !== lastLogIdRef.current) {
+      const fetchHistory = async () => {
+        try {
+          console.log('[UpfProgressLog] Automatically fetching chat history on process completion', {
+            run_status: latestLog.run_status,
+            logId: latestLog.id,
+          });
+          await onFetchChatHistory();
+          toast.success('Chat history refreshed automatically');
+          hasFetchedRef.current = true; // Mark as fetched
+          lastLogIdRef.current = latestLog.id; // Update last log ID
+        } catch (error) {
+          console.error('[UpfProgressLog] Failed to fetch chat history automatically:', error);
+          toast.error('Failed to refresh chat history');
+        }
+      };
+
+      fetchHistory();
+    }
+  }, [isFinished, onFetchChatHistory, logs]);
+
+  // Reset hasFetchedRef when a new process starts (based on first log's timestamp or ID)
+  useEffect(() => {
+    if (logs.length > 0) {
+      console.log('[UpfProgressLog] Resetting fetch state for new process', {
+        firstLogId: logs[0]?.id,
+        firstLogTimestamp: logs[0]?.timestamp,
+      });
+      hasFetchedRef.current = false;
+      lastLogIdRef.current = null;
+    }
+  }, [logs[0]?.id, logs[0]?.timestamp]);
+
+  const handleFinishClick = async () => {
+    try {
+      console.log('[UpfProgressLog] Fetching chat history on Finish click');
+      await onFetchChatHistory();
+      toast.success('Chat history refreshed');
+      hasFetchedRef.current = true; // Prevent re-fetching
+      lastLogIdRef.current = latestLog?.id; // Update last log ID
+    } catch (error) {
+      console.error('[UpfProgressLog] Failed to fetch chat history on click:', error);
+      toast.error('Failed to refresh chat history');
+    }
+  };
+
+  return (
+    <div className="my-4 p-4 bg-muted rounded-lg">
+      <div className="flex justify-between items-center mb-2">
+        <h3 className="font-semibold">UPF Progress Logs</h3>
+        {isFinished && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleFinishClick}
+            className="text-sm"
+          >
+            Finish
+          </Button>
+        )}
+      </div>
+      <ul className="space-y-2">
+        {logs.map((log, index) => (
+          <li key={log.id || `log-${index}`} className="text-sm">
+            <span className="text-muted-foreground">[{new Date(log.timestamp).toLocaleTimeString()}] </span>
+            {log.message || `Status: ${log.run_status || 'update'}`}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 };
 
 const MessageItem = React.memo(function MessageItem({ message, user, handleMarkdownRender }) {
@@ -56,22 +148,6 @@ const MessageItem = React.memo(function MessageItem({ message, user, handleMarkd
   );
 });
 
-const UpfProgressLog = ({ logs }) => {
-  return (
-    // <div className="my-4 p-4 bg-muted rounded-lg">
-    //   <h3 className="font-semibold mb-2">UPF Progress Logs</h3>
-    //   <ul className="space-y-2">
-    //     {logs.map((log, index) => (
-    //       <li key={index} className="text-sm">
-    //         <span className="text-muted-foreground">[{new Date(log.timestamp).toLocaleTimeString()}] </span>
-    //         {log.message || `Status: ${log.run_status || 'update'}`}
-    //       </li>
-    //     ))}
-    //   </ul>
-    // </div>
-     "");
-};
-
 const ChatMessages = ({
   messages = [],
   isLoading = false,
@@ -89,6 +165,7 @@ const ChatMessages = ({
   streamingMessage = '',
   isStreaming = false,
   upfProgressLogs = [],
+  fetchChatHistory,
 }) => {
   const messagesEndRef = useRef(null);
   const [copiedStates, setCopiedStates] = useState({});
@@ -275,7 +352,6 @@ const ChatMessages = ({
     [markdownComponents]
   );
 
-
   return (
     <div className={`relative pb-[10rem] flex-1 flex flex-col ${className}`}>
       <ScrollArea className="flex-1 w-full">
@@ -302,7 +378,6 @@ const ChatMessages = ({
                     </div>
                     <div className="max-w-none text-sm markdown-wrapper">
                       {debouncedStreamingMessage && handleMarkdownRender(debouncedStreamingMessage)}
-                    
                     </div>
                   </div>
                 </div>
@@ -320,7 +395,7 @@ const ChatMessages = ({
               </div>
             </div>
           )}
-          {upfProgressLogs.length > 0 && <UpfProgressLog logs={upfProgressLogs} />}
+          {upfProgressLogs.length > 0 && <UpfProgressLog logs={upfProgressLogs} onFetchChatHistory={fetchChatHistory} />}
           <div ref={messagesEndRef} />
         </div>
       </ScrollArea>

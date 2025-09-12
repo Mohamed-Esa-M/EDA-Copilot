@@ -40,7 +40,7 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger(__name__)
-
+print("testing !!!!! ---->",upf_config.EMBEDDING_MODEL,upf_config.REDIS_INDEX_NAME)
 # Initialize embeddings using UPFConfig
 logger.info("Initializing HuggingFace embeddings for UPF context")
 embeddings = HuggingFaceEmbeddings(
@@ -49,8 +49,229 @@ embeddings = HuggingFaceEmbeddings(
     encode_kwargs={"normalize_embeddings": upf_config.EMBEDDING_NORMALIZE}
 )
 
+# Verify embedding dimensions match (diagnostic)
+test_embedding = embeddings.embed_query("test query")
+logger.info(f"Embedding dimension: {len(test_embedding)}")
+
 # DB session maker
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+# ---------------- Diagnostic Functions ----------------
+def diagnose_vector_store():
+    """Diagnostic function to verify vector store state."""
+    try:
+        vector_store = RedisVectorStore(
+            embeddings=embeddings,
+            redis_url=upf_config.REDIS_URL,
+            index_name=upf_config.REDIS_INDEX_NAME
+        )
+        
+        client = redis.from_url(upf_config.REDIS_URL)
+        
+        # List all available indices
+        try:
+            indices = client.execute_command("FT._LIST")
+            logger.info(f"Available indices: {indices}")
+            logger.info(f"Looking for index: {upf_config.REDIS_INDEX_NAME}")
+        except Exception as e:
+            logger.error(f"Error listing indices: {e}")
+        
+        # Get index info
+        try:
+            index_info = client.execute_command("FT.INFO", upf_config.REDIS_INDEX_NAME)
+            logger.info(f"Index info: {index_info}")
+        except Exception as e:
+            logger.error(f"Index '{upf_config.REDIS_INDEX_NAME}' does not exist: {e}")
+            
+        # Check document count
+        try:
+            # FT.SEARCH returns [total_count, ...] for LIMIT 0 0
+            search_result = client.execute_command("FT.SEARCH", upf_config.REDIS_INDEX_NAME, "*", "LIMIT", "0", "0")
+            doc_count = search_result[0] if search_result else 0
+            logger.info(f"Document count: {doc_count}")
+        except Exception as e:
+            logger.error(f"Error counting documents: {e}")
+            
+    except Exception as e:
+        logger.error(f"Vector store diagnostic error: {e}")
+
+def check_vector_store_connection():
+    """Enhanced check for vector store operations beyond basic ping."""
+    try:
+        if not check_redis_connection():
+            return False
+        vector_store = RedisVectorStore(
+            embeddings=embeddings,
+            redis_url=upf_config.REDIS_URL,
+            index_name=upf_config.REDIS_INDEX_NAME
+        )
+        # Try a simple search
+        test_results = vector_store.similarity_search("test", k=1)
+        logger.info(f"Vector store test returned {len(test_results)} results")
+        return True
+    except Exception as e:
+        logger.error(f"Vector store connection failed: {e}")
+        return False
+
+def comprehensive_redis_diagnostics(redis_url, index_name, embeddings):
+    """Comprehensive Redis diagnostics for UPF vector store."""
+    try:
+        # Run existing diagnostics
+        diagnose_vector_store()
+        
+        # Check connection
+        connection_ok = check_vector_store_connection()
+        
+        if not connection_ok:
+            logger.error("Redis connection diagnostic failed")
+            return False
+            
+        logger.info("Comprehensive Redis diagnostics passed")
+        return True
+        
+    except Exception as e:
+        logger.error(f"Comprehensive Redis diagnostics failed: {e}")
+        return False
+
+def check_upf_data_ingestion_status(redis_url, index_name):
+    """Check if data has been ingested into the UPF index by verifying document count."""
+    try:
+        client = redis.from_url("redis://localhost:6379")
+        search_result = client.execute_command("FT.SEARCH", index_name, "*", "LIMIT", "0", "0")
+        doc_count = search_result[0] if search_result else 0
+        if doc_count > 0:
+            logger.info(f"Data ingested: {doc_count} documents")
+            return True
+        else:
+            logger.warning("No documents in index")
+            return False
+    except Exception as e:
+        logger.error(f"Ingestion status check failed: {e}")
+        return False
+
+async def test_rag_query():
+    """Test the RAG system with a sample query before starting the application."""
+    logger.info("=" * 60)
+    logger.info("Starting RAG test query")
+    print("=" * 60)
+    print("Starting RAG test query")
+    
+    if not check_redis_connection():
+        logger.error("RAG test: Cannot connect to Redis at %s", upf_config.REDIS_URL)
+        print(f"ERROR: Cannot connect to Redis at {upf_config.REDIS_URL}")
+        print("HINT: Ensure Redis server is running with RediSearch module and port 6379 is accessible.")
+        return False
+    
+    try:
+        logger.info("Creating Redis vector store instance for index: %s", upf_config.REDIS_INDEX_NAME)
+        vector_store = RedisVectorStore(
+            embeddings=embeddings,
+            redis_url=upf_config.REDIS_URL,
+            index_name=upf_config.REDIS_INDEX_NAME
+        )
+        logger.info("Redis vector store instance created successfully")
+        
+        # Check index document count
+        client = redis.from_url(upf_config.REDIS_URL, decode_responses=True)
+        try:
+            index_info = client.execute_command("FT.INFO", upf_config.REDIS_INDEX_NAME)
+            doc_count = index_info[index_info.index('num_docs') + 1] if 'num_docs' in index_info else 0
+            logger.info("RAG test: Document count in index '%s': %s", upf_config.REDIS_INDEX_NAME, doc_count)
+            print(f"INFO: Document count in index '{upf_config.REDIS_INDEX_NAME}': {doc_count}")
+            if doc_count == 0:
+                logger.warning("RAG test: No documents found in index '%s'", upf_config.REDIS_INDEX_NAME)
+                print(f"WARNING: No documents found in index '{upf_config.REDIS_INDEX_NAME}'")
+                print("HINT: Run document ingestion to populate the index.")
+                return False
+        except Exception as e:
+            logger.error("RAG test: Index '%s' not found: %s", upf_config.REDIS_INDEX_NAME, e)
+            print(f"ERROR: Index '{upf_config.REDIS_INDEX_NAME}' not found: {e}")
+            print("HINT: Run document ingestion to create the index.")
+            return False
+        
+        # Run test query
+        test_query = "test UPF code"
+        logger.info("RAG test: Running test query: '%s'", test_query)
+        print(f"INFO: Running test query: '{test_query}'")
+        result = await upf_rag_search.ainvoke({"query": test_query})
+        
+        if result.startswith("ERROR"):
+            logger.error("RAG test: Failed with error: %s", result)
+            print(f"ERROR: RAG test query failed: {result}")
+            return False
+        
+        if result == "No relevant documents found":
+            logger.warning("RAG test: No documents found for query '%s'", test_query)
+            print(f"WARNING: No documents found for query '{test_query}'")
+            print("HINT: Ensure the Redis index 'upf' contains relevant UPF-related documents.")
+            return False
+        
+        logger.info("RAG test: Successfully retrieved context. Length: %s characters", len(result))
+        print(f"SUCCESS: RAG test query successful. Retrieved context length: {len(result)} characters")
+        print(f"INFO: Context preview: {result[:100]}...")
+        return True
+    
+    except Exception as e:
+        logger.error("RAG test: Failed to execute test query: %s", str(e))
+        print(f"ERROR: RAG test query failed: {str(e)}")
+        print("HINT: Ensure Redis server is running with RediSearch module and the index is properly configured.")
+        return False
+
+@tool
+async def upf_rag_search(query: str, k: int = 5, conversation_id: str = None, thread_id: str = None) -> str:
+    """Lightweight RAG search (like simple app) but with SSE logging."""
+    logger.info(f"Searching UPF collection for query: '{query}' with k={k}")
+
+    await broadcast_progress({
+        "message": f"RAG: Searching with query '{query[:50]}...' (k={k})",
+        "conversation_id": conversation_id,
+        "thread_id": thread_id,
+        "message_type": "upf_agent",
+        "stage": "rag_search",
+        "is_streaming": True
+    })
+
+    try:
+        vector_store = RedisVectorStore(
+            embeddings=embeddings,
+            redis_url="redis://localhost:6379",   # keep it simple like working app
+            index_name="upf"                      # fixed name
+        )
+
+        docs_with_scores = vector_store.similarity_search_with_score(query, k=k)
+
+        if not docs_with_scores:
+            await broadcast_progress({
+                "message": "RAG: No relevant documents found",
+                "conversation_id": conversation_id,
+                "thread_id": thread_id,
+                "message_type": "upf_agent",
+                "stage": "rag_search",
+                "is_streaming": True
+            })
+            return "No relevant documents found"
+
+        # Build context from docs
+        context = ""
+        for i, (doc, score) in enumerate(docs_with_scores):
+            content = doc.page_content.strip()
+            if content:
+                context += f"Document {i+1} (Score: {score:.4f}):\n{content}\n\n"
+
+        return context.strip()
+
+    except Exception as e:
+        logger.error(f"RAG search error: {e}")
+        await broadcast_progress({
+            "message": f"RAG error: {str(e)}",
+            "conversation_id": conversation_id,
+            "thread_id": thread_id,
+            "message_type": "upf_error",
+            "stage": "rag_search",
+            "is_streaming": True
+        })
+        return f"ERROR: {str(e)}"
+
 
 # ---------------- LLM Wrapper (UPF-tuned) ----------------
 class UPFChatGPTLLM:
@@ -134,7 +355,7 @@ class UPFChatGPTLLM:
 
 # ---------------- SSE Broadcasting (UPF-specific) ----------------
 async def broadcast_progress(data):
-    """Only broadcast progress updates to the Redis channel, no DB save for chunks."""
+    """Broadcast progress updates to Redis channel."""
     if isinstance(data, dict) and "conversation_id" not in data:
         logger.error("No conversation_id provided for broadcast")
         return
@@ -292,10 +513,17 @@ async def upf_ocr_extract_text(image_source: str, conversation_id: str = None, t
         })
         return f"ERROR: {str(e)}"
 
+
+
 @tool
-async def upf_rag_search(query: str, k: int = upf_config.RAG_K, conversation_id: str = None, thread_id: str = None) -> str:
-    """Search the UPF vector store for relevant context with enhanced retrieval for UPF standards."""
+async def upf_rag_search(query: str, k: int = 5, conversation_id: str = None, thread_id: str = None) -> str:
+    """
+    Search the UPF vector store for relevant context with enhanced retrieval, accuracy logging, and detailed diagnostics.
+    Always attempts retrieval (no hard aborts). Returns 'No relevant documents found' if empty.
+    """
     logger.info(f"Searching UPF collection for query: '{query}' with k={k}")
+    logger.info(f"RAG Query Details: length={len(query)}, terms={query.split()[:10]}...")
+
     await broadcast_progress({
         "message": f"RAG: Searching with query '{query[:50]}...' (k={k})",
         "conversation_id": conversation_id,
@@ -304,8 +532,11 @@ async def upf_rag_search(query: str, k: int = upf_config.RAG_K, conversation_id:
         "stage": "rag_search",
         "is_streaming": True
     })
+
     try:
-        if not check_redis_connection():
+        # Check Redis connection using config
+        if not check_redis_connection(upf_config.REDIS_URL):
+            logger.error("Redis connection failed")
             await broadcast_progress({
                 "message": "RAG: Redis connection failed",
                 "conversation_id": conversation_id,
@@ -315,13 +546,14 @@ async def upf_rag_search(query: str, k: int = upf_config.RAG_K, conversation_id:
                 "is_streaming": True
             })
             return "ERROR: Redis connection failed"
-       
+
+        # Initialize vector store with correct embeddings object and config
         vector_store = RedisVectorStore(
-            embeddings=embeddings,
-            redis_url=upf_config.REDIS_URL,
-            index_name=upf_config.REDIS_INDEX_NAME
+            embeddings=embeddings,  # Use global embeddings object
+            redis_url="redis://localhost:6379",  # Hardcode like working version
+            index_name="upf"
         )
-       
+
         await broadcast_progress({
             "message": "RAG: Performing similarity search",
             "conversation_id": conversation_id,
@@ -330,17 +562,33 @@ async def upf_rag_search(query: str, k: int = upf_config.RAG_K, conversation_id:
             "stage": "rag_search",
             "is_streaming": True
         })
-        docs_with_scores = vector_store.similarity_search_with_score(query, k=k)
-        all_docs = [(doc, score) for doc, score in docs_with_scores]
-       
+
+        start_time = time.time()
+        docs_with_scores: List[Tuple] = vector_store.similarity_search_with_score(query, k=k)
+        logger.info(f"RAG Similarity Search Time: {time.time() - start_time:.2f}s")
+
+        if not docs_with_scores:
+            logger.info("No relevant documents found")
+            await broadcast_progress({
+                "message": "RAG: No relevant documents found",
+                "conversation_id": conversation_id,
+                "thread_id": thread_id,
+                "message_type": "upf_agent",
+                "stage": "rag_search",
+                "is_streaming": True
+            })
+            return "No relevant documents found"
+
+        # Deduplicate results
         unique_docs = []
         seen_content = set()
-        for doc, score in all_docs:
+        for doc, score in docs_with_scores:
             content_hash = hash(doc.page_content[:200])
             if content_hash not in seen_content:
                 seen_content.add(content_hash)
                 unique_docs.append((doc, score))
-       
+
+        # Sort & limit
         unique_docs = sorted(unique_docs, key=lambda x: x[1], reverse=True)[:k]
         logger.info(f"Total unique documents retrieved: {len(unique_docs)}")
         await broadcast_progress({
@@ -351,16 +599,18 @@ async def upf_rag_search(query: str, k: int = upf_config.RAG_K, conversation_id:
             "stage": "rag_search",
             "is_streaming": True
         })
-       
+
+        # Build context
         scores = [score for _, score in unique_docs]
         context = ""
         for i, (doc, score) in enumerate(unique_docs):
             content = doc.page_content.strip()
-            logger.info(f"Document {i+1}: Score = {score:.4f}")
+            metadata = doc.metadata or {}
+            logger.info(f"Document {i+1}: Score = {score:.4f}, Metadata: {metadata}")
             logger.info(f"Content preview: {content[:200]}...")
             if content:
                 context += f"Document {i+1} (Score: {score:.4f}):\n{content}\n\n"
-       
+
         avg_score = sum(scores) / len(scores) if scores else 0
         logger.info(f"RAG Accuracy Metrics for query '{query}': Average similarity score: {avg_score:.4f}")
         await broadcast_progress({
@@ -371,25 +621,40 @@ async def upf_rag_search(query: str, k: int = upf_config.RAG_K, conversation_id:
             "stage": "rag_search",
             "is_streaming": True
         })
-       
-        rag_details_log = f"rag_retrieval_details_{int(time.time())}.log"
-        with open(rag_details_log, 'w') as f:
-            f.write(f"Query: {query}\n")
-            f.write(f"Metrics: Avg={avg_score:.4f}, Num={len(unique_docs)}\n\n")
-            for i, (doc, score) in enumerate(unique_docs):
-                f.write(f"Document {i+1} (Score: {score:.4f}):\n{doc.page_content}\n\n")
-        logger.info(f"Detailed retrieval log saved to: {rag_details_log}")
-        await broadcast_progress({
-            "message": f"RAG: Log saved to {rag_details_log}",
-            "conversation_id": conversation_id,
-            "thread_id": thread_id,
-            "message_type": "upf_agent",
-            "stage": "rag_search",
-            "is_streaming": True
-        })
-       
+
+        # Save retrieval log
+        os.makedirs("rag_logs", exist_ok=True)
+        rag_details_log = os.path.join("rag_logs", f"rag_retrieval_details_{int(time.time())}.log")
+        try:
+            with open(rag_details_log, 'w') as f:
+                f.write(f"Query: {query}\n")
+                f.write(f"Metrics: Avg={avg_score:.4f}, Num={len(unique_docs)}\n\n")
+                for i, (doc, score) in enumerate(unique_docs):
+                    metadata = doc.metadata or {}
+                    f.write(f"Document {i+1} (Score: {score:.4f}, Metadata: {metadata}):\n{doc.page_content}\n\n")
+            logger.info(f"Detailed retrieval log saved to: {rag_details_log}")
+            await broadcast_progress({
+                "message": f"RAG: Log saved to {rag_details_log}",
+                "conversation_id": conversation_id,
+                "thread_id": thread_id,
+                "message_type": "upf_agent",
+                "stage": "rag_search",
+                "is_streaming": True
+            })
+        except Exception as e:
+            logger.error(f"Failed to write retrieval log: {e}")
+            await broadcast_progress({
+                "message": f"RAG: Failed to write retrieval log: {str(e)}",
+                "conversation_id": conversation_id,
+                "thread_id": thread_id,
+                "message_type": "upf_error",
+                "stage": "rag_search",
+                "is_streaming": True
+            })
+
         if len(context) > 3000:
             context = context[:3000] + "... [truncated]"
+            logger.info("Context truncated to 3000 chars for token efficiency")
             await broadcast_progress({
                 "message": "RAG: Context truncated to 3000 chars for token efficiency",
                 "conversation_id": conversation_id,
@@ -398,8 +663,9 @@ async def upf_rag_search(query: str, k: int = upf_config.RAG_K, conversation_id:
                 "stage": "rag_search",
                 "is_streaming": True
             })
-       
-        return context.strip() if context else "No relevant documents found"
+
+        return context.strip()
+
     except Exception as e:
         logger.error(f"RAG search error: {e}")
         await broadcast_progress({
@@ -411,7 +677,6 @@ async def upf_rag_search(query: str, k: int = upf_config.RAG_K, conversation_id:
             "is_streaming": True
         })
         return f"ERROR: {str(e)}"
-
 @tool
 async def write_upf_file(content: str, filename: str = "generated_upf.tcl", conversation_id: str = None, thread_id: str = None) -> str:
     """Write the generated UPF file to a file in the upf_generation folder."""
@@ -451,8 +716,8 @@ async def write_upf_file(content: str, filename: str = "generated_upf.tcl", conv
         return f"ERROR: {str(e)}"
 
 @tool
-async def validate_upf(code: str, conversation_id: str = None, thread_id: str = None) -> str:
-    """Validate UPF code syntax per IEEE 1801 standards (simulated lint)."""
+async def validate_upf(code: str, version: str = None, conversation_id: str = None, thread_id: str = None) -> str:
+    """Validate UPF code syntax per IEEE 1801 standards."""
     await broadcast_progress({
         "message": "Validating UPF code",
         "conversation_id": conversation_id,
@@ -462,6 +727,7 @@ async def validate_upf(code: str, conversation_id: str = None, thread_id: str = 
         "is_streaming": True
     })
     try:
+        # Check for invalid characters
         if "en-dash" in code or "–" in code:
             await broadcast_progress({
                 "message": "Validation: Found invalid en-dashes",
@@ -472,18 +738,21 @@ async def validate_upf(code: str, conversation_id: str = None, thread_id: str = 
                 "is_streaming": True
             })
             return "Error: Invalid characters (en-dashes) in code."
-        if not code.startswith("upf_version"):
+        
+        # Use the passed version instead of parsing
+        if version and f"upf_version {version}" not in code:
             await broadcast_progress({
-                "message": "Validation: Missing UPF version declaration",
+                "message": f"Validation: Missing UPF version {version} declaration",
                 "conversation_id": conversation_id,
                 "thread_id": thread_id,
                 "message_type": "upf_error",
                 "stage": "validate_upf",
                 "is_streaming": True
             })
-            return "Error: Missing UPF version declaration."
+            return f"Error: Missing UPF version {version} declaration."
+        
         # Additional UPF 4.0 check
-        if "create_value_conversion_method" not in code and "4.0" in code:
+        if version == "4.0" and "create_value_conversion_method" not in code:
             await broadcast_progress({
                 "message": "Validation: Missing VCMs for UPF 4.0",
                 "conversation_id": conversation_id,
@@ -493,6 +762,7 @@ async def validate_upf(code: str, conversation_id: str = None, thread_id: str = 
                 "is_streaming": True
             })
             return "Warning: UPF 4.0 expects Value Conversion Methods (VCMs)."
+        
         await broadcast_progress({
             "message": "Validation: Passed basic checks",
             "conversation_id": conversation_id,
@@ -515,10 +785,10 @@ async def validate_upf(code: str, conversation_id: str = None, thread_id: str = 
 
 tools = [upf_ocr_extract_text, upf_rag_search, write_upf_file, validate_upf]
 
-# Helper function
-def check_redis_connection():
+def check_redis_connection(redis_url: str = None) -> bool:
     try:
-        client = redis.from_url(upf_config.REDIS_URL, decode_responses=True)
+        url = redis_url or upf_config.REDIS_URL
+        client = redis.from_url(url, decode_responses=True)
         client.ping()
         logger.info("Redis connection successful")
         return True
@@ -703,7 +973,7 @@ async def upf_node_2_generate_upf(state: UPFGenerationState) -> UPFGenerationSta
     start_time = time.time()
     try:
         rag_result = await upf_rag_search.ainvoke({
-            "query": f"UPF code examples for switches, isolation, level shifters, VCMs, refinable macros based on: {summary}",
+            "query": f"UPF {version} code examples for switches isolation level shifters VCMs refinable macros based on: {summary}",
             "conversation_id": state["conversation_id"],
             "thread_id": state["thread_id"]
         })
@@ -718,6 +988,7 @@ async def upf_node_2_generate_upf(state: UPFGenerationState) -> UPFGenerationSta
             "is_streaming": True
         })
         rag_result = f"ERROR: {str(e)}"
+
     timings["rag_search"] = time.time() - start_time
     rag_context = rag_result if not rag_result.startswith("ERROR") else ""
     progress_log.append("Node 2: UPF RAG search completed")
@@ -733,6 +1004,9 @@ async def upf_node_2_generate_upf(state: UPFGenerationState) -> UPFGenerationSta
         "is_streaming": True
     })
     generate_prompt = f"""Generate UPF code based on this summary and RAG context. Use exact names from the summary. Follow the mandatory items in order and emulate standard UPF structure.
+    IMPORTANT: Start with the mandatory UPF version declaration:
+upf_version {version}
+
 Summary: {summary}
 RAG Context: {rag_context}
 Output only the UPF code, ensuring hierarchy, switches, isolation with clamps, level shifters, retention, power state tables, VCMs, and refinable macros."""
@@ -753,6 +1027,7 @@ Output only the UPF code, ensuring hierarchy, switches, isolation with clamps, l
     try:
         validation_result = await validate_upf.ainvoke({
             "code": generated_upf,
+            "version": state["selected_version"],  # Pass the selected_version
             "conversation_id": state["conversation_id"],
             "thread_id": state["thread_id"]
         })
@@ -1108,3 +1383,7 @@ async def upf_node_finish(state: UPFGenerationState) -> UPFGenerationState:
         "run_status": "finished",
         "current_stage": "finished"
     }
+
+
+
+        

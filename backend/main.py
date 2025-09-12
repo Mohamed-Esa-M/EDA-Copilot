@@ -18,7 +18,10 @@ from backend.routes.upf_routes import router as upf_router
 from backend.routes.file_routes import router as file_router
 from backend.services.rag_processor import RAGProcessor
 from backend.config.llm_config import upf_config
+from backend.services.upf_service import diagnose_vector_store
 
+
+# diagnose_vector_store()
 
 # Setup logging
 def setup_logging():
@@ -213,6 +216,7 @@ async def health_check():
 
 if __name__ == "__main__":
     import uvicorn
+    
 
     host = os.getenv("APP_HOST", "0.0.0.0")
     port = int(os.getenv("APP_PORT", 8000))
