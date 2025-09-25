@@ -1,0 +1,182 @@
+2025-09-19 11:06:59,965 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmpnsuxshk1']
+2025-09-19 11:06:59,975 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-19 11:06:59,975 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-19 11:06:59,975 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-19_11-06-59.log
+2025-09-19 11:06:59,975 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-19 11:06:59,975 - main - INFO - Including authentication routes...
+2025-09-19 11:06:59,983 - main - INFO - Including UPF routes...
+2025-09-19 11:06:59,986 - main - INFO - Including chat routes...
+2025-09-19 11:06:59,994 - main - INFO - Including file routes...
+2025-09-19 11:06:59,996 - main - INFO - Including terminal routes...
+2025-09-19 11:06:59,998 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-19 11:07:03,462 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-19 11:07:03,465 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'vclp']
+2025-09-19 11:07:03,467 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-19 11:07:03,474 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-19 11:07:03,474 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-19 11:07:03,474 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-19 11:07:03,476 - main - INFO - Application startup sequence initiated
+2025-09-19 11:07:03,476 - main - INFO - Testing database connection...
+2025-09-19 11:07:03,485 - backend.models.base - INFO - Database connection successful
+2025-09-19 11:07:03,485 - main - INFO - Creating database tables...
+2025-09-19 11:07:03,490 - backend.models.base - INFO - Database tables created successfully
+2025-09-19 11:07:03,490 - main - INFO - Testing UPF Redis connection...
+2025-09-19 11:07:03,491 - main - INFO - UPF Redis connection successful
+2025-09-19 11:07:03,492 - main - INFO - Directory monitoring started
+2025-09-19 11:07:03,492 - main - INFO - Application startup completed successfully
+2025-09-19 11:07:03,492 - main - INFO - Copilot is ready!
+2025-09-19 11:07:03,493 - main - INFO - Starting directory monitor for /home/esa/Documents/Copilot/backend, target file: /home/esa/Documents/Copilot/backend/upf_violations.log
+2025-09-19 11:07:03,501 - main - INFO - Updated violation summaries: ["net 'A[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'A[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Clock' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_clk' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'cg_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'gen_clk_mux' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry1' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", 'domain is switchable but has no retention rule']
+2025-09-19 11:07:03,501 - main - INFO - Initial processing of /home/esa/Documents/Copilot/backend/upf_violations.log completed
+2025-09-19 11:07:45,558 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-19 11:07:45,559 - backend.routes.auth_routes - WARNING - Invalid or expired access token
+2025-09-19 11:07:45,572 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-19 11:07:45,572 - backend.routes.auth_routes - WARNING - Invalid or expired access token
+2025-09-19 11:07:45,592 - backend.routes.auth_routes - INFO - Token refresh attempt
+2025-09-19 11:07:45,612 - backend.routes.auth_routes - INFO - Token refreshed for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:07:45,632 - backend.routes.auth_routes - INFO - Fetching details for user: esa@si-gpt.com
+2025-09-19 11:15:53,342 - backend.routes.auth_routes - INFO - Fetching details for user: esa@si-gpt.com
+2025-09-19 11:15:53,363 - backend.routes.auth_routes - INFO - Fetching details for user: esa@si-gpt.com
+2025-09-19 11:16:20,163 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-19 11:16:20,167 - passlib.handlers.bcrypt - WARNING - (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2025-09-19 11:16:20,432 - backend.services.auth_service - INFO - User authenticated: esa@si-gpt.com
+2025-09-19 11:16:20,439 - backend.services.auth_service - INFO - Session created for user 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:16:20,440 - backend.routes.auth_routes - INFO - Login successful for user: esa@si-gpt.com
+2025-09-19 11:16:20,547 - backend.routes.chat_routes - INFO - Session ID: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:16:20,547 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75df9407a650>
+2025-09-19 11:16:20,548 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-19 11:16:20,548 - backend.routes.chat_routes - INFO - Session: <Session(session_id=040a2f89-6c9d-4a9b-a39a-74571adcd046, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-19 11:16:20,548 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:20,548 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:20,552 - backend.services.chat_service - INFO - Retrieved 45 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:20,552 - backend.routes.chat_routes - INFO - Successfully retrieved 45 chats
+2025-09-19 11:16:20,562 - backend.routes.upf_routes - INFO - SSE connection requested for conversation_id: b53b4936-51ac-4e6b-a4b2-e9898281bf92
+2025-09-19 11:16:20,564 - backend.routes.upf_routes - INFO - SSE subscribed to Redis channel: chat_progress_b53b4936-51ac-4e6b-a4b2-e9898281bf92
+2025-09-19 11:16:20,578 - backend.routes.chat_routes - INFO - Session ID: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:16:20,578 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75df940ea230>
+2025-09-19 11:16:20,579 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-19 11:16:20,579 - backend.routes.chat_routes - INFO - Session: <Session(session_id=040a2f89-6c9d-4a9b-a39a-74571adcd046, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-19 11:16:20,579 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:20,579 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:20,581 - backend.services.chat_service - INFO - Retrieved 45 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:20,581 - backend.routes.chat_routes - INFO - Successfully retrieved 45 chats
+2025-09-19 11:16:40,025 - backend.routes.chat_routes - INFO - Starting new chat for session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:40,025 - backend.services.chat_service - INFO - Checking session for session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:40,029 - backend.services.chat_service - INFO - Session found: True
+2025-09-19 11:16:40,029 - backend.services.chat_service - INFO - Saving metadata for chat: kt
+2025-09-19 11:16:40,037 - backend.services.chat_service - INFO - Created chat with metadata_id: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:16:40,038 - backend.routes.chat_routes - INFO - Created chat with metadata_id: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:16:40,062 - backend.routes.chat_routes - INFO - Session ID: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:16:40,062 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75df940eb6d0>
+2025-09-19 11:16:40,063 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-19 11:16:40,063 - backend.routes.chat_routes - INFO - Session: <Session(session_id=040a2f89-6c9d-4a9b-a39a-74571adcd046, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-19 11:16:40,063 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:40,063 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:40,065 - backend.services.chat_service - INFO - Retrieved 46 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:16:40,065 - backend.routes.chat_routes - INFO - Successfully retrieved 46 chats
+2025-09-19 11:16:40,250 - backend.routes.chat_routes - INFO - Fetching available models for session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:16:40,256 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-19 11:16:40,257 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-19 11:16:40,302 - backend.routes.chat_routes - INFO - Session ID: 040a2f89-6c9d-4a9b-a39a-74571adcd046, Chat ID: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:16:40,302 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75df940e9e10>
+2025-09-19 11:16:40,302 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-19 11:16:40,303 - backend.routes.chat_routes - INFO - Session: <Session(session_id=040a2f89-6c9d-4a9b-a39a-74571adcd046, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-19 11:16:40,303 - backend.services.chat_service - INFO - Fetching chat messages for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:16:40,304 - backend.services.chat_service - INFO - Chat found for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5, stored session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:16:40,308 - backend.services.chat_service - INFO - Retrieved 0 messages for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:16:40,314 - backend.routes.chat_routes - INFO - Fetching available models for session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:16:40,317 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-19 11:16:40,318 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-19 11:16:40,332 - backend.routes.upf_routes - INFO - SSE connection cancelled for conversation_id: b53b4936-51ac-4e6b-a4b2-e9898281bf92
+2025-09-19 11:16:40,338 - backend.routes.upf_routes - INFO - SSE connection requested for conversation_id: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:16:40,340 - backend.routes.upf_routes - INFO - SSE subscribed to Redis channel: chat_progress_fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:17:12,786 - backend.routes.upf_routes - INFO - SSE connection cancelled for conversation_id: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:17:12,788 - backend.routes.terminal_routes - INFO - WebSocket disconnected for session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:17:12,816 - backend.routes.terminal_routes - INFO - WebSocket authenticated for session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:17:25,519 - backend.routes.chat_routes - INFO - Session ID: 040a2f89-6c9d-4a9b-a39a-74571adcd046, Chat ID: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:17:25,519 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75e1cfc7edd0>
+2025-09-19 11:17:25,519 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-19 11:17:25,519 - backend.routes.chat_routes - INFO - Session: <Session(session_id=040a2f89-6c9d-4a9b-a39a-74571adcd046, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-19 11:17:25,520 - backend.services.chat_service - INFO - Fetching chat messages for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:17:25,520 - backend.services.chat_service - INFO - Chat found for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5, stored session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046
+2025-09-19 11:17:25,522 - backend.services.chat_service - INFO - Retrieved 0 messages for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:17:25,585 - backend.services.terminal_service - INFO - WebSocket disconnected
+2025-09-19 11:17:25,593 - backend.routes.upf_routes - INFO - SSE connection requested for conversation_id: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:17:25,595 - backend.routes.upf_routes - INFO - SSE subscribed to Redis channel: chat_progress_fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:17:52,343 - backend.routes.chat_routes - INFO - === STREAM RESPONSE STARTED for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5, session_id: 040a2f89-6c9d-4a9b-a39a-74571adcd046, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-19 11:17:52,344 - backend.routes.chat_routes - INFO - Fetching metadata for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-19 11:17:52,347 - backend.routes.chat_routes - INFO - Metadata found: True
+2025-09-19 11:17:52,347 - backend.routes.chat_routes - INFO - Ensuring model is loaded: mistral:7b
+2025-09-19 11:17:52,347 - backend.services.chat_service - INFO - Checking available models for: mistral:7b
+2025-09-19 11:17:52,353 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-19 11:17:52,353 - backend.services.chat_service - INFO - Available models in Ollama: ['gemma3:1b', 'mistral:7b', 'deepseek-r1:8b', 'gpt-oss:20b']
+2025-09-19 11:17:52,353 - backend.services.chat_service - INFO - Model mistral:7b found in available models
+2025-09-19 11:17:52,353 - backend.routes.chat_routes - INFO - Model loaded successfully: mistral:7b
+2025-09-19 11:17:52,353 - backend.routes.chat_routes - INFO - Testing model availability: mistral:7b
+2025-09-19 11:17:58,770 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/generate "HTTP/1.1 200 OK"
+2025-09-19 11:17:58,771 - backend.routes.chat_routes - INFO - Model test successful:  Hallo! Wie geht's dir? Ich bin hier, um dir zu helfen. Was möchtest du wissen oder tun?
+
+Zum Beispiel kann ich dich auffragen:
+1. Führe eine Recherche durch (zum Beispiel Suchfrage oder Informationen zu einem bestimmten Thema)
+2. Dir eine Nachricht schreiben
+3. Ein Lied singen
+4. Ein Rezept für ein Essen angeben
+5. Eine Frage beantworten
+6. Dein Programmieren helfen (zum Beispiel Schreiben von Code in verschiedenen Sprachen)
+7. Du zu unterhalten oder dich zu unterhalten
+8. Dich über ein bestimmtes Thema aufklären
+9. Ein Gespräch führen, indem ich einige Fragen stelle
+10. Dein Tagesplan erstellen und dir Erinnerungen geben
+
+Welche Aufgabe möchtest du mir heute anvertrauen?
+2025-09-19 11:17:58,773 - backend.routes.chat_routes - INFO - Retrieved history with 1 messages, next_order: 2
+2025-09-19 11:17:58,774 - backend.routes.chat_routes - INFO - Saving user message for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:17:58,784 - backend.routes.chat_routes - INFO - User message saved for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:17:58,785 - backend.routes.chat_routes - INFO - Starting RAG processing
+2025-09-19 11:17:58,785 - backend.services.rag_processor - INFO - Starting RAG query for: 'hi'
+2025-09-19 11:17:58,785 - backend.services.rag_processor - INFO - Checking Ollama server connectivity...
+2025-09-19 11:17:58,788 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-19 11:17:58,788 - backend.services.rag_processor - INFO - Ollama API server is reachable
+2025-09-19 11:17:58,788 - backend.services.rag_processor - INFO - Searching comprehensive EDA knowledge base in Redis
+2025-09-19 11:17:58,788 - backend.services.rag_processor - INFO - Starting search for query: 'hi'
+2025-09-19 11:17:58,788 - backend.services.rag_processor - INFO - RAG_K setting: 15, Broader search limit: 15
+2025-09-19 11:17:58,788 - backend.services.rag_processor - INFO - Performing primary similarity search with k=15
+2025-09-19 11:17:58,801 - backend.services.rag_processor - INFO - Primary search found 15 relevant documents
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Document 1 preview: Introduction...
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Document 2 preview: Introduction...
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Document 3 preview: link_design top -hier...
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Skipping broader search - sufficient documents found
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Total documents before deduplication: 15
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Total unique documents retrieved: 13, final count: 13
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document collection summary:
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 1: 12 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 2: 21 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 3: 13 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 4: 13 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 5: 15 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 6: 28 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 7: 20 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 8: 20 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 9: 12 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 10: 14 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 11: 23 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 12: 52 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Final document 13: 15 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Retrieved 13 documents for context building
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Formatting context from retrieved documents
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Context formatted - total length: 282 characters
+2025-09-19 11:17:58,802 - backend.services.rag_processor - INFO - Successfully retrieved RAG context with 282 characters
+2025-09-19 11:17:58,802 - backend.routes.chat_routes - INFO - RAG processing completed
+2025-09-19 11:17:58,803 - backend.routes.chat_routes - INFO - Starting ollama.chat with model: mistral:7b
+2025-09-19 11:17:58,805 - backend.routes.chat_routes - INFO - Ollama.chat returned iterator: <class 'generator'>
+2025-09-19 11:17:59,323 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2025-09-19 11:18:15,442 - backend.routes.chat_routes - INFO - Ollama stream completed
+2025-09-19 11:18:15,442 - backend.routes.chat_routes - INFO - Flushed residual chunk for message_id: 055dbe79-f891-4d91-8155-f0191818c5fc
+2025-09-19 11:18:15,443 - backend.routes.chat_routes - INFO - Stream response completed for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5
+2025-09-19 11:18:15,443 - backend.routes.chat_routes - INFO - Saving assistant message for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5, order: 3
+2025-09-19 11:18:15,455 - backend.routes.chat_routes - INFO - Assistant message saved for chat_id: fc6f1038-4762-4e03-a330-872d5139aef5, order: 3
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            

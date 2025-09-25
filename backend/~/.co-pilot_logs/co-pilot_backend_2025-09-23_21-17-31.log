@@ -1,0 +1,213 @@
+2025-09-23 21:17:31,763 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmp1k8e4xwv']
+2025-09-23 21:17:31,773 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-23 21:17:31,773 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-23 21:17:31,773 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-23_21-17-31.log
+2025-09-23 21:17:31,773 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-23 21:17:31,774 - main - INFO - Including authentication routes...
+2025-09-23 21:17:31,780 - main - INFO - Including UPF routes...
+2025-09-23 21:17:31,784 - main - INFO - Including chat routes...
+2025-09-23 21:17:31,791 - main - INFO - Including file routes...
+2025-09-23 21:17:31,793 - main - INFO - Including terminal routes...
+2025-09-23 21:17:31,795 - main - INFO - Including notification routes...
+2025-09-23 21:17:31,796 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-23 21:17:35,330 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-23 21:17:35,333 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'upf3', 'upf2', 'vclp', 'upf1']
+2025-09-23 21:17:35,335 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-23 21:17:35,343 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-23 21:17:35,343 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-23 21:17:35,343 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-23 21:17:35,344 - main - INFO - Application startup sequence initiated
+2025-09-23 21:17:35,344 - main - INFO - Testing database connection...
+2025-09-23 21:17:35,354 - backend.models.base - INFO - Database connection successful
+2025-09-23 21:17:35,354 - main - INFO - Creating database tables...
+2025-09-23 21:17:35,359 - backend.models.base - INFO - Database tables created successfully
+2025-09-23 21:17:35,360 - main - INFO - Testing UPF Redis connection...
+2025-09-23 21:17:35,361 - main - INFO - UPF Redis connection successful
+2025-09-23 21:17:35,361 - main - INFO - Starting notification service...
+2025-09-23 21:17:35,361 - backend.services.notification_service - INFO - Starting notification service...
+2025-09-23 21:17:35,362 - backend.services.notification_service - INFO - Notification service started successfully.
+2025-09-23 21:17:35,363 - main - INFO - Directory monitoring started
+2025-09-23 21:17:35,363 - main - INFO - Application startup completed successfully
+2025-09-23 21:17:35,363 - main - INFO - Copilot is ready!
+2025-09-23 21:17:35,363 - main - INFO - Starting directory monitor for /home/esa/Documents/Copilot/backend, target file: /home/esa/Documents/Copilot/backend/upf_violations.log
+2025-09-23 21:17:35,376 - main - INFO - Updated violation summaries: ["net 'A[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'A[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Clock' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_clk' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'cg_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'gen_clk_mux' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry1' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", 'domain is switchable but has no retention rule']
+2025-09-23 21:17:35,376 - main - INFO - Initial processing of /home/esa/Documents/Copilot/backend/upf_violations.log completed
+2025-09-23 21:17:36,393 - backend.routes.notification_routes - INFO - WebSocket connection established for session_id: a68cea1d-1650-451e-a17b-4da0631bdb5e, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:17:36,393 - backend.services.notification_service - INFO - WebSocket connected for session: a68cea1d-1650-451e-a17b-4da0631bdb5e. Total connections: 1
+2025-09-23 21:17:39,166 - backend.services.notification_service - INFO -  Processing message: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:17:39,167 - backend.services.notification_service - INFO - Broadcasting to all 1 sessions
+2025-09-23 21:17:39,167 - backend.services.notification_service - INFO -  Sent to session a68cea1d-1650-451e-a17b-4da0631bdb5e: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:17:41,917 - backend.services.notification_service - INFO -  Processing message: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:17:41,918 - backend.services.notification_service - INFO - Broadcasting to all 1 sessions
+2025-09-23 21:17:41,918 - backend.services.notification_service - INFO -  Sent to session a68cea1d-1650-451e-a17b-4da0631bdb5e: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:17:42,852 - backend.services.notification_service - INFO -  Processing message: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:17:42,852 - backend.services.notification_service - INFO - Broadcasting to all 1 sessions
+2025-09-23 21:17:42,852 - backend.services.notification_service - INFO -  Sent to session a68cea1d-1650-451e-a17b-4da0631bdb5e: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:17:43,423 - backend.services.notification_service - INFO -  Processing message: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:17:43,423 - backend.services.notification_service - INFO - Broadcasting to all 1 sessions
+2025-09-23 21:17:43,423 - backend.services.notification_service - INFO -  Sent to session a68cea1d-1650-451e-a17b-4da0631bdb5e: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:17:43,743 - backend.services.notification_service - INFO -  Processing message: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:17:43,743 - backend.services.notification_service - INFO - Broadcasting to all 1 sessions
+2025-09-23 21:17:43,744 - backend.services.notification_service - INFO -  Sent to session a68cea1d-1650-451e-a17b-4da0631bdb5e: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:28:26,959 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-23 21:28:26,970 - passlib.handlers.bcrypt - WARNING - (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2025-09-23 21:28:27,235 - backend.services.auth_service - INFO - User authenticated: esa@si-gpt.com
+2025-09-23 21:28:27,244 - backend.services.auth_service - INFO - Session created for user 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:27,245 - backend.routes.auth_routes - INFO - Login successful for user: esa@si-gpt.com
+2025-09-23 21:28:29,355 - backend.routes.terminal_routes - INFO - WebSocket disconnected for session_id: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:29,376 - backend.routes.chat_routes - INFO - Session ID: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:29,376 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x708a240bb3a0>
+2025-09-23 21:28:29,376 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-23 21:28:29,377 - backend.routes.chat_routes - INFO - Session: <Session(session_id=fe209a2b-869f-472c-bed7-4c92859f3068, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-23 21:28:29,377 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:29,377 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:29,380 - backend.services.chat_service - INFO - Retrieved 53 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:29,380 - backend.routes.chat_routes - INFO - Successfully retrieved 53 chats
+2025-09-23 21:28:29,397 - backend.routes.chat_routes - INFO - Fetching available models for session_id: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:29,402 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-23 21:28:29,409 - backend.routes.chat_routes - INFO - Session ID: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:29,409 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x708a2407da80>
+2025-09-23 21:28:29,410 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-23 21:28:29,410 - backend.routes.chat_routes - INFO - Session: <Session(session_id=fe209a2b-869f-472c-bed7-4c92859f3068, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-23 21:28:29,410 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:29,410 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:29,412 - backend.services.chat_service - INFO - Retrieved 53 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:29,412 - backend.routes.chat_routes - INFO - Successfully retrieved 53 chats
+2025-09-23 21:28:29,412 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-23 21:28:29,425 - backend.routes.terminal_routes - INFO - WebSocket authenticated for session_id: fe209a2b-869f-472c-bed7-4c92859f3068, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:30,483 - backend.routes.chat_routes - INFO - Fetching available models for session_id: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:30,488 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-23 21:28:30,488 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-23 21:28:34,877 - backend.services.terminal_service - INFO - WebSocket disconnected
+2025-09-23 21:28:34,890 - backend.routes.chat_routes - INFO - Session ID: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:34,890 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x708a2407dd20>
+2025-09-23 21:28:34,891 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-23 21:28:34,891 - backend.routes.chat_routes - INFO - Session: <Session(session_id=fe209a2b-869f-472c-bed7-4c92859f3068, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-23 21:28:34,891 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:34,891 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:34,895 - backend.services.chat_service - INFO - Retrieved 53 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:34,896 - backend.routes.chat_routes - INFO - Successfully retrieved 53 chats
+2025-09-23 21:28:34,903 - backend.routes.chat_routes - INFO - Fetching available models for session_id: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:34,904 - backend.routes.terminal_routes - INFO - WebSocket disconnected for session_id: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:34,906 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-23 21:28:34,907 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-23 21:28:34,916 - backend.routes.terminal_routes - INFO - WebSocket authenticated for session_id: fe209a2b-869f-472c-bed7-4c92859f3068, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:34,956 - backend.routes.chat_routes - INFO - Fetching available models for session_id: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:34,963 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-23 21:28:34,972 - backend.routes.chat_routes - INFO - Session ID: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:34,972 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x708a240b9450>
+2025-09-23 21:28:34,973 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-23 21:28:34,973 - backend.routes.chat_routes - INFO - Session: <Session(session_id=fe209a2b-869f-472c-bed7-4c92859f3068, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-23 21:28:34,973 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:34,973 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:34,975 - backend.services.chat_service - INFO - Retrieved 53 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:34,975 - backend.routes.chat_routes - INFO - Successfully retrieved 53 chats
+2025-09-23 21:28:35,978 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-23 21:28:48,121 - backend.routes.chat_routes - INFO - Starting new chat for session_id: fe209a2b-869f-472c-bed7-4c92859f3068, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:48,122 - backend.services.chat_service - INFO - Checking session for session_id: fe209a2b-869f-472c-bed7-4c92859f3068, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:48,126 - backend.services.chat_service - INFO - Session found: True
+2025-09-23 21:28:48,126 - backend.services.chat_service - INFO - Saving metadata for chat: hi
+2025-09-23 21:28:48,134 - backend.services.chat_service - INFO - Created chat with metadata_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f
+2025-09-23 21:28:48,136 - backend.routes.chat_routes - INFO - Created chat with metadata_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f
+2025-09-23 21:28:49,215 - backend.routes.chat_routes - INFO - Session ID: fe209a2b-869f-472c-bed7-4c92859f3068, Chat ID: c2f7067c-2ed9-4f5c-86da-73bc3999132f
+2025-09-23 21:28:49,215 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x708a240bad40>
+2025-09-23 21:28:49,216 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-23 21:28:49,217 - backend.routes.chat_routes - INFO - Session: <Session(session_id=fe209a2b-869f-472c-bed7-4c92859f3068, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-23 21:28:49,217 - backend.services.chat_service - INFO - Fetching chat messages for chat_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, session_id: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:49,219 - backend.services.chat_service - INFO - Chat found for chat_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f, stored session_id: fe209a2b-869f-472c-bed7-4c92859f3068
+2025-09-23 21:28:49,225 - backend.services.chat_service - INFO - Retrieved 0 messages for chat_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f
+2025-09-23 21:28:52,523 - backend.routes.chat_routes - INFO - === STREAM RESPONSE STARTED for chat_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f, session_id: fe209a2b-869f-472c-bed7-4c92859f3068, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-23 21:28:52,524 - backend.routes.chat_routes - INFO - Fetching metadata for chat_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:28:52,527 - backend.routes.chat_routes - INFO - Metadata found: True
+2025-09-23 21:28:52,527 - backend.routes.chat_routes - INFO - Ensuring model is loaded: gemma3:1b
+2025-09-23 21:28:52,527 - backend.services.chat_service - INFO - Checking available models for: gemma3:1b
+2025-09-23 21:28:52,532 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-23 21:28:52,533 - backend.services.chat_service - INFO - Available models in Ollama: ['gemma3:1b', 'mistral:7b', 'deepseek-r1:8b', 'gpt-oss:20b']
+2025-09-23 21:28:52,533 - backend.services.chat_service - INFO - Model gemma3:1b found in available models
+2025-09-23 21:28:52,533 - backend.routes.chat_routes - INFO - Model loaded successfully: gemma3:1b
+2025-09-23 21:28:52,533 - backend.routes.chat_routes - INFO - Testing model availability: gemma3:1b
+2025-09-23 21:28:55,020 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/generate "HTTP/1.1 200 OK"
+2025-09-23 21:28:55,800 - backend.routes.chat_routes - INFO - Model test successful: Okay, I understand you just want to test something. Is there anything specific you’d like me to do? For example, would you like me to:
+
+*   **Answer a question?** (Tell me the question!)
+*   **Generate a story?** (Give me a topic or a starting point)
+*   **Translate something?** (Tell me the text)
+*   **Write a poem?** (Give me a theme or style)
+*   **Simply chat?** (We can talk about anything!)
+
+Just let me know what you have in mind!
+2025-09-23 21:28:55,803 - backend.routes.chat_routes - INFO - Retrieved history with 1 messages, next_order: 2
+2025-09-23 21:28:55,804 - backend.routes.chat_routes - INFO - Saving user message for chat_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f
+2025-09-23 21:28:55,815 - backend.routes.chat_routes - INFO - User message saved for chat_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f
+2025-09-23 21:28:55,816 - backend.routes.chat_routes - INFO - Starting RAG processing
+2025-09-23 21:28:55,816 - backend.services.rag_processor - INFO - Starting RAG query for: 'hi'
+2025-09-23 21:28:55,816 - backend.services.rag_processor - INFO - Checking Ollama server connectivity...
+2025-09-23 21:28:55,819 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-23 21:28:55,820 - backend.services.rag_processor - INFO - Ollama API server is reachable
+2025-09-23 21:28:55,820 - backend.services.rag_processor - INFO - Searching comprehensive EDA knowledge base in Redis
+2025-09-23 21:28:55,820 - backend.services.rag_processor - INFO - Starting search for query: 'hi'
+2025-09-23 21:28:55,820 - backend.services.rag_processor - INFO - RAG_K setting: 15, Broader search limit: 15
+2025-09-23 21:28:55,820 - backend.services.rag_processor - INFO - Performing primary similarity search with k=15
+2025-09-23 21:28:55,834 - backend.services.rag_processor - INFO - Primary search found 15 relevant documents
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Document 1 preview: Introduction...
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Document 2 preview: Introduction...
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Document 3 preview: link_design top -hier...
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Skipping broader search - sufficient documents found
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Total documents before deduplication: 15
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Total unique documents retrieved: 13, final count: 13
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document collection summary:
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 1: 12 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 2: 21 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 3: 13 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 4: 13 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 5: 15 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 6: 28 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 7: 20 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 8: 20 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 9: 12 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 10: 14 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 11: 23 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 12: 52 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Final document 13: 15 characters
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Retrieved 13 documents for context building
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Formatting context from retrieved documents
+2025-09-23 21:28:55,835 - backend.services.rag_processor - INFO - Context formatted - total length: 282 characters
+2025-09-23 21:28:55,836 - backend.services.rag_processor - INFO - Successfully retrieved RAG context with 282 characters
+2025-09-23 21:28:55,836 - backend.routes.chat_routes - INFO - RAG processing completed
+2025-09-23 21:28:55,836 - backend.routes.chat_routes - INFO - Starting ollama.chat with model: gemma3:1b
+2025-09-23 21:28:55,838 - backend.routes.chat_routes - INFO - Ollama.chat returned iterator: <class 'generator'>
+2025-09-23 21:28:56,024 - httpx - INFO - HTTP Request: POST http://127.0.0.1:11434/api/chat "HTTP/1.1 200 OK"
+2025-09-23 21:29:09,015 - backend.routes.chat_routes - INFO - Ollama stream completed
+2025-09-23 21:29:09,016 - backend.routes.chat_routes - INFO - Flushed residual chunk for message_id: a16c64d7-ceec-40ea-bb0d-4397e0f2802e
+2025-09-23 21:29:09,016 - backend.routes.chat_routes - INFO - Stream response completed for chat_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f
+2025-09-23 21:29:09,017 - backend.routes.chat_routes - INFO - Saving assistant message for chat_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f, order: 3
+2025-09-23 21:29:09,083 - backend.routes.chat_routes - INFO - Assistant message saved for chat_id: c2f7067c-2ed9-4f5c-86da-73bc3999132f, order: 3
+2025-09-23 21:29:17,436 - backend.services.notification_service - INFO -  Processing message: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:29:17,437 - backend.services.notification_service - INFO - Broadcasting to all 1 sessions
+2025-09-23 21:29:17,437 - backend.services.notification_service - INFO -  Sent to session a68cea1d-1650-451e-a17b-4da0631bdb5e: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:29:25,074 - backend.routes.notification_routes - INFO - WebSocket disconnected for session_id: a68cea1d-1650-451e-a17b-4da0631bdb5e
+2025-09-23 21:29:25,075 - backend.services.notification_service - INFO - WebSocket disconnected for session: a68cea1d-1650-451e-a17b-4da0631bdb5e. Remaining connections: 0
+2025-09-23 21:29:28,364 - backend.routes.notification_routes - INFO - WebSocket connection established for session_id: a68cea1d-1650-451e-a17b-4da0631bdb5e, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 21:29:28,364 - backend.services.notification_service - INFO - WebSocket connected for session: a68cea1d-1650-451e-a17b-4da0631bdb5e. Total connections: 1
+2025-09-23 21:29:31,216 - backend.services.notification_service - INFO -  Processing message: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:29:31,216 - backend.services.notification_service - INFO - Broadcasting to all 1 sessions
+2025-09-23 21:29:31,217 - backend.services.notification_service - INFO -  Sent to session a68cea1d-1650-451e-a17b-4da0631bdb5e: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:41:21,669 - backend.services.terminal_service - INFO - WebSocket disconnected
+2025-09-23 21:41:56,463 - backend.services.notification_service - INFO -  Processing message: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:41:56,463 - backend.services.notification_service - INFO - Broadcasting to all 1 sessions
+2025-09-23 21:41:56,464 - backend.services.notification_service - INFO -  Sent to session a68cea1d-1650-451e-a17b-4da0631bdb5e: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:42:08,002 - backend.services.notification_service - INFO -  Processing message: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:42:08,003 - backend.services.notification_service - INFO - Broadcasting to all 1 sessions
+2025-09-23 21:42:08,003 - backend.services.notification_service - INFO -  Sent to session a68cea1d-1650-451e-a17b-4da0631bdb5e: {'command': 'graph-cell-leakage', 'generated_at': 1758524336, 'stats': {'count': 135, 'mean_nW': 78.5591}}
+2025-09-23 21:42:28,872 - backend.routes.notification_routes - INFO - WebSocket disconnected for session_id: a68cea1d-1650-451e-a17b-4da0631bdb5e
+2025-09-23 21:42:28,873 - backend.services.notification_service - INFO - WebSocket disconnected for session: a68cea1d-1650-451e-a17b-4da0631bdb5e. Remaining connections: 0
+2025-09-23 21:42:31,039 - main - INFO - Application shutdown initiated
+2025-09-23 21:42:31,039 - main - INFO - Stopping notification service...
+2025-09-23 21:42:31,039 - backend.services.notification_service - INFO - Stopping notification service...
+2025-09-23 21:42:31,040 - backend.services.notification_service - INFO - Notification service stopped.
+2025-09-23 21:42:31,041 - main - INFO - Directory monitoring stopped
+2025-09-23 21:42:31,041 - main - INFO - Application shutdown completed

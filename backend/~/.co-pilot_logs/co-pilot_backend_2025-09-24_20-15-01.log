@@ -1,0 +1,79 @@
+2025-09-24 20:15:01,784 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmpfr1xf6ce']
+2025-09-24 20:15:01,793 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-24 20:15:01,793 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-24 20:15:01,793 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-24_20-15-01.log
+2025-09-24 20:15:01,793 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-24 20:15:01,794 - main - INFO - Including authentication routes...
+2025-09-24 20:15:01,801 - main - INFO - Including UPF routes...
+2025-09-24 20:15:01,804 - main - INFO - Including chat routes...
+2025-09-24 20:15:01,811 - main - INFO - Including file routes...
+2025-09-24 20:15:01,813 - main - INFO - Including terminal routes...
+2025-09-24 20:15:01,815 - main - INFO - Including notification routes...
+2025-09-24 20:15:01,816 - main - INFO - Including notification routes...
+2025-09-24 20:15:01,818 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-24 20:15:05,356 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-24 20:15:05,359 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'upf3', 'upf2', 'vclp', 'upf1']
+2025-09-24 20:15:05,361 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-24 20:15:05,369 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-24 20:15:05,369 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-24 20:15:05,369 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-24 20:15:05,371 - main - INFO - Application startup sequence initiated
+2025-09-24 20:15:05,371 - main - INFO - Testing database connection...
+2025-09-24 20:15:05,378 - backend.models.base - INFO - Database connection successful
+2025-09-24 20:15:05,378 - main - INFO - Creating database tables...
+2025-09-24 20:15:05,384 - backend.models.base - INFO - Database tables created successfully
+2025-09-24 20:15:05,384 - main - INFO - Testing UPF Redis connection...
+2025-09-24 20:15:05,385 - main - INFO - UPF Redis connection successful
+2025-09-24 20:15:05,385 - main - INFO - Starting notification service...
+2025-09-24 20:15:05,385 - backend.services.notification_service - INFO - Starting notification service...
+2025-09-24 20:15:05,387 - backend.services.notification_service - INFO - Notification service started successfully.
+2025-09-24 20:15:05,387 - main - INFO - Application startup completed successfully
+2025-09-24 20:15:05,387 - main - INFO - Copilot is ready!
+2025-09-24 20:15:15,217 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-24 20:15:15,229 - passlib.handlers.bcrypt - WARNING - (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2025-09-24 20:15:15,494 - backend.services.auth_service - INFO - User authenticated: esa@si-gpt.com
+2025-09-24 20:15:15,534 - backend.services.auth_service - INFO - Session created for user 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9: 8c56b4d5-b4f9-43e7-937b-35346ec29038
+2025-09-24 20:15:15,538 - backend.routes.auth_routes - INFO - Login successful for user: esa@si-gpt.com
+2025-09-24 20:16:40,265 - backend.routes.graph_routes - INFO - === GRAPH CHAT RESPONSE STARTED for query: ' provide me analysis over here ...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 20:16:40,266 - backend.routes.graph_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:16:40,281 - backend.routes.graph_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:16:40,287 - backend.routes.graph_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:16:40,289 - backend.routes.graph_routes - INFO - Retrieved chat history for conversation_id 15f11cd3-6b73-446e-94a0-093c7c2bf868: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}]
+2025-09-24 20:16:40,289 - backend.routes.graph_routes - INFO - Formatted conversation messages for prompt: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}]
+2025-09-24 20:16:40,291 - backend.services.upf_service - INFO - Searching UPF collection for query: ' provide me analysis over here ' with k=5
+2025-09-24 20:16:40,291 - backend.services.upf_service - INFO - RAG Query Details: length=31, terms=['provide', 'me', 'analysis', 'over', 'here']...
+2025-09-24 20:16:40,296 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-24 20:16:40,349 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-24 20:16:40,378 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.03s
+2025-09-24 20:16:40,378 - backend.services.upf_service - INFO - Total unique documents retrieved: 2
+2025-09-24 20:16:41,382 - backend.services.upf_service - INFO - Document 1: Score = 0.7221, Metadata: {}
+2025-09-24 20:16:41,382 - backend.services.upf_service - INFO - Content preview: Prasad Subbarao
+Venki Venkatesh
+Qi Wang
+Jon Worthington
+Louis Yu
+Accellera Systems Initiative
+Advanced Micro Devices (AMD)
+ARM, Ltd.
+Atrenta Inc.
+Broadcom Corporation
+Cadence Design Systems, Inc.
+Camb...
+2025-09-24 20:16:41,382 - backend.services.upf_service - INFO - Document 2: Score = 0.6964, Metadata: {}
+2025-09-24 20:16:41,382 - backend.services.upf_service - INFO - Content preview: 4.6 Power management .............................................................................................................................26  
+4.7 Supply states and power states .................
+2025-09-24 20:16:41,382 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query ' provide me analysis over here ': Average similarity score: 0.7093
+2025-09-24 20:16:41,384 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758725201.log
+2025-09-24 20:16:41,606 - backend.services.upf_service - INFO - Streaming ChatGPT model `gpt-4o-mini` for UPF task
+2025-09-24 20:16:43,868 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-24 20:16:52,812 - backend.routes.graph_routes - INFO - Flushed residual chunk for message_id: abf05792-400c-47ea-93be-3a25d29683a1
+2025-09-24 20:16:52,812 - backend.routes.graph_routes - ERROR - Error in graph chat stream_response: name 'save_assistant_message_async' is not defined
+2025-09-24 20:17:45,666 - main - INFO - Application shutdown initiated
+2025-09-24 20:17:45,666 - main - INFO - Stopping notification service...
+2025-09-24 20:17:45,666 - backend.services.notification_service - INFO - Stopping notification service...
+2025-09-24 20:17:45,667 - backend.services.notification_service - INFO - Notification service stopped.
+2025-09-24 20:17:45,667 - main - INFO - Application shutdown completed

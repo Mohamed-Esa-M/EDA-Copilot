@@ -18,6 +18,7 @@ import {
   File as FileIcon,
   Image as ImageIcon,
   X,
+  Terminal,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/authContext';
 import { useParams } from 'react-router-dom';
@@ -40,10 +41,11 @@ const ChatInput = ({
   hasApiKey,
   availableModels = [],
   onRefreshModels,
-  chatId, // For UPF
+  chatId, // For UPF and chat
   upfConversationId, // UUID for UPF
   setMessages, // For adding UPF system messages
-  onUpfStart, // Handler from Dashboard for starting UPF
+  onUpfStart, // Handler for starting UPF
+  onAgentChange, // Handler for agent changes (including CLI)
 }) => {
   const textareaRef = useRef(null);
   const { user } = useAuth();
@@ -54,6 +56,7 @@ const ChatInput = ({
   const [previousHeight, setPreviousHeight] = useState(60);
   const [attachments, setAttachments] = useState([]);
   const [selectedAgent, setSelectedAgent] = useState('none');
+  const [isCliActive, setIsCliActive] = useState(false);
 
   // Upload image function (using fileService)
   const uploadImage = async (imageFile) => {
@@ -84,7 +87,7 @@ const ChatInput = ({
       onUpfStart: typeof onUpfStart,
       selectedAgent,
     });
-    
+
     let imageUrl;
     if (fileOrUrl instanceof File) {
       imageUrl = await uploadImage(fileOrUrl);
@@ -95,9 +98,9 @@ const ChatInput = ({
       toast.error('Invalid image data for UPF');
       return;
     }
-    
+
     console.log('[ChatInput Debug] Image URL ready:', imageUrl);
-    
+
     try {
       if (onUpfStart) {
         console.log('[ChatInput Debug] Calling onUpfStart...');
@@ -289,21 +292,17 @@ const ChatInput = ({
           console.log('[ChatInput Debug] No file selected');
           return;
         }
-
         console.log('[ChatInput Debug] File selected:', {
           name: selectedFile.name,
           type: selectedFile.type,
           size: selectedFile.size,
           selectedAgent,
         });
-
         try {
           toast.info(`Uploading ${selectedFile.name}...`);
           const result = await fileService.uploadFile(user.id, selectedFile);
           const { download_link, original_filename } = result;
-
           console.log('[ChatInput Debug] File uploaded successfully:', { download_link, original_filename });
-
           setAttachments((prev) => {
             const newAttachments = [
               ...prev,
@@ -335,52 +334,129 @@ const ChatInput = ({
     });
   };
 
-  const handleSendOrStop = useCallback(async () => {
-    console.log('[ChatInput Debug] handleSendOrStop clicked - isRequestActive:', isRequestActive, 'attachments:', attachments.length, 'message:', message.trim(), 'selectedAgent:', selectedAgent);
-    
-    if (isRequestActive) {
-      console.log('[ChatInput Debug] Stopping request');
-      onStopRequest();
-      return;
+const handleSendOrStop = useCallback(async () => {
+  console.log('[ChatInput Debug] handleSendOrStop called:', {
+    isRequestActive,
+    message: message?.trim() || '',
+    attachments: attachments.length,
+    selectedAgent,
+    chatId,
+    model: selectedModel,
+    onSend: typeof onSend,
+    onUpfStart: typeof onUpfStart,
+  });
+
+  // Handle stopping an active request
+  if (isRequestActive) {
+    console.log('[ChatInput Debug] Stopping active request');
+    try {
+      await onStopRequest();
+      console.log('[ChatInput Debug] onStopRequest completed');
+      toast.info('Request stopped');
+    } catch (error) {
+      console.error('[ChatInput Debug] onStopRequest failed:', error);
+      toast.error(`Failed to stop request: ${error.message}`);
     }
-    
-    // Check if UPF agent is selected and there are image attachments
-    if (selectedAgent === 'upf' && attachments.some(att => att.type.startsWith('image/'))) {
-      console.log('[ChatInput Debug] UPF mode with image - triggering UPF generation');
+    return;
+  }
+
+  // Validate input
+  if (!message?.trim() && attachments.length === 0) {
+    console.log('[ChatInput Debug] No message or attachments, aborting send');
+    toast.error('Please enter a message or attach a file');
+    return;
+  }
+
+  // Ensure onSend and onUpfStart are available
+  if (!onSend) {
+    console.error('[ChatInput Debug] onSend prop is missing');
+    toast.error('Chat functionality not properly configured');
+    return;
+  }
+  if (selectedAgent === 'upf' && attachments.some(att => att.type.startsWith('image/')) && !onUpfStart) {
+    console.error('[ChatInput Debug] onUpfStart prop is missing for UPF generation');
+    toast.error('UPF generation not properly configured');
+    return;
+  }
+
+  // Handle UPF agent
+  if (selectedAgent === 'upf') {
+    console.log('[ChatInput Debug] UPF agent selected, checking for image attachments');
+    if (attachments.some(att => att.type.startsWith('image/'))) {
+      console.log('[ChatInput Debug] Image attachment found - triggering UPF generation');
       const lastAttachment = attachments[attachments.length - 1];
       if (lastAttachment.type.startsWith('image/')) {
-        await handleImageUpload(lastAttachment);
-        setMessages(prev => [...prev, {
-          message_id: `upf-start-${Date.now()}`,
-          message_role: 'system',
-          message_text: `Starting UPF generation from image: ${lastAttachment.url}`,
-        }]);
-        setAttachments([]);
-        resetTextareaHeight();
-        toast.info('UPF generation started');
-        console.log('[ChatInput Debug] UPF triggered - cleared attachments');
+        try {
+          await handleImageUpload(lastAttachment);
+          setMessages(prev => [...prev, {
+            message_id: `upf-start-${Date.now()}`,
+            message_role: 'system',
+            message_text: `Starting UPF generation from image: ${lastAttachment.url}`,
+          }]);
+          setAttachments([]);
+          setMessage('');
+          resetTextareaHeight();
+          toast.info('UPF generation started');
+          console.log('[ChatInput Debug] UPF generation triggered - cleared attachments and message');
+        } catch (error) {
+          console.error('[ChatInput Debug] UPF generation failed:', error);
+          toast.error(`UPF generation failed: ${error.message}`);
+        }
       } else {
-        console.log('[ChatInput Debug] Last attachment not an image, skipping UPF');
+        console.log('[ChatInput Debug] Last attachment not an image, skipping UPF generation');
         toast.error('Please attach an image for UPF generation');
       }
       return;
     }
-    
-    // Default chat send for other cases
-    const sendPayload = { text: message, attachments };
-    console.log('[ChatInput Debug] Calling onSend with payload:', sendPayload);
-    onSend(sendPayload);
+    console.log('[ChatInput Debug] No image attachment - triggering /chat endpoint for UPF query');
+  }
+
+  // Normal chat or UPF text query: selectedAgent is 'none' or 'upf' without image
+  console.log('[ChatInput Debug] Preparing to trigger /chat endpoint');
+  const sendPayload = {
+  query: message.trim(),
+  conversation_id: chatId || null,
+  model_name: selectedAgent === 'upf' ? 'gpt-4o-mini' : selectedModel || 'mistral',
+  attachments,
+};
+  console.log('[ChatInput Debug] Triggering /chat endpoint with payload:', sendPayload);
+  try {
+    await onSend(sendPayload);
+    console.log('[ChatInput Debug] onSend completed for /chat endpoint');
     setAttachments([]);
     setMessage('');
     resetTextareaHeight();
-    console.log('[ChatInput Debug] Default chat send completed - cleared attachments');
-  }, [isRequestActive, onStopRequest, onSend, message, attachments, resetTextareaHeight, selectedAgent, setMessages]);
+    toast.success('Message sent');
+  } catch (error) {
+    console.error('[ChatInput Debug] onSend failed:', error);
+    toast.error(`Failed to send message: ${error.message}`);
+  }
+}, [isRequestActive, onStopRequest, onSend, onUpfStart, message, attachments, selectedAgent, chatId, selectedModel, setMessages, resetTextareaHeight]);
 
   // Log agent changes
   const handleAgentSelect = useCallback((agent) => {
     console.log('[ChatInput Debug] Agent selected:', agent, 'previous:', selectedAgent);
     setSelectedAgent(agent);
-  }, [selectedAgent]);
+    
+    if (typeof onAgentChange === 'function') {
+      onAgentChange(agent);
+    } else {
+      console.error('[ChatInput] onAgentChange is not a function');
+    }
+  }, [selectedAgent, onAgentChange]);
+
+  // Handle CLI toggle
+  const handleCliToggle = useCallback(() => {
+    console.log('[ChatInput Debug] CLI toggled - current isCliActive:', isCliActive);
+    const newCliState = !isCliActive;
+    setIsCliActive(newCliState);
+    setSelectedAgent('none');
+    if (typeof onAgentChange === 'function') {
+      onAgentChange(newCliState ? 'cli' : 'none');
+    } else {
+      console.error('[ChatInput] onAgentChange is not a function');
+    }
+  }, [isCliActive, onAgentChange]);
 
   return (
     <div className="p-4 scale-90">
@@ -408,7 +484,6 @@ const ChatInput = ({
               ))}
             </div>
           )}
-
           <div className="w-full">
             <textarea
               ref={textareaRef}
@@ -423,14 +498,14 @@ const ChatInput = ({
                 }
               }}
               placeholder={
-                needsApiKey ? 'Please configure API key in settings to continue' : 'Type your prompt...'
+                needsApiKey ? 'Please configure API key in settings to continue' :
+                isCliActive ? 'Type in the terminal below' : 'Type your prompt...'
               }
-              disabled={needsApiKey}
+              disabled={needsApiKey }
               className="w-full min-h-[60px] bg-transparent px-4 py-3 text-md resize-none overflow-y-auto transition-all duration-200 !border-0 !outline-0 !ring-0 !shadow-none scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200"
               rows={1}
             />
           </div>
-
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <Button
@@ -438,12 +513,11 @@ const ChatInput = ({
                 size="icon"
                 onClick={handleAttachFile}
                 className="h-9 w-9 rounded-full hover:bg-muted border-0"
-                disabled={needsApiKey}
+                disabled={needsApiKey }
                 title="Attach file"
               >
                 <Paperclip className="h-4 w-4" />
               </Button>
-
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -505,7 +579,6 @@ const ChatInput = ({
                   })}
                 </DropdownMenuContent>
               </DropdownMenu>
-
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -523,7 +596,16 @@ const ChatInput = ({
                   <DropdownMenuItem onClick={() => handleAgentSelect('upf')}>UPF Generation</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCliToggle}
+                className={`h-9 px-3 text-sm ${isCliActive ? 'bg-accent text-accent-foreground' : 'hover:bg-muted'}`}
+                title={isCliActive ? 'Close CLI' : 'Open CLI'}
+              >
+                <Terminal className="h-4 w-4 mr-2" />
+                CLI
+              </Button>
               {needsApiKey && (
                 <Button
                   variant="ghost"
@@ -536,7 +618,6 @@ const ChatInput = ({
                 </Button>
               )}
             </div>
-
             <Button
               onClick={handleSendOrStop}
               disabled={!isRequestActive && !message?.trim() && attachments.length === 0}
@@ -561,7 +642,6 @@ function areEqual(prevProps, nextProps) {
     prevProps.availableModels?.length === nextProps.availableModels?.length &&
     (prevProps.availableModels?.length === 0 ||
       prevProps.availableModels?.every((model, idx) => model.id === nextProps.availableModels[idx]?.id));
-
   return (
     prevProps.message === nextProps.message &&
     prevProps.isRequestActive === nextProps.isRequestActive &&
@@ -572,6 +652,7 @@ function areEqual(prevProps, nextProps) {
     prevProps.upfConversationId === nextProps.upfConversationId &&
     prevProps.setMessages === nextProps.setMessages &&
     prevProps.onUpfStart === nextProps.onUpfStart &&
+    prevProps.onAgentChange === nextProps.onAgentChange &&
     modelsEqual
   );
 }

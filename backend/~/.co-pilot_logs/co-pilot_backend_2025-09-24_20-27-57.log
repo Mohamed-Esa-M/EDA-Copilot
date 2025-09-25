@@ -1,0 +1,77 @@
+2025-09-24 20:27:57,562 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmplmxtgt4l']
+2025-09-24 20:27:57,571 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-24 20:27:57,571 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-24 20:27:57,571 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-24_20-27-57.log
+2025-09-24 20:27:57,571 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-24 20:27:57,572 - main - INFO - Including authentication routes...
+2025-09-24 20:27:57,579 - main - INFO - Including UPF routes...
+2025-09-24 20:27:57,583 - main - INFO - Including chat routes...
+2025-09-24 20:27:57,589 - main - INFO - Including file routes...
+2025-09-24 20:27:57,591 - main - INFO - Including terminal routes...
+2025-09-24 20:27:57,593 - main - INFO - Including notification routes...
+2025-09-24 20:27:57,595 - main - INFO - Including notification routes...
+2025-09-24 20:27:57,596 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-24 20:28:01,122 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-24 20:28:01,125 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'upf3', 'upf2', 'vclp', 'upf1']
+2025-09-24 20:28:01,127 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-24 20:28:01,136 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-24 20:28:01,136 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-24 20:28:01,136 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-24 20:28:01,137 - main - INFO - Application startup sequence initiated
+2025-09-24 20:28:01,137 - main - INFO - Testing database connection...
+2025-09-24 20:28:01,147 - backend.models.base - INFO - Database connection successful
+2025-09-24 20:28:01,147 - main - INFO - Creating database tables...
+2025-09-24 20:28:01,152 - backend.models.base - INFO - Database tables created successfully
+2025-09-24 20:28:01,152 - main - INFO - Testing UPF Redis connection...
+2025-09-24 20:28:01,153 - main - INFO - UPF Redis connection successful
+2025-09-24 20:28:01,153 - main - INFO - Starting notification service...
+2025-09-24 20:28:01,153 - backend.services.notification_service - INFO - Starting notification service...
+2025-09-24 20:28:01,155 - backend.services.notification_service - INFO - Notification service started successfully.
+2025-09-24 20:28:01,155 - main - INFO - Application startup completed successfully
+2025-09-24 20:28:01,155 - main - INFO - Copilot is ready!
+2025-09-24 20:28:02,171 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:28:02,190 - backend.routes.notification_routes - INFO - WebSocket connection established for session_id: 06dde638-916c-4431-a557-ba78eada0547, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:28:02,191 - backend.services.notification_service - INFO - WebSocket connected for session: 06dde638-916c-4431-a557-ba78eada0547. Total connections: 1
+2025-09-24 20:28:10,984 - backend.routes.graph_routes - INFO - === GRAPH CHAT RESPONSE STARTED for query: ' provide me analysis over here ...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 20:28:10,986 - backend.routes.graph_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:28:10,999 - backend.routes.graph_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:28:11,029 - backend.routes.graph_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:28:11,057 - backend.routes.graph_routes - INFO - Retrieved chat history for conversation_id 15f11cd3-6b73-446e-94a0-093c7c2bf868: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}]
+2025-09-24 20:28:11,057 - backend.routes.graph_routes - INFO - Formatted conversation messages for prompt: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}]
+2025-09-24 20:28:11,062 - backend.services.upf_service - INFO - Searching UPF collection for query: ' provide me analysis over here ' with k=5
+2025-09-24 20:28:11,062 - backend.services.upf_service - INFO - RAG Query Details: length=31, terms=['provide', 'me', 'analysis', 'over', 'here']...
+2025-09-24 20:28:11,067 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-24 20:28:11,126 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-24 20:28:12,159 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.03s
+2025-09-24 20:28:12,159 - backend.services.upf_service - INFO - Total unique documents retrieved: 2
+2025-09-24 20:28:12,160 - backend.services.upf_service - INFO - Document 1: Score = 0.7221, Metadata: {}
+2025-09-24 20:28:12,160 - backend.services.upf_service - INFO - Content preview: Prasad Subbarao
+Venki Venkatesh
+Qi Wang
+Jon Worthington
+Louis Yu
+Accellera Systems Initiative
+Advanced Micro Devices (AMD)
+ARM, Ltd.
+Atrenta Inc.
+Broadcom Corporation
+Cadence Design Systems, Inc.
+Camb...
+2025-09-24 20:28:12,160 - backend.services.upf_service - INFO - Document 2: Score = 0.6964, Metadata: {}
+2025-09-24 20:28:12,160 - backend.services.upf_service - INFO - Content preview: 4.6 Power management .............................................................................................................................26  
+4.7 Supply states and power states .................
+2025-09-24 20:28:12,160 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query ' provide me analysis over here ': Average similarity score: 0.7093
+2025-09-24 20:28:12,162 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758725892.log
+2025-09-24 20:28:12,382 - backend.services.upf_service - INFO - Streaming ChatGPT model `gpt-4o-mini` for UPF task
+2025-09-24 20:28:14,422 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-24 20:28:23,468 - backend.routes.graph_routes - INFO - Flushed residual chunk for message_id: 17b546da-e53f-4cc6-b870-d0e832860c7b
+2025-09-24 20:28:23,468 - backend.routes.upf_routes - INFO - Attempting to save assistant message: conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=179, message_text='The provided graph data lacks specific metrics or ...'
+2025-09-24 20:28:23,504 - backend.routes.upf_routes - INFO - Assistant message saved successfully for conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=179
+2025-09-24 20:28:23,507 - backend.routes.graph_routes - INFO - Graph chat response completed for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:28:43,275 - backend.routes.notification_routes - INFO - WebSocket disconnected for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:28:43,276 - backend.services.notification_service - INFO - WebSocket disconnected for session: 06dde638-916c-4431-a557-ba78eada0547. Remaining connections: 0
+2025-09-24 20:28:44,376 - main - INFO - Application shutdown initiated
+2025-09-24 20:28:44,377 - main - INFO - Stopping notification service...
+2025-09-24 20:28:44,377 - backend.services.notification_service - INFO - Stopping notification service...
+2025-09-24 20:28:44,377 - backend.services.notification_service - INFO - Notification service stopped.
+2025-09-24 20:28:44,377 - main - INFO - Application shutdown completed
