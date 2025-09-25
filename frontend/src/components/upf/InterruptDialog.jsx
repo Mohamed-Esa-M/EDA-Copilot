@@ -64,7 +64,7 @@ const InterruptDialog = ({ open, onOpenChange, data, onSelect }) => {
 
   // Prevent rendering if no valid data
   if (!open || !data || !data.run_status) {
-    // console.log('[InterruptDialog] Not rendering - invalid props:', { open, data });
+    console.log('[InterruptDialog] Not rendering - invalid props:', { open, data });
     return null;
   }
 

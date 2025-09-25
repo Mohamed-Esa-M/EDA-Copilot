@@ -1,35 +1,6 @@
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-export const APP_NAME = import.meta.env.VITE_APP_NAME || 'Copilot App';
-export const COOKIE_DOMAIN = import.meta.env.VITE_COOKIE_DOMAIN || 'localhost';
-export const COOKIE_SECURE = import.meta.env.VITE_COOKIE_SECURE === 'true';
+import { COOKIE_DOMAIN, COOKIE_SECURE, STORAGE_KEYS, DEFAULT_CONFIG } from './constant';
 
-export const COOKIE_NAMES = {
-  ACCESS_TOKEN: 'access_token',
-  SESSION_ID: 'session_id',
-  REFRESH_TOKEN: 'refresh_token',
-};
-
-export const STORAGE_KEYS = {
-  THEME: 'copilot-theme',
-  LANGUAGE: 'copilot-language',
-  SIDEBAR_COLLAPSED: 'copilot-sidebar-collapsed',
-  TABLE_PREFERENCES: 'copilot-table-preferences',
-  DASHBOARD_LAYOUT: 'copilot-dashboard-layout',
-  USER_PREFERENCES: 'copilot-user-preferences',
-};
-
-export const DEFAULT_CONFIG = {
-  theme: 'system',
-  language: 'en',
-  sidebarCollapsed: false,
-  itemsPerPage: 10,
-  dateFormat: 'MM/dd/yyyy',
-  timeFormat: '12h',
-};
-
-export const COOKIE_EXPIRY_DAYS = 7;
-
-export const setCookie = (name, value, days = COOKIE_EXPIRY_DAYS) => {
+export const setCookie = (name, value, days = 7) => {
   const expires = new Date(Date.now() + days * 864e5).toUTCString();
   const secure = COOKIE_SECURE ? 'Secure;' : '';
   const domain = COOKIE_DOMAIN ? `Domain=${COOKIE_DOMAIN};` : '';
@@ -52,9 +23,9 @@ export const deleteCookie = (name) => {
 };
 
 export const deleteAllAuthCookies = () => {
-  deleteCookie(COOKIE_NAMES.ACCESS_TOKEN);
-  deleteCookie(COOKIE_NAMES.SESSION_ID);
-  deleteCookie(COOKIE_NAMES.REFRESH_TOKEN);
+  deleteCookie('access_token');
+  deleteCookie('session_id');
+  deleteCookie('refresh_token');
 };
 
 export const setLocalStorage = (key, value) => {

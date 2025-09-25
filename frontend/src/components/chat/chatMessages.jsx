@@ -23,7 +23,6 @@ const UpfProgressLog = ({ logs, onFetchChatHistory }) => {
   const isFinished = latestLog && (latestLog.run_status === 'finished' || latestLog.run_status === 'error');
   const hasFetchedRef = useRef(false); // Track if fetch has been triggered for the current completion
   const lastLogIdRef = useRef(null); // Track the latest log ID to detect new logs
-  const logsEndRef = useRef(null); // Reference to the end of the logs list
 
   // Debug logs to track prop updates
   useEffect(() => {
@@ -70,11 +69,6 @@ const UpfProgressLog = ({ logs, onFetchChatHistory }) => {
     }
   }, [logs[0]?.id, logs[0]?.timestamp]);
 
-  // Scroll to bottom when logs update
-  useEffect(() => {
-    logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [logs]);
-
   const handleFinishClick = async () => {
     try {
       console.log('[UpfProgressLog] Fetching chat history on Finish click');
@@ -89,7 +83,7 @@ const UpfProgressLog = ({ logs, onFetchChatHistory }) => {
   };
 
   return (
-    <div className="my-4 p-4 bg-muted rounded-lg" style={{ height: '200px' }}>
+    <div className="my-4 p-4 bg-muted rounded-lg">
       <div className="flex justify-between items-center mb-2">
         <h3 className="font-semibold">UPF Progress Logs</h3>
         {isFinished && (
@@ -103,17 +97,14 @@ const UpfProgressLog = ({ logs, onFetchChatHistory }) => {
           </Button>
         )}
       </div>
-      <ScrollArea className="h-[150px]">
-        <ul className="space-y-2">
-          {logs.map((log, index) => (
-            <li key={log.id || `log-${index}`} className="text-sm">
-              <span className="text-muted-foreground">[{new Date(log.timestamp).toLocaleTimeString()}] </span>
-              {log.message || `Status: ${log.run_status || 'update'}`}
-            </li>
-          ))}
-          <div ref={logsEndRef} />
-        </ul>
-      </ScrollArea>
+      <ul className="space-y-2">
+        {logs.map((log, index) => (
+          <li key={log.id || `log-${index}`} className="text-sm">
+            <span className="text-muted-foreground">[{new Date(log.timestamp).toLocaleTimeString()}] </span>
+            {log.message || `Status: ${log.run_status || 'update'}`}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };
@@ -361,7 +352,7 @@ const ChatMessages = ({
     [markdownComponents]
   );
 
- return (
+  return (
     <div className={`relative pb-[10rem] flex-1 flex flex-col ${className}`}>
       <ScrollArea className="flex-1 w-full">
         <div className="px-6 py-6 max-w-4xl mx-auto">
@@ -386,11 +377,7 @@ const ChatMessages = ({
                       {isStreaming && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                     </div>
                     <div className="max-w-none text-sm markdown-wrapper">
-                      {debouncedStreamingMessage ? (
-                        handleMarkdownRender(debouncedStreamingMessage)
-                      ) : (
-                        <div className="text-muted-foreground">Waiting for response...</div>
-                      )}
+                      {debouncedStreamingMessage && handleMarkdownRender(debouncedStreamingMessage)}
                     </div>
                   </div>
                 </div>
@@ -404,7 +391,7 @@ const ChatMessages = ({
                   <span className="font-semibold text-sm text-foreground">Copilot</span>
                   <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
                 </div>
-                <div className="text-muted-foreground">Loading...</div>
+                <div className="flex space-x-1"></div>
               </div>
             </div>
           )}

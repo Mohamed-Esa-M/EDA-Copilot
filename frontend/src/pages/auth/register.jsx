@@ -9,15 +9,15 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Alert, AlertDescription } from '../../components/ui/alert';
-import { Loader2, Eye, EyeOff } from 'lucide-react'; //  Added Eye icons
-import { registerSchema } from '../../utils/validator'; //  Fixed import path
+import { Loader2, Eye, EyeOff } from 'lucide-react'; // ✅ Added Eye icons
+import { registerSchema } from '../../utils/validator'; // ✅ Fixed import path
 
 const Register = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false); //  Added password visibility state
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false); //  Added confirm password visibility state
+  const [showPassword, setShowPassword] = useState(false); // ✅ Added password visibility state
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false); // ✅ Added confirm password visibility state
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
 
@@ -50,7 +50,7 @@ const Register = () => {
     } catch (err) {
       console.error('Registration error:', err);
       
-      //  Enhanced error handling to prevent React rendering errors
+      // ✅ Enhanced error handling to prevent React rendering errors
       let errorMessage = 'Registration failed. Please try again.';
       
       if (err.response?.data) {
@@ -91,7 +91,7 @@ const Register = () => {
     }
   };
 
-  //  Toggle password visibility functions
+  // ✅ Toggle password visibility functions
   const togglePasswordVisibility = () => {
     setShowPassword(!showPassword);
   };
@@ -151,7 +151,7 @@ const Register = () => {
               )}
             </div>
 
-            {/*  Updated password field with show/hide functionality */}
+            {/* ✅ Updated password field with show/hide functionality */}
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <div className="relative">
@@ -184,7 +184,7 @@ const Register = () => {
               )}
             </div>
 
-            {/*  Updated confirm password field with show/hide functionality */}
+            {/* ✅ Updated confirm password field with show/hide functionality */}
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirm Password</Label>
               <div className="relative">

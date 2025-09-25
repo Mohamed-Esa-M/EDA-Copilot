@@ -10,12 +10,8 @@ from typing import List
 import logging
 import os
 from datetime import datetime, timedelta
-from backend.models.sessions import Session as DBSession
-from backend.config.env_loader import load_environment
-from backend.services.auth_service import ACCESS_TOKEN_EXPIRE_MINUTES
 
 logger = logging.getLogger(__name__)
-load_environment()
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -249,7 +245,7 @@ async def forgot_password(request: ForgotPasswordRequest, db: Session = Depends(
         reset_link = f"{os.getenv('FRONTEND_URL', 'http://localhost:3000')}/reset-password?token={reset_token}"
         
         try:
-            await email_service.send_password_reset_email(user.email, reset_link)
+            await email_service.send_password_reset_email(user.email, user.username, reset_link)
             logger.info(f"Password reset email sent to: {user.email}")
         except Exception as e:
             logger.error(f"Failed to send password reset email to {user.email}: {e}")
@@ -369,94 +365,6 @@ async def delete_session(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Internal server error while deleting session"
-        )
-
-
-@router.post("/logout", response_model=APIResponse)
-async def logout(
-    request: Request,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """Log out the current user by deactivating their session"""
-    logger.info(f"Logout attempt for user: {current_user.email}")
-    
-    try:
-        # Get the access token from the Authorization header
-        auth_header = request.headers.get("Authorization")
-        if not auth_header or not auth_header.startswith("Bearer "):
-            logger.warning("No valid Bearer token provided for logout")
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid or missing token"
-            )
-        
-        access_token = auth_header.split(" ")[1]
-        
-        # Deactivate the session associated with the access token
-        success = await auth_service.deactivate_session(db, access_token)
-        if not success:
-            logger.warning(f"No active session found for token for user: {current_user.email}")
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Session not found"
-            )
-        
-        logger.info(f"Logout successful for user: {current_user.email}")
-        return APIResponse(
-            message="Logout successful",
-            success=True
-        )
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Logout error for user {current_user.email}: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Internal server error during logout"
-        )
-
-@router.post("/logout-all", response_model=APIResponse)
-async def logout_all(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """Log out all active sessions for the current user"""
-    logger.info(f"Logout all sessions attempt for user: {current_user.email}")
-    
-    try:
-        # Fetch all active sessions for the user
-        sessions = await auth_service.get_user_sessions(db, current_user.user_id, active_only=True)
-        
-        # Deactivate each session
-        deactivated_count = 0
-        for session in sessions:
-            success = await auth_service.deactivate_session(db, session.token)
-            if success:
-                deactivated_count += 1
-        
-        # Optionally deactivate the current session as well (if not already included)
-        # This ensures the token used for this request is also invalidated
-        current_auth_header = request.headers.get("Authorization")
-        if current_auth_header and current_auth_header.startswith("Bearer "):
-            current_token = current_auth_header.split(" ")[1]
-            await auth_service.deactivate_session(db, current_token)
-            deactivated_count += 1 if any(s.token == current_token for s in sessions) else 0
-        
-        logger.info(f"All sessions logged out for user: {current_user.email} (deactivated {deactivated_count} sessions)")
-        return APIResponse(
-            message="All sessions logged out successfully",
-            success=True
-        )
-    
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Logout all sessions error for user {current_user.email}: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Internal server error during logout all sessions"
         )
 
 logger.info("Authentication routes loaded successfully")

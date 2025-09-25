@@ -21,13 +21,11 @@ class UPFGenerationState(TypedDict):
     progress_log: Annotated[List[str], operator.add]
     thread_id: str
     conversation_id: UUID
-    query: str
 
 class StartRequest(BaseModel):
     image_source: str
     model_name: Optional[str] = None
     conversation_id: UUID
-    query: Optional[str] = None
 
 class ResumeRequest(BaseModel):
     thread_id: str
