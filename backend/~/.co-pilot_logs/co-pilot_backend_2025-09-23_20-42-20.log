@@ -1,0 +1,47 @@
+2025-09-23 20:42:20,625 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmp9fnytg90']
+2025-09-23 20:42:20,634 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-23 20:42:20,635 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-23 20:42:20,635 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-23_20-42-20.log
+2025-09-23 20:42:20,635 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-23 20:42:20,635 - main - INFO - Including authentication routes...
+2025-09-23 20:42:20,642 - main - INFO - Including UPF routes...
+2025-09-23 20:42:20,645 - main - INFO - Including chat routes...
+2025-09-23 20:42:20,653 - main - INFO - Including file routes...
+2025-09-23 20:42:20,654 - main - INFO - Including terminal routes...
+2025-09-23 20:42:20,656 - main - INFO - Including notification routes...
+2025-09-23 20:42:20,658 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-23 20:42:24,165 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-23 20:42:24,168 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'upf3', 'upf2', 'vclp', 'upf1']
+2025-09-23 20:42:24,170 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-23 20:42:24,179 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-23 20:42:24,179 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-23 20:42:24,179 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-23 20:42:24,180 - main - INFO - Application startup sequence initiated
+2025-09-23 20:42:24,180 - main - INFO - Testing database connection...
+2025-09-23 20:42:24,188 - backend.models.base - INFO - Database connection successful
+2025-09-23 20:42:24,188 - main - INFO - Creating database tables...
+2025-09-23 20:42:24,194 - backend.models.base - INFO - Database tables created successfully
+2025-09-23 20:42:24,194 - main - INFO - Testing UPF Redis connection...
+2025-09-23 20:42:24,196 - main - INFO - UPF Redis connection successful
+2025-09-23 20:42:24,196 - main - INFO - Directory monitoring started
+2025-09-23 20:42:24,196 - main - INFO - Application startup completed successfully
+2025-09-23 20:42:24,196 - main - INFO - Copilot is ready!
+2025-09-23 20:42:24,197 - main - INFO - Starting directory monitor for /home/esa/Documents/Copilot/backend, target file: /home/esa/Documents/Copilot/backend/upf_violations.log
+2025-09-23 20:42:24,209 - main - INFO - Updated violation summaries: ["net 'A[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'A[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Clock' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_clk' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'cg_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'gen_clk_mux' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry1' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", 'domain is switchable but has no retention rule']
+2025-09-23 20:42:24,210 - main - INFO - Initial processing of /home/esa/Documents/Copilot/backend/upf_violations.log completed
+2025-09-23 20:42:34,801 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-23 20:42:34,815 - passlib.handlers.bcrypt - WARNING - (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2025-09-23 20:42:35,091 - backend.services.auth_service - INFO - User authenticated: esa@si-gpt.com
+2025-09-23 20:42:35,104 - backend.services.auth_service - INFO - Session created for user 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9: f0bf4380-5918-4894-ba2d-a966c574fa27
+2025-09-23 20:42:35,105 - backend.routes.auth_routes - INFO - Login successful for user: esa@si-gpt.com
+2025-09-23 20:42:37,337 - backend.routes.notification_routes - INFO - WebSocket connection established for session_id: f0bf4380-5918-4894-ba2d-a966c574fa27, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-23 20:42:37,337 - backend.services.notification_service - INFO - WebSocket connected for session f0bf4380-5918-4894-ba2d-a966c574fa27
+2025-09-23 20:48:57,053 - backend.routes.notification_routes - INFO - WebSocket disconnected for session_id: f0bf4380-5918-4894-ba2d-a966c574fa27
+2025-09-23 20:48:57,053 - backend.services.notification_service - INFO - WebSocket disconnected for session f0bf4380-5918-4894-ba2d-a966c574fa27
+2025-09-23 20:48:57,154 - main - INFO - Application shutdown initiated
+2025-09-23 20:48:57,154 - main - INFO - Directory monitoring stopped
+2025-09-23 20:48:57,155 - main - INFO - Application shutdown completed

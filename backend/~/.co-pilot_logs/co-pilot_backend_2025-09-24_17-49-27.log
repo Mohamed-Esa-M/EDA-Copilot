@@ -1,0 +1,150 @@
+2025-09-24 17:49:27,927 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmpjk1nojft']
+2025-09-24 17:49:27,936 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-24 17:49:27,936 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-24 17:49:27,937 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-24_17-49-27.log
+2025-09-24 17:49:27,937 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-24 17:49:27,937 - main - INFO - Including authentication routes...
+2025-09-24 17:49:27,944 - main - INFO - Including UPF routes...
+2025-09-24 17:49:27,947 - main - INFO - Including chat routes...
+2025-09-24 17:49:27,955 - main - INFO - Including file routes...
+2025-09-24 17:49:27,956 - main - INFO - Including terminal routes...
+2025-09-24 17:49:27,958 - main - INFO - Including notification routes...
+2025-09-24 17:49:27,961 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-24 17:49:31,457 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-24 17:49:31,460 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'upf3', 'upf2', 'vclp', 'upf1']
+2025-09-24 17:49:31,462 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-24 17:49:31,471 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-24 17:49:31,471 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-24 17:49:31,471 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-24 17:49:31,472 - main - INFO - Application startup sequence initiated
+2025-09-24 17:49:31,472 - main - INFO - Testing database connection...
+2025-09-24 17:49:31,482 - backend.models.base - INFO - Database connection successful
+2025-09-24 17:49:31,482 - main - INFO - Creating database tables...
+2025-09-24 17:49:31,487 - backend.models.base - INFO - Database tables created successfully
+2025-09-24 17:49:31,487 - main - INFO - Testing UPF Redis connection...
+2025-09-24 17:49:31,488 - main - INFO - UPF Redis connection successful
+2025-09-24 17:49:31,488 - main - INFO - Starting notification service...
+2025-09-24 17:49:31,488 - backend.services.notification_service - INFO - Starting notification service...
+2025-09-24 17:49:31,490 - backend.services.notification_service - INFO - Notification service started successfully.
+2025-09-24 17:49:31,490 - main - INFO - Application startup completed successfully
+2025-09-24 17:49:31,490 - main - INFO - Copilot is ready!
+2025-09-24 17:49:32,505 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 17:49:32,508 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-24 17:49:32,509 - backend.routes.notification_routes - ERROR - WebSocket authentication failed for session 06dde638-916c-4431-a557-ba78eada0547: Could not validate credentials
+2025-09-24 17:49:41,307 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 17:49:41,308 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-24 17:49:41,308 - backend.routes.notification_routes - ERROR - WebSocket authentication failed for session 06dde638-916c-4431-a557-ba78eada0547: Could not validate credentials
+2025-09-24 17:49:58,934 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 17:49:58,934 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-24 17:49:58,934 - backend.routes.notification_routes - ERROR - WebSocket authentication failed for session 06dde638-916c-4431-a557-ba78eada0547: Could not validate credentials
+2025-09-24 17:51:25,966 - backend.routes.upf_routes - INFO - === STREAM RESPONSE STARTED for query: 'what can i ask you bro...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 17:51:25,967 - backend.routes.upf_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 17:51:25,980 - backend.routes.upf_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 17:51:26,011 - backend.routes.upf_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 17:51:26,039 - backend.routes.upf_routes - INFO - Retrieved chat history for conversation_id 15f11cd3-6b73-446e-94a0-093c7c2bf868: [{"role": "user", "content": "what can i ask you bro"}, {"role": "user", "content": "what can i ask you bro"}]
+2025-09-24 17:51:26,039 - backend.routes.upf_routes - INFO - Formatted conversation messages for prompt: [{"role": "user", "content": "what can i ask you bro"}, {"role": "user", "content": "what can i ask you bro"}]
+2025-09-24 17:51:26,044 - backend.services.upf_service - INFO - Searching UPF collection for query: 'what can i ask you bro' with k=5
+2025-09-24 17:51:26,044 - backend.services.upf_service - INFO - RAG Query Details: length=22, terms=['what', 'can', 'i', 'ask', 'you', 'bro']...
+2025-09-24 17:51:26,049 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-24 17:51:26,107 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-24 17:51:27,153 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.04s
+2025-09-24 17:51:27,153 - backend.services.upf_service - INFO - Total unique documents retrieved: 5
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - Document 1: Score = 0.9117, Metadata: {}
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - Content preview: Possible Checks in Mind
+3 March 2014Using UPF for Low Power Design and Verification 134
+ Do I always assert iso
+before I assert pwron_in?
+ Are my power states/ 
+modes consistent with 
+the block’s?
+...
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - Document 2: Score = 0.9071, Metadata: {}
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - Content preview: VDDA I Analog power supply.  It should be Kelvin connected to the dedicated VDDA pad. 
+VSSA I Analog ground return for VDDA.  It should be Kelvin connected to the dedicated 
+VSSA pad. 
+VDD3 O 
+WULDO o...
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - Document 3: Score = 0.8990, Metadata: {}
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - Content preview: Possible Checks in Mind
+3 March 2014Using UPF for Low Power Design and Verification 138
+ Do I always assert iso
+before I assert pwron_in?
+– Now possible with Liberty’s 
+isolation_enable_condition
+ A...
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - Document 4: Score = 0.8974, Metadata: {}
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - Content preview: - VDDADAC CORE BUMP: supply the peripheral DPLL (same voltage domain than video 
+DAC and connected to one perimeter bump via the package substrate). 
+VSS Met6
+VDD Met6
+VSS Met6
+VSS Met6
+VSS Met6
+VDD M...
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - Document 5: Score = 0.7736, Metadata: {}
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - Content preview: 35...
+2025-09-24 17:51:27,155 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query 'what can i ask you bro': Average similarity score: 0.8778
+2025-09-24 17:51:27,156 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758716487.log
+2025-09-24 17:51:27,375 - backend.services.upf_service - INFO - Streaming ChatGPT model `gpt-4o-nano` for UPF task
+2025-09-24 17:51:29,442 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 404 Not Found"
+2025-09-24 17:51:29,444 - backend.services.upf_service - ERROR - Error streaming ChatGPT for UPF: Error code: 404 - {'error': {'message': 'The model `gpt-4o-nano` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'param': None, 'code': 'model_not_found'}}
+2025-09-24 17:51:30,448 - backend.routes.upf_routes - ERROR - LLM stream error: Error code: 404 - {'error': {'message': 'The model `gpt-4o-nano` does not exist or you do not have access to it.', 'type': 'invalid_request_error', 'param': None, 'code': 'model_not_found'}}
+2025-09-24 17:51:42,570 - backend.routes.upf_routes - INFO - === STREAM RESPONSE STARTED for query: 'what can i ask you bro...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 17:51:42,570 - backend.routes.upf_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 17:51:42,577 - backend.routes.upf_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 17:51:42,582 - backend.routes.upf_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 17:51:42,583 - backend.routes.upf_routes - INFO - Retrieved chat history for conversation_id 15f11cd3-6b73-446e-94a0-093c7c2bf868: [{"role": "user", "content": "what can i ask you bro"}, {"role": "user", "content": "what can i ask you bro"}, {"role": "user", "content": "what can i ask you bro"}]
+2025-09-24 17:51:42,583 - backend.routes.upf_routes - INFO - Formatted conversation messages for prompt: [{"role": "user", "content": "what can i ask you bro"}, {"role": "user", "content": "what can i ask you bro"}, {"role": "user", "content": "what can i ask you bro"}]
+2025-09-24 17:51:42,584 - backend.services.upf_service - INFO - Searching UPF collection for query: 'what can i ask you bro' with k=5
+2025-09-24 17:51:42,584 - backend.services.upf_service - INFO - RAG Query Details: length=22, terms=['what', 'can', 'i', 'ask', 'you', 'bro']...
+2025-09-24 17:51:42,587 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-24 17:51:42,650 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-24 17:51:42,682 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.03s
+2025-09-24 17:51:42,682 - backend.services.upf_service - INFO - Total unique documents retrieved: 5
+2025-09-24 17:51:43,686 - backend.services.upf_service - INFO - Document 1: Score = 0.9117, Metadata: {}
+2025-09-24 17:51:43,686 - backend.services.upf_service - INFO - Content preview: Possible Checks in Mind
+3 March 2014Using UPF for Low Power Design and Verification 134
+ Do I always assert iso
+before I assert pwron_in?
+ Are my power states/ 
+modes consistent with 
+the block’s?
+...
+2025-09-24 17:51:43,687 - backend.services.upf_service - INFO - Document 2: Score = 0.9071, Metadata: {}
+2025-09-24 17:51:43,687 - backend.services.upf_service - INFO - Content preview: VDDA I Analog power supply.  It should be Kelvin connected to the dedicated VDDA pad. 
+VSSA I Analog ground return for VDDA.  It should be Kelvin connected to the dedicated 
+VSSA pad. 
+VDD3 O 
+WULDO o...
+2025-09-24 17:51:43,687 - backend.services.upf_service - INFO - Document 3: Score = 0.8990, Metadata: {}
+2025-09-24 17:51:43,687 - backend.services.upf_service - INFO - Content preview: Possible Checks in Mind
+3 March 2014Using UPF for Low Power Design and Verification 138
+ Do I always assert iso
+before I assert pwron_in?
+– Now possible with Liberty’s 
+isolation_enable_condition
+ A...
+2025-09-24 17:51:43,687 - backend.services.upf_service - INFO - Document 4: Score = 0.8974, Metadata: {}
+2025-09-24 17:51:43,687 - backend.services.upf_service - INFO - Content preview: - VDDADAC CORE BUMP: supply the peripheral DPLL (same voltage domain than video 
+DAC and connected to one perimeter bump via the package substrate). 
+VSS Met6
+VDD Met6
+VSS Met6
+VSS Met6
+VSS Met6
+VDD M...
+2025-09-24 17:51:43,687 - backend.services.upf_service - INFO - Document 5: Score = 0.7736, Metadata: {}
+2025-09-24 17:51:43,687 - backend.services.upf_service - INFO - Content preview: 35...
+2025-09-24 17:51:43,687 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query 'what can i ask you bro': Average similarity score: 0.8778
+2025-09-24 17:51:43,689 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758716503.log
+2025-09-24 17:51:43,691 - backend.services.upf_service - INFO - Streaming ChatGPT model `gpt-4o-mini` for UPF task
+2025-09-24 17:51:45,272 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-24 17:51:59,028 - backend.routes.upf_routes - INFO - Flushed residual chunk for message_id: 239df101-cd02-4cfa-95ac-5e770a033941
+2025-09-24 17:51:59,029 - backend.routes.upf_routes - INFO - Attempting to save assistant message: conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=158, message_text='Based on the provided context and the absence of s...'
+2025-09-24 17:51:59,081 - backend.routes.upf_routes - INFO - Assistant message saved successfully for conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=158
+2025-09-24 17:51:59,083 - backend.routes.upf_routes - INFO - Stream response completed for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 17:52:27,647 - main - INFO - Application shutdown initiated
+2025-09-24 17:52:27,648 - main - INFO - Stopping notification service...
+2025-09-24 17:52:27,648 - backend.services.notification_service - INFO - Stopping notification service...
+2025-09-24 17:52:27,648 - backend.services.notification_service - INFO - Notification service stopped.
+2025-09-24 17:52:27,648 - main - INFO - Application shutdown completed

@@ -1,0 +1,111 @@
+2025-09-24 17:37:21,856 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmp2_yvg1jx']
+2025-09-24 17:37:21,865 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-24 17:37:21,865 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-24 17:37:21,865 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-24_17-37-21.log
+2025-09-24 17:37:21,866 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-24 17:37:21,866 - main - INFO - Including authentication routes...
+2025-09-24 17:37:21,873 - main - INFO - Including UPF routes...
+2025-09-24 17:37:21,876 - main - INFO - Including chat routes...
+2025-09-24 17:37:21,884 - main - INFO - Including file routes...
+2025-09-24 17:37:21,885 - main - INFO - Including terminal routes...
+2025-09-24 17:37:21,887 - main - INFO - Including notification routes...
+2025-09-24 17:37:21,889 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-24 17:37:25,313 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-24 17:37:25,316 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'upf3', 'upf2', 'vclp', 'upf1']
+2025-09-24 17:37:25,318 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-24 17:37:25,326 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-24 17:37:25,327 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-24 17:37:25,327 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-24 17:37:25,328 - main - INFO - Application startup sequence initiated
+2025-09-24 17:37:25,328 - main - INFO - Testing database connection...
+2025-09-24 17:37:25,335 - backend.models.base - INFO - Database connection successful
+2025-09-24 17:37:25,336 - main - INFO - Creating database tables...
+2025-09-24 17:37:25,342 - backend.models.base - INFO - Database tables created successfully
+2025-09-24 17:37:25,342 - main - INFO - Testing UPF Redis connection...
+2025-09-24 17:37:25,343 - main - INFO - UPF Redis connection successful
+2025-09-24 17:37:25,343 - main - INFO - Starting notification service...
+2025-09-24 17:37:25,343 - backend.services.notification_service - INFO - Starting notification service...
+2025-09-24 17:37:25,344 - backend.services.notification_service - INFO - Notification service started successfully.
+2025-09-24 17:37:25,344 - main - INFO - Application startup completed successfully
+2025-09-24 17:37:25,344 - main - INFO - Copilot is ready!
+2025-09-24 17:37:26,360 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 17:37:26,378 - backend.routes.notification_routes - INFO - WebSocket connection established for session_id: 06dde638-916c-4431-a557-ba78eada0547, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 17:37:26,379 - backend.services.notification_service - INFO - WebSocket connected for session: 06dde638-916c-4431-a557-ba78eada0547. Total connections: 1
+2025-09-24 17:43:11,133 - backend.routes.notification_routes - INFO - Using Authorization header token for session 96e72093-16d7-4ecd-b182-3edb78db8887
+2025-09-24 17:43:11,134 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-24 17:43:11,134 - backend.routes.notification_routes - ERROR - WebSocket authentication failed for session 96e72093-16d7-4ecd-b182-3edb78db8887: Could not validate credentials
+2025-09-24 17:43:18,923 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-24 17:43:18,933 - passlib.handlers.bcrypt - WARNING - (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2025-09-24 17:43:19,199 - backend.services.auth_service - INFO - User authenticated: esa@si-gpt.com
+2025-09-24 17:43:19,209 - backend.services.auth_service - INFO - Session created for user 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9: 31aad55b-3248-45fa-b098-8629dcd53754
+2025-09-24 17:43:19,210 - backend.routes.auth_routes - INFO - Login successful for user: esa@si-gpt.com
+2025-09-24 17:43:23,520 - backend.routes.notification_routes - INFO - Using Authorization header token for session 31aad55b-3248-45fa-b098-8629dcd53754
+2025-09-24 17:43:23,527 - backend.routes.notification_routes - INFO - WebSocket connection established for session_id: 31aad55b-3248-45fa-b098-8629dcd53754, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 17:43:23,527 - backend.services.notification_service - INFO - WebSocket connected for session: 31aad55b-3248-45fa-b098-8629dcd53754. Total connections: 1
+2025-09-24 17:43:31,901 - backend.services.notification_service - INFO - Processing message: {'type': 'logs', 'timestamp': '2025-09-24T17:43:31.898276', 'total': 3, 'violations': [{'idx': 1, 'type': 'MissingLevelShifter', 'summary': "net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=A[2]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'A[2]', 'attributes': {}, 'string': "MissingLevelShifter : net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a2820> >"}, {'idx': 2, 'type': 'MissingLevelShifter', 'summary': "net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=A[3]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'A[3]', 'attributes': {}, 'string': "MissingLevelShifter : net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a3d50> >"}, {'idx': 3, 'type': 'MissingLevelShifter', 'summary': "net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=B[2]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'B[2]', 'attributes': {}, 'string': "MissingLevelShifter : net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a2460> >"}]}
+2025-09-24 17:43:31,901 - backend.services.notification_service - INFO - Updated latest_logs with 3 violations
+2025-09-24 17:43:31,901 - backend.services.notification_service - INFO - Broadcasting to all 2 sessions
+2025-09-24 17:43:31,902 - backend.services.notification_service - INFO - Sent to session 06dde638-916c-4431-a557-ba78eada0547: {'type': 'logs', 'timestamp': '2025-09-24T17:43:31.898276', 'total': 3, 'violations': [{'idx': 1, 'type': 'MissingLevelShifter', 'summary': "net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=A[2]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'A[2]', 'attributes': {}, 'string': "MissingLevelShifter : net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a2820> >"}, {'idx': 2, 'type': 'MissingLevelShifter', 'summary': "net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=A[3]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'A[3]', 'attributes': {}, 'string': "MissingLevelShifter : net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a3d50> >"}, {'idx': 3, 'type': 'MissingLevelShifter', 'summary': "net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=B[2]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'B[2]', 'attributes': {}, 'string': "MissingLevelShifter : net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a2460> >"}]}
+2025-09-24 17:43:31,902 - backend.services.notification_service - INFO - Sent to session 31aad55b-3248-45fa-b098-8629dcd53754: {'type': 'logs', 'timestamp': '2025-09-24T17:43:31.898276', 'total': 3, 'violations': [{'idx': 1, 'type': 'MissingLevelShifter', 'summary': "net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=A[2]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'A[2]', 'attributes': {}, 'string': "MissingLevelShifter : net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a2820> >"}, {'idx': 2, 'type': 'MissingLevelShifter', 'summary': "net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=A[3]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'A[3]', 'attributes': {}, 'string': "MissingLevelShifter : net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a3d50> >"}, {'idx': 3, 'type': 'MissingLevelShifter', 'summary': "net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=B[2]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'B[2]', 'attributes': {}, 'string': "MissingLevelShifter : net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a2460> >"}]}
+2025-09-24 17:44:47,833 - backend.routes.upf_routes - INFO - === STREAM RESPONSE STARTED for query: 'what can i ask you bro...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 17:44:47,833 - backend.routes.upf_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 17:44:47,846 - backend.routes.upf_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 17:44:47,852 - backend.routes.upf_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 17:44:47,855 - backend.routes.upf_routes - INFO - Retrieved chat history for conversation_id 15f11cd3-6b73-446e-94a0-093c7c2bf868: [{"role": "user", "content": "what can i ask you bro"}]
+2025-09-24 17:44:47,855 - backend.routes.upf_routes - INFO - Formatted conversation messages for prompt: [{"role": "user", "content": "what can i ask you bro"}]
+2025-09-24 17:44:47,857 - backend.services.upf_service - INFO - Searching UPF collection for query: 'what can i ask you bro' with k=5
+2025-09-24 17:44:47,857 - backend.services.upf_service - INFO - RAG Query Details: length=22, terms=['what', 'can', 'i', 'ask', 'you', 'bro']...
+2025-09-24 17:44:47,861 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-24 17:44:47,922 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-24 17:44:48,968 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.04s
+2025-09-24 17:44:48,968 - backend.services.upf_service - INFO - Total unique documents retrieved: 5
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - Document 1: Score = 0.9117, Metadata: {}
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - Content preview: Possible Checks in Mind
+3 March 2014Using UPF for Low Power Design and Verification 134
+ Do I always assert iso
+before I assert pwron_in?
+ Are my power states/ 
+modes consistent with 
+the block’s?
+...
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - Document 2: Score = 0.9071, Metadata: {}
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - Content preview: VDDA I Analog power supply.  It should be Kelvin connected to the dedicated VDDA pad. 
+VSSA I Analog ground return for VDDA.  It should be Kelvin connected to the dedicated 
+VSSA pad. 
+VDD3 O 
+WULDO o...
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - Document 3: Score = 0.8990, Metadata: {}
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - Content preview: Possible Checks in Mind
+3 March 2014Using UPF for Low Power Design and Verification 138
+ Do I always assert iso
+before I assert pwron_in?
+– Now possible with Liberty’s 
+isolation_enable_condition
+ A...
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - Document 4: Score = 0.8974, Metadata: {}
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - Content preview: - VDDADAC CORE BUMP: supply the peripheral DPLL (same voltage domain than video 
+DAC and connected to one perimeter bump via the package substrate). 
+VSS Met6
+VDD Met6
+VSS Met6
+VSS Met6
+VSS Met6
+VDD M...
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - Document 5: Score = 0.7736, Metadata: {}
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - Content preview: 35...
+2025-09-24 17:44:48,970 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query 'what can i ask you bro': Average similarity score: 0.8778
+2025-09-24 17:44:48,971 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758716088.log
+2025-09-24 17:44:48,972 - backend.routes.upf_routes - ERROR - Error in stream_response: name 'notification_service' is not defined
+2025-09-24 17:48:34,755 - backend.routes.notification_routes - INFO - WebSocket disconnected for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 17:48:34,755 - backend.services.notification_service - INFO - WebSocket disconnected for session: 06dde638-916c-4431-a557-ba78eada0547. Remaining connections: 0
+2025-09-24 17:48:34,755 - backend.routes.notification_routes - INFO - WebSocket disconnected for session_id: 31aad55b-3248-45fa-b098-8629dcd53754
+2025-09-24 17:48:34,756 - backend.services.notification_service - INFO - WebSocket disconnected for session: 31aad55b-3248-45fa-b098-8629dcd53754. Remaining connections: 0
+2025-09-24 17:48:35,855 - main - INFO - Application shutdown initiated
+2025-09-24 17:48:35,855 - main - INFO - Stopping notification service...
+2025-09-24 17:48:35,856 - backend.services.notification_service - INFO - Stopping notification service...
+2025-09-24 17:48:35,856 - backend.services.notification_service - INFO - Notification service stopped.
+2025-09-24 17:48:35,856 - main - INFO - Application shutdown completed

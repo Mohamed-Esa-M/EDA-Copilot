@@ -1,0 +1,36 @@
+2025-09-22 20:05:50,340 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmpn_tk836s']
+2025-09-22 20:05:50,349 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-22 20:05:50,349 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-22 20:05:50,350 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-22_20-05-50.log
+2025-09-22 20:05:50,350 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-22 20:05:50,350 - main - INFO - Including authentication routes...
+2025-09-22 20:05:50,357 - main - INFO - Including UPF routes...
+2025-09-22 20:05:50,360 - main - INFO - Including chat routes...
+2025-09-22 20:05:50,367 - main - INFO - Including file routes...
+2025-09-22 20:05:50,369 - main - INFO - Including terminal routes...
+2025-09-22 20:05:50,371 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-22 20:05:54,403 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-22 20:05:54,406 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'upf3', 'upf2', 'vclp', 'upf1']
+2025-09-22 20:05:54,408 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-22 20:05:54,416 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-22 20:05:54,416 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-22 20:05:54,416 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-22 20:05:54,418 - main - INFO - Application startup sequence initiated
+2025-09-22 20:05:54,418 - main - INFO - Testing database connection...
+2025-09-22 20:05:54,427 - backend.models.base - INFO - Database connection successful
+2025-09-22 20:05:54,427 - main - INFO - Creating database tables...
+2025-09-22 20:05:54,434 - backend.models.base - INFO - Database tables created successfully
+2025-09-22 20:05:54,434 - main - INFO - Testing UPF Redis connection...
+2025-09-22 20:05:54,435 - main - INFO - UPF Redis connection successful
+2025-09-22 20:05:54,436 - main - INFO - Directory monitoring started
+2025-09-22 20:05:54,436 - main - INFO - Application startup completed successfully
+2025-09-22 20:05:54,436 - main - INFO - Copilot is ready!
+2025-09-22 20:05:54,437 - backend.routes.upf_routes - INFO - SSE connection requested for conversation_id: 68c9ac14-ebee-4a70-9615-ad8a67c1925c
+2025-09-22 20:05:54,437 - main - INFO - Starting directory monitor for /home/esa/Documents/Copilot/backend, target file: /home/esa/Documents/Copilot/backend/upf_violations.log
+2025-09-22 20:05:54,451 - main - INFO - Updated violation summaries: ["net 'A[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'A[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Clock' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_clk' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'cg_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'gen_clk_mux' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry1' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", 'domain is switchable but has no retention rule']
+2025-09-22 20:05:54,451 - backend.routes.upf_routes - INFO - SSE subscribed to Redis channel: chat_progress_68c9ac14-ebee-4a70-9615-ad8a67c1925c
+2025-09-22 20:05:54,451 - main - INFO - Initial processing of /home/esa/Documents/Copilot/backend/upf_violations.log completed
+2025-09-22 20:14:01,062 - main - INFO - Application shutdown initiated
+2025-09-22 20:14:01,063 - main - INFO - Directory monitoring stopped
+2025-09-22 20:14:01,064 - main - INFO - Application shutdown completed
+2025-09-22 20:14:01,066 - backend.routes.upf_routes - INFO - SSE connection cancelled for conversation_id: 68c9ac14-ebee-4a70-9615-ad8a67c1925c

@@ -1,0 +1,179 @@
+2025-09-17 17:56:10,574 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmpxq7be07z']
+2025-09-17 17:56:10,583 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-17 17:56:10,583 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-17 17:56:10,583 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-17_17-56-10.log
+2025-09-17 17:56:10,584 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-17 17:56:10,584 - main - INFO - Including authentication routes...
+2025-09-17 17:56:10,590 - main - INFO - Including UPF routes...
+2025-09-17 17:56:10,593 - main - INFO - Including chat routes...
+2025-09-17 17:56:10,600 - main - INFO - Including file routes...
+2025-09-17 17:56:10,602 - main - INFO - Including terminal routes...
+2025-09-17 17:56:10,604 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-17 17:56:14,612 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-17 17:56:14,615 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'vclp']
+2025-09-17 17:56:14,617 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-17 17:56:14,625 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-17 17:56:14,625 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-17 17:56:14,625 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-17 17:56:14,626 - main - INFO - Application startup sequence initiated
+2025-09-17 17:56:14,626 - main - INFO - Testing database connection...
+2025-09-17 17:56:14,635 - backend.models.base - INFO - Database connection successful
+2025-09-17 17:56:14,635 - main - INFO - Creating database tables...
+2025-09-17 17:56:14,640 - backend.models.base - INFO - Database tables created successfully
+2025-09-17 17:56:14,640 - main - INFO - Testing UPF Redis connection...
+2025-09-17 17:56:14,641 - main - INFO - UPF Redis connection successful
+2025-09-17 17:56:14,642 - main - INFO - Directory monitoring started
+2025-09-17 17:56:14,642 - main - INFO - Application startup completed successfully
+2025-09-17 17:56:14,642 - main - INFO - Copilot is ready!
+2025-09-17 17:56:14,642 - main - INFO - Starting directory monitor for /home/esa/Documents/Copilot/backend, target file: /home/esa/Documents/Copilot/backend/upf_violations.log
+2025-09-17 17:56:14,656 - main - INFO - Updated violation summaries: ["net 'A[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'A[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Clock' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_clk' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'cg_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'gen_clk_mux' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry1' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", 'domain is switchable but has no retention rule']
+2025-09-17 17:56:14,657 - main - INFO - Initial processing of /home/esa/Documents/Copilot/backend/upf_violations.log completed
+2025-09-17 17:56:16,237 - backend.routes.upf_routes - INFO - SSE connection requested for conversation_id: 84977e3b-1e0d-4ba1-9ce6-622b518fd2ee
+2025-09-17 17:56:16,250 - backend.routes.upf_routes - INFO - SSE subscribed to Redis channel: chat_progress_84977e3b-1e0d-4ba1-9ce6-622b518fd2ee
+2025-09-17 17:56:19,367 - backend.routes.auth_routes - INFO - Password reset request for email: esa@si-gpt.com
+2025-09-17 17:56:19,388 - backend.services.auth_service - INFO - Password reset token created for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-17 17:56:22,771 - backend.services.email_service - INFO - Password reset email sent to: esa@si-gpt.com
+2025-09-17 17:56:22,771 - backend.routes.auth_routes - INFO - Password reset email sent to: esa@si-gpt.com
+2025-09-17 17:58:01,872 - backend.routes.auth_routes - INFO - Password reset attempt
+2025-09-17 17:58:01,875 - backend.services.auth_service - INFO - Valid password reset token for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-17 17:58:01,875 - passlib.handlers.bcrypt - WARNING - (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2025-09-17 17:58:02,172 - backend.services.auth_service - INFO - Password updated for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-17 17:58:02,201 - backend.services.auth_service - INFO - Password reset token marked as used for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-17 17:58:02,217 - backend.services.auth_service - INFO - Session deactivated: 5b7136f8-25f5-4bf9-9694-43e3a20552cf
+2025-09-17 17:58:02,221 - backend.services.auth_service - INFO - Session deactivated: 37b7333e-698c-41c2-8488-5f09e2826278
+2025-09-17 17:58:02,225 - backend.services.auth_service - INFO - Session deactivated: 0f23a3d6-8b6d-4ee7-8105-eed192c0c726
+2025-09-17 17:58:02,229 - backend.services.auth_service - INFO - Session deactivated: 847b92be-36ce-407a-8a9a-45185d44c433
+2025-09-17 17:58:02,233 - backend.services.auth_service - INFO - Session deactivated: be8704db-4e33-47f9-8047-38ca347f3627
+2025-09-17 17:58:02,237 - backend.services.auth_service - INFO - Session deactivated: 8391bdd9-dd15-4282-9ceb-ad5c0ccdbd4c
+2025-09-17 17:58:02,241 - backend.services.auth_service - INFO - Session deactivated: d58adac4-1999-4d00-adea-26134a6f36ea
+2025-09-17 17:58:02,245 - backend.services.auth_service - INFO - Session deactivated: ff8b6063-c860-441c-9d05-e07820a4deff
+2025-09-17 17:58:02,249 - backend.services.auth_service - INFO - Session deactivated: 13f96baf-f50c-4282-91d8-43099a0d2e2d
+2025-09-17 17:58:02,253 - backend.services.auth_service - INFO - Session deactivated: f9ce3c3c-366c-481f-8e2d-f2c400bf6653
+2025-09-17 17:58:02,257 - backend.services.auth_service - INFO - Session deactivated: 5185579d-20e6-4dd0-9f79-53bddfb48f28
+2025-09-17 17:58:02,261 - backend.services.auth_service - INFO - Session deactivated: 712fb6e7-b3a3-4810-b6d8-e0dd99c82549
+2025-09-17 17:58:02,265 - backend.services.auth_service - INFO - Session deactivated: 2d972912-8d44-488d-bfc9-4a80b9e27e8c
+2025-09-17 17:58:02,269 - backend.services.auth_service - INFO - Session deactivated: 57f65389-2bca-417e-9b04-43e142bee6f2
+2025-09-17 17:58:02,273 - backend.services.auth_service - INFO - Session deactivated: ea558c93-b153-4abb-8783-efcf719ca4d8
+2025-09-17 17:58:02,278 - backend.services.auth_service - INFO - Session deactivated: 445ec47e-ae9f-4618-9927-2b70695cec4d
+2025-09-17 17:58:02,282 - backend.services.auth_service - INFO - Session deactivated: 6c77738c-3b04-4dd8-85fa-297e2cc1b664
+2025-09-17 17:58:02,286 - backend.services.auth_service - INFO - Session deactivated: 188b7606-be4a-4b4c-9543-2422fa7f4d8c
+2025-09-17 17:58:02,290 - backend.services.auth_service - INFO - Session deactivated: c4eb79e7-0704-4025-9718-7a42e231d27d
+2025-09-17 17:58:02,294 - backend.services.auth_service - INFO - Session deactivated: 0643641c-dd9e-401f-bab5-6861591de06f
+2025-09-17 17:58:02,298 - backend.services.auth_service - INFO - Session deactivated: e936d274-2719-4d5c-8f59-743b7f126697
+2025-09-17 17:58:02,302 - backend.services.auth_service - INFO - Session deactivated: cf0d838a-b12c-4e97-83bd-7592054628aa
+2025-09-17 17:58:02,306 - backend.services.auth_service - INFO - Session deactivated: 45ad3a30-0ce6-44ab-89e9-a581076eb3c8
+2025-09-17 17:58:02,310 - backend.services.auth_service - INFO - Session deactivated: dce63d41-e910-446e-b814-4ff3ce0a747d
+2025-09-17 17:58:02,314 - backend.services.auth_service - INFO - Session deactivated: 4c08fe08-6fe9-4951-a979-687ce5138704
+2025-09-17 17:58:02,318 - backend.services.auth_service - INFO - Session deactivated: ef0b8efc-b604-4cd6-bfa2-96d9376ff1ab
+2025-09-17 17:58:02,322 - backend.services.auth_service - INFO - Session deactivated: fd040bc4-28a4-4644-b532-b720cd11070f
+2025-09-17 17:58:02,326 - backend.services.auth_service - INFO - Session deactivated: 1110e62a-7d26-42d6-8498-77ac6aa6aca3
+2025-09-17 17:58:02,330 - backend.services.auth_service - INFO - Session deactivated: 86683619-ca45-4e8b-9c0f-e1490798a423
+2025-09-17 17:58:02,334 - backend.services.auth_service - INFO - Session deactivated: 56f22220-63a1-46a5-816f-f9a68487708f
+2025-09-17 17:58:02,338 - backend.services.auth_service - INFO - Session deactivated: 0b79e23f-b8d6-4e8f-bacf-1f7818d6adf6
+2025-09-17 17:58:02,342 - backend.services.auth_service - INFO - Session deactivated: 079ebe42-f031-4b31-aa97-e68f27768a11
+2025-09-17 17:58:02,346 - backend.services.auth_service - INFO - Session deactivated: 1aaebf31-1808-4d88-b6e4-1c2569fbac94
+2025-09-17 17:58:02,350 - backend.services.auth_service - INFO - Session deactivated: de408a00-02b7-4b3a-987a-05195ae05a8e
+2025-09-17 17:58:02,354 - backend.services.auth_service - INFO - Session deactivated: 7cd83671-fe00-46c6-bf25-52e278b74d16
+2025-09-17 17:58:02,358 - backend.services.auth_service - INFO - Session deactivated: bc14dac8-baa2-4a8b-83e6-e1f1c58b6cb7
+2025-09-17 17:58:02,362 - backend.services.auth_service - INFO - Session deactivated: 038e1f72-ffdb-42bf-a498-2cc9f2e5b4fc
+2025-09-17 17:58:02,366 - backend.services.auth_service - INFO - Session deactivated: 1e2c328b-5063-4fe3-90f1-18ed8a76bc41
+2025-09-17 17:58:02,370 - backend.services.auth_service - INFO - Session deactivated: 9f8c636f-bbf6-4ec7-9a05-b7c1311cbbff
+2025-09-17 17:58:02,374 - backend.services.auth_service - INFO - Session deactivated: 81d8436d-b92c-4ffb-a3f9-61baf124288d
+2025-09-17 17:58:02,378 - backend.services.auth_service - INFO - Session deactivated: 3b368dcf-e118-41cd-9cc7-c82eb7ca9b96
+2025-09-17 17:58:02,382 - backend.services.auth_service - INFO - Session deactivated: e38b992b-5159-4f57-8e0a-071de8e263da
+2025-09-17 17:58:02,386 - backend.services.auth_service - INFO - Session deactivated: 57b147c1-b8b1-4a6e-9af7-99d127cbfe5d
+2025-09-17 17:58:02,390 - backend.services.auth_service - INFO - Session deactivated: 60c7a483-a9ee-4f54-8cf3-a732aa3ea19c
+2025-09-17 17:58:02,394 - backend.services.auth_service - INFO - Session deactivated: 6d7cbffc-25d8-4512-b257-af1d020595fb
+2025-09-17 17:58:02,398 - backend.services.auth_service - INFO - Session deactivated: 8353487d-88cf-40d4-88a3-3bf3a3a5d493
+2025-09-17 17:58:02,402 - backend.services.auth_service - INFO - Session deactivated: 35a0a55d-a285-40ae-8033-29258f4f1e5d
+2025-09-17 17:58:02,406 - backend.services.auth_service - INFO - Session deactivated: 581bb6ca-a00f-4356-ae80-949cc0266b9a
+2025-09-17 17:58:02,410 - backend.services.auth_service - INFO - Session deactivated: 3a644330-aff5-4d93-ac00-8771a6bd9c8f
+2025-09-17 17:58:02,414 - backend.services.auth_service - INFO - Session deactivated: 734d914e-bb23-4962-bef3-b12954433855
+2025-09-17 17:58:02,418 - backend.services.auth_service - INFO - Session deactivated: c813f778-dec6-4d5a-b9c2-1ef6868260cc
+2025-09-17 17:58:02,422 - backend.services.auth_service - INFO - Session deactivated: 62447389-3bcb-4b2d-8197-dac8a9058168
+2025-09-17 17:58:02,426 - backend.services.auth_service - INFO - Session deactivated: 769549e3-5484-4543-8ee6-5145190cf6bb
+2025-09-17 17:58:02,430 - backend.services.auth_service - INFO - Session deactivated: 4e5159c2-8f71-40e7-9ca8-c4ccd0c1979c
+2025-09-17 17:58:02,434 - backend.services.auth_service - INFO - Session deactivated: ce4418c5-683a-44a0-aaac-0218a464aa14
+2025-09-17 17:58:02,438 - backend.services.auth_service - INFO - Session deactivated: 421bedb5-2b3b-4f27-84ae-228597f33ee6
+2025-09-17 17:58:02,442 - backend.services.auth_service - INFO - Session deactivated: 9a2855e3-ca30-4f69-90cc-6352718667ee
+2025-09-17 17:58:02,446 - backend.services.auth_service - INFO - Session deactivated: d66192f8-d310-4b36-b951-040c9f92751e
+2025-09-17 17:58:02,451 - backend.services.auth_service - INFO - Session deactivated: 4bdc8626-9e85-4d14-a2b8-8bc919d0beea
+2025-09-17 17:58:02,455 - backend.services.auth_service - INFO - Session deactivated: 1154f8ad-87af-45e0-9ec1-4e04c6bc1696
+2025-09-17 17:58:02,459 - backend.services.auth_service - INFO - Session deactivated: fca021e6-41ef-4052-952c-09ba41bb2bb4
+2025-09-17 17:58:02,462 - backend.services.auth_service - INFO - Session deactivated: 43e96705-0bc6-4965-9f3b-74bb47525593
+2025-09-17 17:58:02,467 - backend.services.auth_service - INFO - Session deactivated: eaf69433-d93d-4da9-8cad-ba824bba62ec
+2025-09-17 17:58:02,470 - backend.services.auth_service - INFO - Session deactivated: 88d26637-6540-4ad4-a0a8-619855b9591c
+2025-09-17 17:58:02,474 - backend.services.auth_service - INFO - Session deactivated: 511b1ddb-5f20-412a-b351-7e66edd3a67e
+2025-09-17 17:58:02,479 - backend.services.auth_service - INFO - Session deactivated: 42c02990-56ae-493a-ad83-bce4de80a876
+2025-09-17 17:58:02,482 - backend.services.auth_service - INFO - Session deactivated: 38f5d010-a0d4-408f-80db-2d420db8776f
+2025-09-17 17:58:02,487 - backend.services.auth_service - INFO - Session deactivated: c610083f-749b-4de9-9cea-ad89dec904f8
+2025-09-17 17:58:02,491 - backend.services.auth_service - INFO - Session deactivated: 3473ec35-ba77-4a49-9c25-345669b5e94c
+2025-09-17 17:58:02,494 - backend.services.auth_service - INFO - Session deactivated: 977f6376-08c9-497b-821b-9e44a3402832
+2025-09-17 17:58:02,499 - backend.services.auth_service - INFO - Session deactivated: 6b0d5b51-b7ea-4a73-834e-cdd14d6d83ed
+2025-09-17 17:58:02,503 - backend.services.auth_service - INFO - Session deactivated: d8297e4d-039f-4988-b991-64fdf84d3d3f
+2025-09-17 17:58:02,507 - backend.services.auth_service - INFO - Session deactivated: ca095dde-9ac4-4ea7-97ac-2b70bbf344d7
+2025-09-17 17:58:02,511 - backend.services.auth_service - INFO - Session deactivated: 6f1fe526-4b99-4c6a-84a7-15d6c0f296de
+2025-09-17 17:58:02,515 - backend.services.auth_service - INFO - Session deactivated: 6cc5a224-9295-43ce-8aca-861ff7f8444f
+2025-09-17 17:58:02,519 - backend.services.auth_service - INFO - Session deactivated: a2fe7269-da45-412b-a9fd-5c0e5f679489
+2025-09-17 17:58:02,523 - backend.services.auth_service - INFO - Session deactivated: dbd95576-25aa-4f69-a304-4738cb6c9269
+2025-09-17 17:58:02,526 - backend.services.auth_service - INFO - Session deactivated: 701f43ae-6d57-4c37-8d24-182cce460fba
+2025-09-17 17:58:02,531 - backend.services.auth_service - INFO - Session deactivated: f0bff4f3-5393-4061-872e-91d2070c5551
+2025-09-17 17:58:02,535 - backend.services.auth_service - INFO - Session deactivated: ce1df69e-0ffb-406b-9f5e-2c5ca3ee4c1b
+2025-09-17 17:58:02,539 - backend.services.auth_service - INFO - Session deactivated: dc6613c1-fcda-45f6-836a-260ab23a22ad
+2025-09-17 17:58:02,543 - backend.services.auth_service - INFO - Session deactivated: f7be96dd-9296-475b-b258-8cf39a1f8eec
+2025-09-17 17:58:02,547 - backend.services.auth_service - INFO - Session deactivated: 550f3d00-f40f-4868-9eeb-e3d5d5cbe9e3
+2025-09-17 17:58:02,551 - backend.services.auth_service - INFO - Session deactivated: 5c79c485-26ee-4cfd-9052-ad1f66e20c9e
+2025-09-17 17:58:02,554 - backend.services.auth_service - INFO - Session deactivated: b3564b91-41a2-4f45-bcf8-d246227dd755
+2025-09-17 17:58:02,559 - backend.services.auth_service - INFO - Session deactivated: c4aeb7a8-ede2-4c5a-9cf2-dc6bdb6008da
+2025-09-17 17:58:02,563 - backend.services.auth_service - INFO - Session deactivated: ff35fb4b-6f33-4381-bc56-42a61f424445
+2025-09-17 17:58:02,567 - backend.services.auth_service - INFO - Session deactivated: 5e61664b-95e4-4a8e-bd2a-e9ddf4380f19
+2025-09-17 17:58:02,571 - backend.services.auth_service - INFO - Session deactivated: 94a5b4d1-1911-4318-9683-bbb494f5aceb
+2025-09-17 17:58:02,575 - backend.services.auth_service - INFO - Session deactivated: 539463e1-f355-4aa8-af5c-db83d205535b
+2025-09-17 17:58:02,579 - backend.services.auth_service - INFO - Session deactivated: ea327e94-090f-4f52-a567-a90a2970860c
+2025-09-17 17:58:02,582 - backend.services.auth_service - INFO - Session deactivated: 9d71452b-9b69-466a-b52b-fbcd20246ddc
+2025-09-17 17:58:02,587 - backend.services.auth_service - INFO - Session deactivated: 5bff3815-6c2a-40a4-8a38-9032ff9144c3
+2025-09-17 17:58:02,591 - backend.services.auth_service - INFO - Session deactivated: 14ba79ed-6d90-4151-a127-ab757f38347a
+2025-09-17 17:58:02,595 - backend.services.auth_service - INFO - Session deactivated: 663e6578-9f79-4472-b3f5-d04664f7c429
+2025-09-17 17:58:02,599 - backend.services.auth_service - INFO - Session deactivated: b13222dc-b165-42a4-8a97-b232f55f8d68
+2025-09-17 17:58:02,603 - backend.services.auth_service - INFO - Session deactivated: 6641875e-5239-4600-8b76-88f8b504de61
+2025-09-17 17:58:02,607 - backend.services.auth_service - INFO - Session deactivated: 28b1931f-b171-4fae-a550-a04c7caa2099
+2025-09-17 17:58:02,611 - backend.services.auth_service - INFO - Session deactivated: 7fba6448-d7dc-4d2b-9365-386280bbe45d
+2025-09-17 17:58:02,615 - backend.services.auth_service - INFO - Session deactivated: 68d261c3-106a-4506-aeee-f43e86e13e76
+2025-09-17 17:58:02,619 - backend.services.auth_service - INFO - Session deactivated: e7cde7af-c06f-4352-91fa-19ca905956cf
+2025-09-17 17:58:02,623 - backend.services.auth_service - INFO - Session deactivated: 52ea032c-1a2f-46ab-ac37-6df85934d4d1
+2025-09-17 17:58:02,627 - backend.services.auth_service - INFO - Session deactivated: db3b1ba6-3151-4fb9-8e96-a8f8cf47ddda
+2025-09-17 17:58:02,631 - backend.services.auth_service - INFO - Session deactivated: d64b9ec8-490d-4df8-8dba-b8cd32c9312e
+2025-09-17 17:58:02,635 - backend.services.auth_service - INFO - Session deactivated: 5001eb72-bd12-492d-9ce8-64cc3921f2d1
+2025-09-17 17:58:02,639 - backend.services.auth_service - INFO - Session deactivated: 29e0cbad-2632-43f4-a181-ad24d95c030e
+2025-09-17 17:58:02,643 - backend.services.auth_service - INFO - Session deactivated: 0ee3fada-2d4a-4685-876f-7258bcd74140
+2025-09-17 17:58:02,647 - backend.services.auth_service - INFO - Session deactivated: bc82dfef-3521-4276-ad31-4e3a3fa5d4d6
+2025-09-17 17:58:02,651 - backend.services.auth_service - INFO - Session deactivated: 8362b181-1f7f-464a-a352-3a08f89e1070
+2025-09-17 17:58:02,655 - backend.services.auth_service - INFO - Session deactivated: 0f7c23f4-654d-430d-bd3a-fc4ee182bc14
+2025-09-17 17:58:02,659 - backend.services.auth_service - INFO - Session deactivated: 52f41f55-bfd4-4723-a49a-7b50c806e73b
+2025-09-17 17:58:02,663 - backend.services.auth_service - INFO - Session deactivated: a595503c-59ea-4d18-9783-1ae6c8fb0690
+2025-09-17 17:58:02,667 - backend.services.auth_service - INFO - Session deactivated: e5ae9c0f-e261-4e3a-9e57-b03e4ccfd274
+2025-09-17 17:58:02,671 - backend.services.auth_service - INFO - Session deactivated: ecf1e7b4-7624-4e26-a689-9f6445330b88
+2025-09-17 17:58:02,675 - backend.services.auth_service - INFO - Session deactivated: 432fb05c-225a-4848-b4a0-37ce36575534
+2025-09-17 17:58:02,679 - backend.services.auth_service - INFO - Session deactivated: c15e204c-4698-4a6a-b70e-46e4e2a7c2d5
+2025-09-17 17:58:02,683 - backend.services.auth_service - INFO - Session deactivated: 2aa7b92d-b31e-483f-8c48-ce83ec2c5bca
+2025-09-17 17:58:02,687 - backend.services.auth_service - INFO - Session deactivated: 123a5dd2-a103-4aff-ae70-7e30cff09511
+2025-09-17 17:58:02,691 - backend.services.auth_service - INFO - Session deactivated: cc70d1ea-e429-47bd-a2c8-493f282a4a98
+2025-09-17 17:58:02,695 - backend.services.auth_service - INFO - Session deactivated: 02ffe4aa-da2f-4578-861a-57524e21eb4d
+2025-09-17 17:58:02,696 - backend.routes.auth_routes - INFO - Password reset successful for user: esa@si-gpt.com
+2025-09-17 17:58:22,705 - backend.routes.auth_routes - INFO - Password reset attempt
+2025-09-17 17:58:22,708 - backend.services.auth_service - WARNING - Invalid or expired password reset token: TkP1rpIKvJvccw3Jdx33haE1V3EiGyPGltlg0PN0V8
+2025-09-17 17:58:22,709 - backend.routes.auth_routes - WARNING - Invalid or expired password reset token
+2025-09-17 17:59:56,961 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-17 17:59:57,207 - backend.services.auth_service - INFO - User authenticated: esa@si-gpt.com
+2025-09-17 17:59:57,244 - backend.services.auth_service - INFO - Session created for user 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9: b4fdb461-4b03-4537-972f-89eabcc1ec69
+2025-09-17 17:59:57,246 - backend.routes.auth_routes - INFO - Login successful for user: esa@si-gpt.com
+2025-09-17 18:00:19,807 - backend.routes.auth_routes - INFO - Token refresh attempt
+2025-09-17 18:00:19,811 - backend.routes.auth_routes - ERROR - Refresh token error: name 'DBSession' is not defined
+2025-09-17 18:01:02,046 - main - INFO - Application shutdown initiated
+2025-09-17 18:01:02,047 - main - INFO - Directory monitoring stopped
+2025-09-17 18:01:02,047 - main - INFO - Application shutdown completed
+2025-09-17 18:01:02,049 - backend.routes.upf_routes - INFO - SSE connection cancelled for conversation_id: 84977e3b-1e0d-4ba1-9ce6-622b518fd2ee

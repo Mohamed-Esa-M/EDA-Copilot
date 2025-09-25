@@ -1,0 +1,272 @@
+2025-09-24 20:39:49,823 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmpq3z95hvg']
+2025-09-24 20:39:49,832 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-24 20:39:49,832 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-24 20:39:49,832 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-24_20-39-49.log
+2025-09-24 20:39:49,833 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-24 20:39:49,833 - main - INFO - Including authentication routes...
+2025-09-24 20:39:49,840 - main - INFO - Including UPF routes...
+2025-09-24 20:39:49,844 - main - INFO - Including chat routes...
+2025-09-24 20:39:49,851 - main - INFO - Including file routes...
+2025-09-24 20:39:49,852 - main - INFO - Including terminal routes...
+2025-09-24 20:39:49,854 - main - INFO - Including notification routes...
+2025-09-24 20:39:49,856 - main - INFO - Including notification routes...
+2025-09-24 20:39:49,857 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-24 20:39:53,412 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-24 20:39:53,414 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'upf3', 'upf2', 'vclp', 'upf1']
+2025-09-24 20:39:53,416 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-24 20:39:53,424 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-24 20:39:53,425 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-24 20:39:53,425 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-24 20:39:53,426 - main - INFO - Application startup sequence initiated
+2025-09-24 20:39:53,426 - main - INFO - Testing database connection...
+2025-09-24 20:39:53,434 - backend.models.base - INFO - Database connection successful
+2025-09-24 20:39:53,434 - main - INFO - Creating database tables...
+2025-09-24 20:39:53,439 - backend.models.base - INFO - Database tables created successfully
+2025-09-24 20:39:53,439 - main - INFO - Testing UPF Redis connection...
+2025-09-24 20:39:53,440 - main - INFO - UPF Redis connection successful
+2025-09-24 20:39:53,440 - main - INFO - Starting notification service...
+2025-09-24 20:39:53,440 - backend.services.notification_service - INFO - Starting notification service...
+2025-09-24 20:39:53,442 - backend.services.notification_service - INFO - Notification service started successfully.
+2025-09-24 20:39:53,442 - main - INFO - Application startup completed successfully
+2025-09-24 20:39:53,442 - main - INFO - Copilot is ready!
+2025-09-24 20:39:54,457 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:39:54,477 - backend.routes.notification_routes - INFO - WebSocket connection established for session_id: 06dde638-916c-4431-a557-ba78eada0547, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:39:54,477 - backend.services.notification_service - INFO - WebSocket connected for session: 06dde638-916c-4431-a557-ba78eada0547. Total connections: 1
+2025-09-24 20:42:34,185 - backend.routes.graph_routes - INFO - === GRAPH CHAT RESPONSE STARTED for query: ' provide me analysis over here ...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 20:42:34,187 - backend.routes.graph_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:42:34,200 - backend.routes.graph_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:42:34,230 - backend.routes.graph_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:42:34,258 - backend.routes.graph_routes - INFO - Retrieved chat history for conversation_id 15f11cd3-6b73-446e-94a0-093c7c2bf868: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}]
+2025-09-24 20:42:34,258 - backend.routes.graph_routes - INFO - Formatted conversation messages for prompt: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}]
+2025-09-24 20:42:34,263 - backend.services.upf_service - INFO - Searching UPF collection for query: ' provide me analysis over here ' with k=5
+2025-09-24 20:42:34,264 - backend.services.upf_service - INFO - RAG Query Details: length=31, terms=['provide', 'me', 'analysis', 'over', 'here']...
+2025-09-24 20:42:34,269 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-24 20:42:34,326 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-24 20:42:35,369 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.04s
+2025-09-24 20:42:35,370 - backend.services.upf_service - INFO - Total unique documents retrieved: 2
+2025-09-24 20:42:35,371 - backend.services.upf_service - INFO - Document 1: Score = 0.7221, Metadata: {}
+2025-09-24 20:42:35,371 - backend.services.upf_service - INFO - Content preview: Prasad Subbarao
+Venki Venkatesh
+Qi Wang
+Jon Worthington
+Louis Yu
+Accellera Systems Initiative
+Advanced Micro Devices (AMD)
+ARM, Ltd.
+Atrenta Inc.
+Broadcom Corporation
+Cadence Design Systems, Inc.
+Camb...
+2025-09-24 20:42:35,371 - backend.services.upf_service - INFO - Document 2: Score = 0.6964, Metadata: {}
+2025-09-24 20:42:35,371 - backend.services.upf_service - INFO - Content preview: 4.6 Power management .............................................................................................................................26  
+4.7 Supply states and power states .................
+2025-09-24 20:42:35,371 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query ' provide me analysis over here ': Average similarity score: 0.7093
+2025-09-24 20:42:35,373 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758726755.log
+2025-09-24 20:42:35,590 - backend.services.upf_service - INFO - Streaming ChatGPT model `gpt-4o-mini` for UPF task
+2025-09-24 20:42:37,717 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-24 20:42:47,936 - backend.routes.graph_routes - INFO - Flushed residual chunk for message_id: 5ceb54b1-094e-44a4-87da-e6542e465175
+2025-09-24 20:42:47,936 - backend.routes.upf_routes - INFO - Attempting to save assistant message: conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=189, message_text='Based on the provided graph data, here is a concis...'
+2025-09-24 20:42:47,947 - backend.routes.upf_routes - INFO - Assistant message saved successfully for conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=189
+2025-09-24 20:42:47,948 - backend.routes.graph_routes - INFO - Graph chat response completed for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:42:52,309 - backend.routes.notification_routes - INFO - WebSocket disconnected for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:42:52,309 - backend.services.notification_service - INFO - WebSocket disconnected for session: 06dde638-916c-4431-a557-ba78eada0547. Remaining connections: 0
+2025-09-24 20:42:52,418 - backend.routes.chat_routes - INFO - Session ID: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:42:52,418 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x7c861424ed70>
+2025-09-24 20:42:52,419 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-24 20:42:52,419 - backend.routes.chat_routes - INFO - Session: <Session(session_id=06dde638-916c-4431-a557-ba78eada0547, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-24 20:42:52,419 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:42:52,419 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:42:52,423 - backend.services.chat_service - INFO - Retrieved 54 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:42:52,424 - backend.routes.chat_routes - INFO - Successfully retrieved 54 chats
+2025-09-24 20:42:53,434 - backend.routes.terminal_routes - INFO - WebSocket disconnected for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:42:53,444 - backend.routes.chat_routes - INFO - Fetching available models for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:42:53,450 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-24 20:42:53,453 - backend.routes.chat_routes - INFO - Session ID: 06dde638-916c-4431-a557-ba78eada0547, Chat ID: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:42:53,453 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x7c85eaa4dc00>
+2025-09-24 20:42:53,454 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-24 20:42:53,454 - backend.routes.chat_routes - INFO - Session: <Session(session_id=06dde638-916c-4431-a557-ba78eada0547, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-24 20:42:53,454 - backend.services.chat_service - INFO - Fetching chat messages for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:42:53,455 - backend.services.chat_service - INFO - Chat found for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, stored session_id: fd040bc4-28a4-4644-b532-b720cd11070f
+2025-09-24 20:42:53,465 - backend.services.chat_service - INFO - Retrieved 205 messages for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:42:53,470 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-24 20:42:53,471 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:42:53,482 - backend.routes.notification_routes - INFO - WebSocket connection established for session_id: 06dde638-916c-4431-a557-ba78eada0547, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:42:53,483 - backend.services.notification_service - INFO - WebSocket connected for session: 06dde638-916c-4431-a557-ba78eada0547. Total connections: 1
+2025-09-24 20:42:53,490 - backend.routes.chat_routes - INFO - Session ID: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:42:53,490 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x7c85eaa4c760>
+2025-09-24 20:42:53,491 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-24 20:42:53,491 - backend.routes.chat_routes - INFO - Session: <Session(session_id=06dde638-916c-4431-a557-ba78eada0547, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-24 20:42:53,491 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:42:53,491 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:42:53,493 - backend.services.chat_service - INFO - Retrieved 54 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:42:53,493 - backend.routes.chat_routes - INFO - Successfully retrieved 54 chats
+2025-09-24 20:42:53,496 - backend.routes.terminal_routes - INFO - WebSocket authenticated for session_id: 06dde638-916c-4431-a557-ba78eada0547, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:42:54,557 - backend.routes.chat_routes - INFO - Fetching available models for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:42:54,563 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-24 20:42:54,572 - backend.routes.chat_routes - INFO - Session ID: 06dde638-916c-4431-a557-ba78eada0547, Chat ID: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:42:54,572 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x7c86141f5210>
+2025-09-24 20:42:54,572 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-24 20:42:54,573 - backend.routes.chat_routes - INFO - Session: <Session(session_id=06dde638-916c-4431-a557-ba78eada0547, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-24 20:42:54,573 - backend.services.chat_service - INFO - Fetching chat messages for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 20:42:54,574 - backend.services.chat_service - INFO - Chat found for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, stored session_id: fd040bc4-28a4-4644-b532-b720cd11070f
+2025-09-24 20:42:54,584 - backend.services.chat_service - INFO - Retrieved 205 messages for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:42:54,588 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-24 21:02:36,592 - backend.routes.upf_routes - INFO - === STREAM RESPONSE STARTED for query: ' how can i resolve the issue here if there is no i...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 21:02:36,592 - backend.routes.upf_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:02:36,600 - backend.routes.upf_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:02:36,629 - backend.routes.upf_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:02:36,656 - backend.routes.upf_routes - INFO - Retrieved chat history for conversation_id 15f11cd3-6b73-446e-94a0-093c7c2bf868: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}]
+2025-09-24 21:02:36,657 - backend.routes.upf_routes - INFO - Formatted conversation messages for prompt: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}]
+2025-09-24 21:02:36,660 - backend.services.upf_service - INFO - Searching UPF collection for query: ' how can i resolve the issue here if there is no issue just say `no violations` ' with k=5
+2025-09-24 21:02:36,660 - backend.services.upf_service - INFO - RAG Query Details: length=80, terms=['how', 'can', 'i', 'resolve', 'the', 'issue', 'here', 'if', 'there', 'is']...
+2025-09-24 21:02:36,663 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-24 21:02:36,722 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-24 21:02:37,784 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.06s
+2025-09-24 21:02:37,784 - backend.services.upf_service - INFO - Total unique documents retrieved: 2
+2025-09-24 21:02:37,786 - backend.services.upf_service - INFO - Document 1: Score = 0.5567, Metadata: {}
+2025-09-24 21:02:37,786 - backend.services.upf_service - INFO - Content preview: 6.22 save_upf .................................................................................................................. ................ 46
+6.23 set_design_top ........... ......................
+2025-09-24 21:02:37,786 - backend.services.upf_service - INFO - Document 2: Score = 0.5473, Metadata: {}
+2025-09-24 21:02:37,786 - backend.services.upf_service - INFO - Content preview: 6.5 bind_checker ............................................................................................................... ............ 28
+6.6 connect_supply_net ...................................
+2025-09-24 21:02:37,786 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query ' how can i resolve the issue here if there is no issue just say `no violations` ': Average similarity score: 0.5520
+2025-09-24 21:02:37,788 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758727957.log
+2025-09-24 21:02:37,790 - backend.services.upf_service - INFO - Streaming ChatGPT model `gpt-4o-mini` for UPF task
+2025-09-24 21:02:38,667 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-24 21:02:39,704 - backend.routes.upf_routes - INFO - Flushed residual chunk for message_id: b7831083-5deb-48a4-b1d1-2d2839379d73
+2025-09-24 21:02:39,704 - backend.routes.upf_routes - INFO - Attempting to save assistant message: conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=191, message_text='No violations....'
+2025-09-24 21:02:39,741 - backend.routes.upf_routes - INFO - Assistant message saved successfully for conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=191
+2025-09-24 21:02:39,744 - backend.routes.upf_routes - INFO - Stream response completed for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:03:10,548 - backend.routes.upf_routes - INFO - === STREAM RESPONSE STARTED for query: ' how can i resolve the issue here if there is no i...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 21:03:10,548 - backend.routes.upf_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:03:10,556 - backend.routes.upf_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:03:10,586 - backend.routes.upf_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:03:10,614 - backend.routes.upf_routes - INFO - Retrieved chat history for conversation_id 15f11cd3-6b73-446e-94a0-093c7c2bf868: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}]
+2025-09-24 21:03:10,614 - backend.routes.upf_routes - INFO - Formatted conversation messages for prompt: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}]
+2025-09-24 21:03:10,616 - backend.services.upf_service - INFO - Searching UPF collection for query: ' how can i resolve the issue here if there is no issue just say `no violations` ' with k=5
+2025-09-24 21:03:10,616 - backend.services.upf_service - INFO - RAG Query Details: length=80, terms=['how', 'can', 'i', 'resolve', 'the', 'issue', 'here', 'if', 'there', 'is']...
+2025-09-24 21:03:10,619 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-24 21:03:10,676 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-24 21:03:11,725 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.05s
+2025-09-24 21:03:11,725 - backend.services.upf_service - INFO - Total unique documents retrieved: 2
+2025-09-24 21:03:11,727 - backend.services.upf_service - INFO - Document 1: Score = 0.5567, Metadata: {}
+2025-09-24 21:03:11,727 - backend.services.upf_service - INFO - Content preview: 6.22 save_upf .................................................................................................................. ................ 46
+6.23 set_design_top ........... ......................
+2025-09-24 21:03:11,727 - backend.services.upf_service - INFO - Document 2: Score = 0.5473, Metadata: {}
+2025-09-24 21:03:11,727 - backend.services.upf_service - INFO - Content preview: 6.5 bind_checker ............................................................................................................... ............ 28
+6.6 connect_supply_net ...................................
+2025-09-24 21:03:11,727 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query ' how can i resolve the issue here if there is no issue just say `no violations` ': Average similarity score: 0.5520
+2025-09-24 21:03:11,728 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758727991.log
+2025-09-24 21:03:11,730 - backend.services.upf_service - INFO - Streaming ChatGPT model `gpt-4o-mini` for UPF task
+2025-09-24 21:03:12,469 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-24 21:03:13,543 - backend.routes.upf_routes - INFO - Flushed residual chunk for message_id: 59a52e60-6b08-44a8-ae56-12973fd6b88e
+2025-09-24 21:03:13,543 - backend.routes.upf_routes - INFO - Attempting to save assistant message: conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=193, message_text='No violations....'
+2025-09-24 21:03:13,552 - backend.routes.upf_routes - INFO - Assistant message saved successfully for conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=193
+2025-09-24 21:03:13,554 - backend.routes.upf_routes - INFO - Stream response completed for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:03:41,081 - backend.routes.upf_routes - INFO - === STREAM RESPONSE STARTED for query: ' how can i resolve the issue here if there is no i...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 21:03:41,082 - backend.routes.upf_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:03:41,089 - backend.routes.upf_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:03:41,095 - backend.routes.upf_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:03:41,096 - backend.routes.upf_routes - INFO - Retrieved chat history for conversation_id 15f11cd3-6b73-446e-94a0-093c7c2bf868: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}]
+2025-09-24 21:03:41,096 - backend.routes.upf_routes - INFO - Formatted conversation messages for prompt: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}]
+2025-09-24 21:03:41,097 - backend.services.upf_service - INFO - Searching UPF collection for query: ' how can i resolve the issue here if there is no issue just say `no violations` ' with k=5
+2025-09-24 21:03:41,097 - backend.services.upf_service - INFO - RAG Query Details: length=80, terms=['how', 'can', 'i', 'resolve', 'the', 'issue', 'here', 'if', 'there', 'is']...
+2025-09-24 21:03:41,100 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-24 21:03:41,156 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-24 21:03:41,195 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.04s
+2025-09-24 21:03:41,195 - backend.services.upf_service - INFO - Total unique documents retrieved: 2
+2025-09-24 21:03:42,199 - backend.services.upf_service - INFO - Document 1: Score = 0.5567, Metadata: {}
+2025-09-24 21:03:42,199 - backend.services.upf_service - INFO - Content preview: 6.22 save_upf .................................................................................................................. ................ 46
+6.23 set_design_top ........... ......................
+2025-09-24 21:03:42,200 - backend.services.upf_service - INFO - Document 2: Score = 0.5473, Metadata: {}
+2025-09-24 21:03:42,200 - backend.services.upf_service - INFO - Content preview: 6.5 bind_checker ............................................................................................................... ............ 28
+6.6 connect_supply_net ...................................
+2025-09-24 21:03:42,200 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query ' how can i resolve the issue here if there is no issue just say `no violations` ': Average similarity score: 0.5520
+2025-09-24 21:03:42,203 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758728022.log
+2025-09-24 21:03:42,205 - backend.services.upf_service - INFO - Streaming ChatGPT model `gpt-4o-mini` for UPF task
+2025-09-24 21:03:43,539 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-24 21:03:44,629 - backend.routes.upf_routes - INFO - Flushed residual chunk for message_id: 30b74338-a944-4954-ab55-541eb44a89fe
+2025-09-24 21:03:44,629 - backend.routes.upf_routes - INFO - Attempting to save assistant message: conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=195, message_text='No violations....'
+2025-09-24 21:03:44,663 - backend.routes.upf_routes - INFO - Assistant message saved successfully for conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=195
+2025-09-24 21:03:44,666 - backend.routes.upf_routes - INFO - Stream response completed for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:04:02,658 - backend.services.notification_service - INFO - Processing message: {'type': 'logs', 'timestamp': '2025-09-24T21:04:02.655976', 'total': 3, 'violations': [{'idx': 1, 'type': 'MissingLevelShifter', 'summary': "net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=A[2]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'A[2]', 'attributes': {}, 'string': "MissingLevelShifter : net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a2820> >"}, {'idx': 2, 'type': 'MissingLevelShifter', 'summary': "net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=A[3]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'A[3]', 'attributes': {}, 'string': "MissingLevelShifter : net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a3d50> >"}, {'idx': 3, 'type': 'MissingLevelShifter', 'summary': "net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=B[2]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'B[2]', 'attributes': {}, 'string': "MissingLevelShifter : net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a2460> >"}]}
+2025-09-24 21:04:02,659 - backend.services.notification_service - INFO - Updated latest_logs with 3 violations
+2025-09-24 21:04:02,659 - backend.services.notification_service - INFO - Broadcasting to all 1 sessions
+2025-09-24 21:04:02,660 - backend.services.notification_service - INFO - Sent to session 06dde638-916c-4431-a557-ba78eada0547: {'type': 'logs', 'timestamp': '2025-09-24T21:04:02.655976', 'total': 3, 'violations': [{'idx': 1, 'type': 'MissingLevelShifter', 'summary': "net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=A[2]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'A[2]', 'attributes': {}, 'string': "MissingLevelShifter : net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a2820> >"}, {'idx': 2, 'type': 'MissingLevelShifter', 'summary': "net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=A[3]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'A[3]', 'attributes': {}, 'string': "MissingLevelShifter : net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a3d50> >"}, {'idx': 3, 'type': 'MissingLevelShifter', 'summary': "net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'details': 'net=B[2]', 'domain': '', 'inst': '', 'pin': '', 'port': '', 'net': 'B[2]', 'attributes': {}, 'string': "MissingLevelShifter : net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", 'repr': "<dbapi.DBUPFViolation; proxy of <Swig Object of type 'DBUPFViolation *' at 0x7f16312a2460> >"}]}
+2025-09-24 21:04:10,276 - backend.routes.upf_routes - INFO - === STREAM RESPONSE STARTED for query: ' how can i resolve the issue here if there is no i...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 21:04:10,276 - backend.routes.upf_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:04:10,284 - backend.routes.upf_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:04:10,315 - backend.routes.upf_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:04:10,342 - backend.routes.upf_routes - INFO - Retrieved chat history for conversation_id 15f11cd3-6b73-446e-94a0-093c7c2bf868: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}]
+2025-09-24 21:04:10,343 - backend.routes.upf_routes - INFO - Formatted conversation messages for prompt: [{"role": "user", "content": " how can i resolve the issue here  "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " provide me analysis over here "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}, {"role": "user", "content": " how can i resolve the issue here if there is no issue just say `no violations` "}]
+2025-09-24 21:04:10,344 - backend.services.upf_service - INFO - Searching UPF collection for query: ' how can i resolve the issue here if there is no issue just say `no violations` ' with k=5
+2025-09-24 21:04:10,345 - backend.services.upf_service - INFO - RAG Query Details: length=80, terms=['how', 'can', 'i', 'resolve', 'the', 'issue', 'here', 'if', 'there', 'is']...
+2025-09-24 21:04:10,350 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-24 21:04:10,409 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-24 21:04:11,460 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.05s
+2025-09-24 21:04:11,461 - backend.services.upf_service - INFO - Total unique documents retrieved: 2
+2025-09-24 21:04:11,462 - backend.services.upf_service - INFO - Document 1: Score = 0.5567, Metadata: {}
+2025-09-24 21:04:11,462 - backend.services.upf_service - INFO - Content preview: 6.22 save_upf .................................................................................................................. ................ 46
+6.23 set_design_top ........... ......................
+2025-09-24 21:04:11,462 - backend.services.upf_service - INFO - Document 2: Score = 0.5473, Metadata: {}
+2025-09-24 21:04:11,462 - backend.services.upf_service - INFO - Content preview: 6.5 bind_checker ............................................................................................................... ............ 28
+6.6 connect_supply_net ...................................
+2025-09-24 21:04:11,462 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query ' how can i resolve the issue here if there is no issue just say `no violations` ': Average similarity score: 0.5520
+2025-09-24 21:04:11,464 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758728051.log
+2025-09-24 21:04:11,465 - backend.services.upf_service - INFO - Streaming ChatGPT model `gpt-4o-mini` for UPF task
+2025-09-24 21:04:12,210 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-24 21:04:17,710 - backend.routes.upf_routes - INFO - Attempting to save assistant message: conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=197, message_text='The violation logs indicate the following issues r...'
+2025-09-24 21:04:17,720 - backend.routes.upf_routes - INFO - Assistant message saved successfully for conversation_id=15f11cd3-6b73-446e-94a0-093c7c2bf868, order=197
+2025-09-24 21:04:17,721 - backend.routes.upf_routes - INFO - Stream response completed for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:04:32,013 - backend.services.terminal_service - INFO - WebSocket disconnected
+2025-09-24 21:04:32,014 - backend.routes.notification_routes - INFO - WebSocket disconnected for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 21:04:32,015 - backend.services.notification_service - INFO - WebSocket disconnected for session: 06dde638-916c-4431-a557-ba78eada0547. Remaining connections: 0
+2025-09-24 21:04:33,122 - backend.routes.terminal_routes - INFO - WebSocket disconnected for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 21:04:33,128 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 21:04:33,132 - backend.routes.notification_routes - INFO - WebSocket connection established for session_id: 06dde638-916c-4431-a557-ba78eada0547, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:04:33,132 - backend.services.notification_service - INFO - WebSocket connected for session: 06dde638-916c-4431-a557-ba78eada0547. Total connections: 1
+2025-09-24 21:04:33,143 - backend.routes.chat_routes - INFO - Session ID: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 21:04:33,143 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x7c85eaa6fcd0>
+2025-09-24 21:04:33,144 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-24 21:04:33,144 - backend.routes.chat_routes - INFO - Session: <Session(session_id=06dde638-916c-4431-a557-ba78eada0547, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-24 21:04:33,144 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:04:33,144 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:04:33,146 - backend.services.chat_service - INFO - Retrieved 54 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:04:33,146 - backend.routes.chat_routes - INFO - Successfully retrieved 54 chats
+2025-09-24 21:04:33,151 - backend.routes.terminal_routes - INFO - WebSocket authenticated for session_id: 06dde638-916c-4431-a557-ba78eada0547, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:04:33,193 - backend.routes.chat_routes - INFO - Session ID: 06dde638-916c-4431-a557-ba78eada0547, Chat ID: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:04:33,193 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x7c85eaad8be0>
+2025-09-24 21:04:33,194 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-24 21:04:33,194 - backend.routes.chat_routes - INFO - Session: <Session(session_id=06dde638-916c-4431-a557-ba78eada0547, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-24 21:04:33,194 - backend.services.chat_service - INFO - Fetching chat messages for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 21:04:33,195 - backend.services.chat_service - INFO - Chat found for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, stored session_id: fd040bc4-28a4-4644-b532-b720cd11070f
+2025-09-24 21:04:33,205 - backend.services.chat_service - INFO - Retrieved 213 messages for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:04:33,215 - backend.routes.chat_routes - INFO - Fetching available models for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 21:04:33,218 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-24 21:04:34,220 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-24 21:04:34,236 - backend.routes.chat_routes - INFO - Session ID: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 21:04:34,236 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x7c85eab5bdf0>
+2025-09-24 21:04:34,237 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-24 21:04:34,237 - backend.routes.chat_routes - INFO - Session: <Session(session_id=06dde638-916c-4431-a557-ba78eada0547, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-24 21:04:34,237 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:04:34,237 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:04:34,240 - backend.services.chat_service - INFO - Retrieved 54 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 21:04:34,240 - backend.routes.chat_routes - INFO - Successfully retrieved 54 chats
+2025-09-24 21:04:34,296 - backend.routes.chat_routes - INFO - Session ID: 06dde638-916c-4431-a557-ba78eada0547, Chat ID: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:04:34,296 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x7c85eaaf1720>
+2025-09-24 21:04:34,297 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-24 21:04:34,297 - backend.routes.chat_routes - INFO - Session: <Session(session_id=06dde638-916c-4431-a557-ba78eada0547, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-24 21:04:34,297 - backend.services.chat_service - INFO - Fetching chat messages for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 21:04:34,298 - backend.services.chat_service - INFO - Chat found for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, stored session_id: fd040bc4-28a4-4644-b532-b720cd11070f
+2025-09-24 21:04:34,308 - backend.services.chat_service - INFO - Retrieved 213 messages for chat_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 21:04:34,318 - backend.routes.chat_routes - INFO - Fetching available models for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 21:04:34,322 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-24 21:04:35,322 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-24 21:15:28,493 - backend.services.terminal_service - INFO - WebSocket disconnected
+2025-09-24 21:15:28,494 - backend.routes.notification_routes - INFO - WebSocket disconnected for session_id: 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 21:15:28,494 - backend.services.notification_service - INFO - WebSocket disconnected for session: 06dde638-916c-4431-a557-ba78eada0547. Remaining connections: 0
+2025-09-24 21:15:29,594 - main - INFO - Application shutdown initiated
+2025-09-24 21:15:29,594 - main - INFO - Stopping notification service...
+2025-09-24 21:15:29,594 - backend.services.notification_service - INFO - Stopping notification service...
+2025-09-24 21:15:29,595 - backend.services.notification_service - INFO - Notification service stopped.
+2025-09-24 21:15:29,595 - main - INFO - Application shutdown completed

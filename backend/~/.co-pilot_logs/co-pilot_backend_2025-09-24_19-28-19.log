@@ -1,0 +1,60 @@
+2025-09-24 19:28:19,156 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmpaogljjo7']
+2025-09-24 19:28:19,165 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-24 19:28:19,166 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-24 19:28:19,166 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-24_19-28-19.log
+2025-09-24 19:28:19,166 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-24 19:28:19,166 - main - INFO - Including authentication routes...
+2025-09-24 19:28:19,173 - main - INFO - Including UPF routes...
+2025-09-24 19:28:19,177 - main - INFO - Including chat routes...
+2025-09-24 19:28:19,184 - main - INFO - Including file routes...
+2025-09-24 19:28:19,186 - main - INFO - Including terminal routes...
+2025-09-24 19:28:19,188 - main - INFO - Including notification routes...
+2025-09-24 19:28:19,189 - main - INFO - Including notification routes...
+2025-09-24 19:28:19,191 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-24 19:28:23,691 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-24 19:28:23,694 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'upf3', 'upf2', 'vclp', 'upf1']
+2025-09-24 19:28:23,696 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-24 19:28:23,704 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-24 19:28:23,704 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-24 19:28:23,704 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-24 19:28:23,706 - main - INFO - Application startup sequence initiated
+2025-09-24 19:28:23,706 - main - INFO - Testing database connection...
+2025-09-24 19:28:23,715 - backend.models.base - INFO - Database connection successful
+2025-09-24 19:28:23,715 - main - INFO - Creating database tables...
+2025-09-24 19:28:23,721 - backend.models.base - INFO - Database tables created successfully
+2025-09-24 19:28:23,721 - main - INFO - Testing UPF Redis connection...
+2025-09-24 19:28:23,722 - main - INFO - UPF Redis connection successful
+2025-09-24 19:28:23,722 - main - INFO - Starting notification service...
+2025-09-24 19:28:23,722 - backend.services.notification_service - INFO - Starting notification service...
+2025-09-24 19:28:23,724 - backend.services.notification_service - INFO - Notification service started successfully.
+2025-09-24 19:28:23,724 - main - INFO - Application startup completed successfully
+2025-09-24 19:28:23,724 - main - INFO - Copilot is ready!
+2025-09-24 19:28:24,748 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 19:28:24,751 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-24 19:28:24,751 - backend.routes.notification_routes - ERROR - WebSocket authentication failed for session 06dde638-916c-4431-a557-ba78eada0547: Could not validate credentials
+2025-09-24 19:28:24,752 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 19:28:24,752 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-24 19:28:24,752 - backend.routes.notification_routes - ERROR - WebSocket authentication failed for session 06dde638-916c-4431-a557-ba78eada0547: Could not validate credentials
+2025-09-24 19:28:24,753 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 19:28:24,753 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-24 19:28:24,753 - backend.routes.notification_routes - ERROR - WebSocket authentication failed for session 06dde638-916c-4431-a557-ba78eada0547: Could not validate credentials
+2025-09-24 19:28:24,755 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 19:28:24,755 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-24 19:28:24,755 - backend.routes.notification_routes - ERROR - WebSocket authentication failed for session 06dde638-916c-4431-a557-ba78eada0547: Could not validate credentials
+2025-09-24 19:28:24,755 - backend.routes.notification_routes - INFO - Using query parameter token for session 06dde638-916c-4431-a557-ba78eada0547
+2025-09-24 19:28:24,756 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-24 19:28:24,756 - backend.routes.notification_routes - ERROR - WebSocket authentication failed for session 06dde638-916c-4431-a557-ba78eada0547: Could not validate credentials
+2025-09-24 19:32:56,808 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-24 19:32:56,822 - passlib.handlers.bcrypt - WARNING - (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2025-09-24 19:32:57,087 - backend.services.auth_service - INFO - User authenticated: esa@si-gpt.com
+2025-09-24 19:32:57,097 - backend.services.auth_service - INFO - Session created for user 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9: 21f6db1c-3250-44e0-9b5e-b0f0bd5caee9
+2025-09-24 19:32:57,098 - backend.routes.auth_routes - INFO - Login successful for user: esa@si-gpt.com
+2025-09-24 19:39:20,340 - main - INFO - Application shutdown initiated
+2025-09-24 19:39:20,340 - main - INFO - Stopping notification service...
+2025-09-24 19:39:20,340 - backend.services.notification_service - INFO - Stopping notification service...
+2025-09-24 19:39:20,341 - backend.services.notification_service - INFO - Notification service stopped.
+2025-09-24 19:39:20,341 - main - INFO - Application shutdown completed

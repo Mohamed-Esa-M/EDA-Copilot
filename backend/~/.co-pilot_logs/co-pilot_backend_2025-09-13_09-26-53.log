@@ -1,0 +1,83 @@
+2025-09-13 09:26:53,764 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmps4ly2t2u']
+2025-09-13 09:26:53,773 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-13 09:26:53,773 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-13 09:26:53,773 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-13_09-26-53.log
+2025-09-13 09:26:53,774 - main - INFO - Including authentication routes...
+2025-09-13 09:26:53,779 - main - INFO - Including UPF routes...
+2025-09-13 09:26:53,783 - main - INFO - Including chat routes...
+2025-09-13 09:26:53,789 - main - INFO - Including file routes...
+2025-09-13 09:26:53,791 - main - INFO - Including terminal routes...
+2025-09-13 09:26:53,793 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-13 09:26:57,382 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-13 09:26:57,384 - backend.services.rag_processor - INFO - Available Redis indexes: ['copilot_knowledge_base', 'upf', 'powermap', 'tcl', 'vclp']
+2025-09-13 09:26:57,386 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-13 09:26:57,394 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-13 09:26:57,394 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-13 09:26:57,394 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-13 09:26:57,396 - main - INFO - Application startup sequence initiated
+2025-09-13 09:26:57,396 - main - INFO - Testing database connection...
+2025-09-13 09:26:57,404 - backend.models.base - INFO - Database connection successful
+2025-09-13 09:26:57,404 - main - INFO - Creating database tables...
+2025-09-13 09:26:57,409 - backend.models.base - INFO - Database tables created successfully
+2025-09-13 09:26:57,409 - main - INFO - Testing UPF Redis connection...
+2025-09-13 09:26:57,410 - main - INFO - UPF Redis connection successful
+2025-09-13 09:26:57,411 - main - INFO - Directory monitoring started
+2025-09-13 09:26:57,411 - main - INFO - Application startup completed successfully
+2025-09-13 09:26:57,411 - main - INFO - Copilot is ready!
+2025-09-13 09:26:57,411 - main - INFO - Starting directory monitor for /home/esa/Documents/Copilot/backend, target file: /home/esa/Documents/Copilot/backend/upf_violations.log
+2025-09-13 09:26:57,424 - main - INFO - Updated violation summaries: ["net 'A[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'A[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'B[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'B[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'Sum[2]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'Sum[3]' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'Carry' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'Clock' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'Scan_clk' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'Scan_en' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'cg_en' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'gen_clk_mux' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'Carry1' connects domains with different primary supplies (e.g. 'PD_2' vs 'PD_1')", "net 'A[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'A[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Clock' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_clk' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'cg_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'gen_clk_mux' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry1' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", 'domain is switchable but has no retention rule']
+2025-09-13 09:26:57,424 - main - INFO - Initial processing of /home/esa/Documents/Copilot/backend/upf_violations.log completed
+2025-09-13 09:27:24,856 - backend.services.auth_service - WARNING - Invalid JWT token: Signature has expired.
+2025-09-13 09:27:24,856 - backend.services.auth_service - ERROR - Error in get_current_user: 401: Could not validate credentials
+2025-09-13 09:27:37,302 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-13 09:27:37,315 - passlib.handlers.bcrypt - WARNING - (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2025-09-13 09:27:37,578 - backend.services.auth_service - INFO - User authenticated: esa@si-gpt.com
+2025-09-13 09:27:37,614 - backend.services.auth_service - INFO - Session created for user 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9: 2d972912-8d44-488d-bfc9-4a80b9e27e8c
+2025-09-13 09:27:37,615 - backend.routes.auth_routes - INFO - Login successful for user: esa@si-gpt.com
+2025-09-13 09:27:45,974 - backend.routes.upf_routes - INFO - === STREAM RESPONSE STARTED for query: 'list me few cmds here...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-13 09:27:45,974 - backend.routes.upf_routes - INFO - Violation-related query detected: False
+2025-09-13 09:27:45,974 - backend.routes.upf_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-13 09:27:45,988 - backend.routes.upf_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-13 09:27:45,995 - backend.routes.upf_routes - INFO - User message saved for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-13 09:27:46,001 - backend.services.upf_service - INFO - Searching UPF collection for query: 'list me few cmds here' with k=5
+2025-09-13 09:27:46,001 - backend.services.upf_service - INFO - RAG Query Details: length=21, terms=['list', 'me', 'few', 'cmds', 'here']...
+2025-09-13 09:27:46,004 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-13 09:27:46,069 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-13 09:27:46,100 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.03s
+2025-09-13 09:27:46,100 - backend.services.upf_service - INFO - Total unique documents retrieved: 5
+2025-09-13 09:27:46,102 - backend.services.upf_service - INFO - Document 1: Score = 0.7677, Metadata: {}
+2025-09-13 09:27:46,102 - backend.services.upf_service - INFO - Content preview: string, looking for variable (strings started with $), command (strings between square brackets []), and 
+back-slash (strings contain \) substitution s. To use any of the special characters within des...
+2025-09-13 09:27:46,102 - backend.services.upf_service - INFO - Document 2: Score = 0.7604, Metadata: {}
+2025-09-13 09:27:46,102 - backend.services.upf_service - INFO - Content preview: called refinable commands. A refinable command may be invoked multiple times on the same object and 
+each invocation may add additional arguments to those specified in previous invocations. The argume...
+2025-09-13 09:27:46,102 - backend.services.upf_service - INFO - Document 3: Score = 0.7429, Metadata: {}
+2025-09-13 09:27:46,102 - backend.services.upf_service - INFO - Content preview: Format (UPF) concepts. For recommendations on how to use current constructs to replace legacy and 
+deprecated ones, see D.2. 
+D.1 Deprecated and legacy constructs 
+D.1.1 Introduction 
+The following su...
+2025-09-13 09:27:46,102 - backend.services.upf_service - INFO - Document 4: Score = 0.7027, Metadata: {}
+2025-09-13 09:27:46,102 - backend.services.upf_service - INFO - Content preview: Ken Albin Freescale 
+Dave Allen Atrenta
+Stephen Bailey Mentor Graphics UPF Workgroup Chair
+Karen Bartleson Synopsys
+Victor Berman Improv Systems, Inc.
+Frank Berntsen Nord ic Semiconductor
+John Biggs A...
+2025-09-13 09:27:46,102 - backend.services.upf_service - INFO - Document 5: Score = 0.6796, Metadata: {}
+2025-09-13 09:27:46,103 - backend.services.upf_service - INFO - Content preview: For example, in the following command, the keywords “create_power_domain” shall be 
+typed as it appears:
+create_power_domain domain_name
+italic The italic font represents user-defined variables. For e...
+2025-09-13 09:27:46,103 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query 'list me few cmds here': Average similarity score: 0.7307
+2025-09-13 09:27:46,104 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1757735866.log
+2025-09-13 09:27:46,105 - backend.services.upf_service - INFO - Context truncated to 3000 chars for token efficiency
+2025-09-13 09:27:46,324 - backend.routes.upf_routes - ERROR - LLM stream error: name 'SystemMessage' is not defined
+2025-09-13 09:28:38,201 - main - INFO - Application shutdown initiated
+2025-09-13 09:28:38,202 - main - INFO - Directory monitoring stopped
+2025-09-13 09:28:38,202 - main - INFO - Application shutdown completed

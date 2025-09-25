@@ -8,8 +8,6 @@ import { ProtectedRoute } from './components/auth/protectedRoute';
 import { Layout } from './components/layout/layout';
 import { Toaster } from './components/ui/toaster';
 import { useAuth } from './contexts/authContext';
-
-// Pages
 import Home from './pages/home';
 import Login from './pages/auth/login';
 import Register from './pages/auth/register';
@@ -45,19 +43,15 @@ const DashboardWithChatProvider = () => {
   );
 };
 
-// Create a separate component for routes that need router context
 const AppRoutes = () => {
   return (
     <Layout>
       <Routes>
-        {/* Public Routes */}
         <Route path="/" element={<Home />} />
         <Route path="/auth/login" element={<Login />} />
         <Route path="/auth/register" element={<Register />} />
         <Route path="/auth/forgotPassword" element={<ForgotPassword />} />
         <Route path="/auth/reset" element={<ResetPassword />} />
-
-        {/* Protected Routes */}
         <Route
           path="/:sessionId/chat"
           element={
@@ -90,8 +84,6 @@ const AppRoutes = () => {
             </ProtectedRoute>
           }
         />
-
-        {/* 404 Route */}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

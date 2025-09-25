@@ -1,0 +1,491 @@
+2025-09-18 12:04:00,349 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmpmmt2uwou']
+2025-09-18 12:04:00,358 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-18 12:04:00,358 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-18 12:04:00,358 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-18_12-04-00.log
+2025-09-18 12:04:00,358 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-18 12:04:00,358 - main - INFO - Including authentication routes...
+2025-09-18 12:04:00,365 - main - INFO - Including UPF routes...
+2025-09-18 12:04:00,369 - main - INFO - Including chat routes...
+2025-09-18 12:04:00,375 - main - INFO - Including file routes...
+2025-09-18 12:04:00,377 - main - INFO - Including terminal routes...
+2025-09-18 12:04:00,380 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-18 12:04:03,935 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-18 12:04:03,938 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'vclp']
+2025-09-18 12:04:03,942 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-18 12:04:03,954 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-18 12:04:03,954 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-18 12:04:03,954 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-18 12:04:03,955 - main - INFO - Application startup sequence initiated
+2025-09-18 12:04:03,955 - main - INFO - Testing database connection...
+2025-09-18 12:04:03,965 - backend.models.base - INFO - Database connection successful
+2025-09-18 12:04:03,965 - main - INFO - Creating database tables...
+2025-09-18 12:04:03,970 - backend.models.base - INFO - Database tables created successfully
+2025-09-18 12:04:03,970 - main - INFO - Testing UPF Redis connection...
+2025-09-18 12:04:03,971 - main - INFO - UPF Redis connection successful
+2025-09-18 12:04:03,972 - main - INFO - Directory monitoring started
+2025-09-18 12:04:03,972 - main - INFO - Application startup completed successfully
+2025-09-18 12:04:03,972 - main - INFO - Copilot is ready!
+2025-09-18 12:04:03,973 - main - INFO - Starting directory monitor for /home/esa/Documents/Copilot/backend, target file: /home/esa/Documents/Copilot/backend/upf_violations.log
+2025-09-18 12:04:03,988 - main - INFO - Updated violation summaries: ["net 'A[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'A[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'B[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[2]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Sum[3]' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Clock' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_clk' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Scan_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'cg_en' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'gen_clk_mux' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", "net 'Carry1' crosses domains where exactly one is switchable and the other is OFF/unknown (PD_1 -> PD_2), but no isolation cell is present", 'domain is switchable but has no retention rule']
+2025-09-18 12:04:03,988 - main - INFO - Initial processing of /home/esa/Documents/Copilot/backend/upf_violations.log completed
+2025-09-18 12:04:21,570 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-18 12:04:21,582 - passlib.handlers.bcrypt - WARNING - (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2025-09-18 12:04:21,847 - backend.services.auth_service - WARNING - Authentication failed for email: esa@si-gpt.com
+2025-09-18 12:04:21,847 - backend.routes.auth_routes - WARNING - Invalid credentials for: esa@si-gpt.com
+2025-09-18 12:04:35,536 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-18 12:04:35,782 - backend.services.auth_service - INFO - User authenticated: esa@si-gpt.com
+2025-09-18 12:04:35,796 - backend.services.auth_service - INFO - Session created for user 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9: 93279024-683a-42a1-a1aa-97fe4ea6b0c6
+2025-09-18 12:04:35,798 - backend.routes.auth_routes - INFO - Login successful for user: esa@si-gpt.com
+2025-09-18 12:04:35,933 - backend.routes.upf_routes - INFO - SSE connection requested for conversation_id: f6ce5b40-4f26-43d1-be05-8a9c313eb237
+2025-09-18 12:04:35,947 - backend.routes.chat_routes - INFO - Session ID: 93279024-683a-42a1-a1aa-97fe4ea6b0c6
+2025-09-18 12:04:35,947 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75d85e28d3c0>
+2025-09-18 12:04:35,947 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-18 12:04:35,947 - backend.routes.chat_routes - INFO - Session: <Session(session_id=93279024-683a-42a1-a1aa-97fe4ea6b0c6, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-18 12:04:35,948 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:35,948 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:35,951 - backend.services.chat_service - INFO - Retrieved 45 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:35,951 - backend.routes.chat_routes - INFO - Successfully retrieved 45 chats
+2025-09-18 12:04:35,952 - backend.routes.upf_routes - INFO - SSE subscribed to Redis channel: chat_progress_f6ce5b40-4f26-43d1-be05-8a9c313eb237
+2025-09-18 12:04:36,128 - backend.routes.chat_routes - INFO - Session ID: 93279024-683a-42a1-a1aa-97fe4ea6b0c6
+2025-09-18 12:04:36,129 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75d85e23d240>
+2025-09-18 12:04:36,129 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-18 12:04:36,129 - backend.routes.chat_routes - INFO - Session: <Session(session_id=93279024-683a-42a1-a1aa-97fe4ea6b0c6, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-18 12:04:36,129 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:36,129 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:36,131 - backend.services.chat_service - INFO - Retrieved 45 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:36,131 - backend.routes.chat_routes - INFO - Successfully retrieved 45 chats
+2025-09-18 12:04:40,006 - backend.routes.upf_routes - INFO - SSE connection cancelled for conversation_id: f6ce5b40-4f26-43d1-be05-8a9c313eb237
+2025-09-18 12:04:40,184 - backend.routes.chat_routes - INFO - Session ID: 93279024-683a-42a1-a1aa-97fe4ea6b0c6, Chat ID: 5041ad60-5600-433e-b42b-16144a11fbaf
+2025-09-18 12:04:40,184 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75d85e3e9ba0>
+2025-09-18 12:04:40,185 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-18 12:04:40,185 - backend.routes.chat_routes - INFO - Session: <Session(session_id=93279024-683a-42a1-a1aa-97fe4ea6b0c6, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-18 12:04:40,185 - backend.services.chat_service - INFO - Fetching chat messages for chat_id: 5041ad60-5600-433e-b42b-16144a11fbaf, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, session_id: 93279024-683a-42a1-a1aa-97fe4ea6b0c6
+2025-09-18 12:04:40,187 - backend.services.chat_service - INFO - Chat found for chat_id: 5041ad60-5600-433e-b42b-16144a11fbaf, stored session_id: 0e72e111-06a3-4433-a7f2-2ebafde51de9
+2025-09-18 12:04:40,192 - backend.services.chat_service - INFO - Retrieved 0 messages for chat_id: 5041ad60-5600-433e-b42b-16144a11fbaf
+2025-09-18 12:04:40,340 - backend.routes.chat_routes - INFO - Session ID: 93279024-683a-42a1-a1aa-97fe4ea6b0c6
+2025-09-18 12:04:40,340 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75d85e3e9d80>
+2025-09-18 12:04:40,341 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-18 12:04:40,341 - backend.routes.chat_routes - INFO - Session: <Session(session_id=93279024-683a-42a1-a1aa-97fe4ea6b0c6, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-18 12:04:40,341 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:40,341 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:40,343 - backend.services.chat_service - INFO - Retrieved 45 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:40,343 - backend.routes.chat_routes - INFO - Successfully retrieved 45 chats
+2025-09-18 12:04:40,406 - backend.routes.upf_routes - INFO - SSE connection requested for conversation_id: 5041ad60-5600-433e-b42b-16144a11fbaf
+2025-09-18 12:04:40,410 - backend.routes.upf_routes - INFO - SSE subscribed to Redis channel: chat_progress_5041ad60-5600-433e-b42b-16144a11fbaf
+2025-09-18 12:04:40,442 - backend.routes.chat_routes - INFO - Session ID: 93279024-683a-42a1-a1aa-97fe4ea6b0c6, Chat ID: 5041ad60-5600-433e-b42b-16144a11fbaf
+2025-09-18 12:04:40,442 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75d85e23ece0>
+2025-09-18 12:04:40,443 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-18 12:04:40,443 - backend.routes.chat_routes - INFO - Session: <Session(session_id=93279024-683a-42a1-a1aa-97fe4ea6b0c6, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-18 12:04:40,443 - backend.services.chat_service - INFO - Fetching chat messages for chat_id: 5041ad60-5600-433e-b42b-16144a11fbaf, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, session_id: 93279024-683a-42a1-a1aa-97fe4ea6b0c6
+2025-09-18 12:04:40,444 - backend.services.chat_service - INFO - Chat found for chat_id: 5041ad60-5600-433e-b42b-16144a11fbaf, stored session_id: 0e72e111-06a3-4433-a7f2-2ebafde51de9
+2025-09-18 12:04:40,446 - backend.services.chat_service - INFO - Retrieved 0 messages for chat_id: 5041ad60-5600-433e-b42b-16144a11fbaf
+2025-09-18 12:04:40,470 - backend.routes.chat_routes - INFO - Fetching available models for session_id: 93279024-683a-42a1-a1aa-97fe4ea6b0c6
+2025-09-18 12:04:40,476 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-18 12:04:40,477 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-18 12:04:40,485 - backend.routes.chat_routes - INFO - Session ID: 93279024-683a-42a1-a1aa-97fe4ea6b0c6
+2025-09-18 12:04:40,485 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75d85e23df60>
+2025-09-18 12:04:40,486 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-18 12:04:40,486 - backend.routes.chat_routes - INFO - Session: <Session(session_id=93279024-683a-42a1-a1aa-97fe4ea6b0c6, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-18 12:04:40,486 - backend.routes.chat_routes - INFO - Getting chat history for user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:40,486 - backend.services.chat_service - INFO - Fetching chat history for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:40,487 - backend.services.chat_service - INFO - Retrieved 45 chats for user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-18 12:04:40,488 - backend.routes.chat_routes - INFO - Successfully retrieved 45 chats
+2025-09-18 12:04:40,529 - backend.routes.chat_routes - INFO - Fetching available models for session_id: 93279024-683a-42a1-a1aa-97fe4ea6b0c6
+2025-09-18 12:04:40,532 - httpx - INFO - HTTP Request: GET http://127.0.0.1:11434/api/tags "HTTP/1.1 200 OK"
+2025-09-18 12:04:40,533 - backend.routes.chat_routes - INFO - Retrieved 4 models
+2025-09-18 12:04:40,572 - backend.routes.chat_routes - INFO - Session ID: 93279024-683a-42a1-a1aa-97fe4ea6b0c6, Chat ID: 5041ad60-5600-433e-b42b-16144a11fbaf
+2025-09-18 12:04:40,572 - backend.routes.chat_routes - INFO - DB Session: <sqlalchemy.orm.session.Session object at 0x75d85e22f340>
+2025-09-18 12:04:40,572 - backend.routes.chat_routes - INFO - User: <User(user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, email=esa@si-gpt.com)>
+2025-09-18 12:04:40,572 - backend.routes.chat_routes - INFO - Session: <Session(session_id=93279024-683a-42a1-a1aa-97fe4ea6b0c6, user_id=2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, type=web)>
+2025-09-18 12:04:40,573 - backend.services.chat_service - INFO - Fetching chat messages for chat_id: 5041ad60-5600-433e-b42b-16144a11fbaf, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, session_id: 93279024-683a-42a1-a1aa-97fe4ea6b0c6
+2025-09-18 12:04:40,573 - backend.services.chat_service - INFO - Chat found for chat_id: 5041ad60-5600-433e-b42b-16144a11fbaf, stored session_id: 0e72e111-06a3-4433-a7f2-2ebafde51de9
+2025-09-18 12:04:40,575 - backend.services.chat_service - INFO - Retrieved 0 messages for chat_id: 5041ad60-5600-433e-b42b-16144a11fbaf
+2025-09-18 12:04:47,082 - backend.routes.file_routes - INFO - Processing file upload for user undefined: WhatsApp Image 2025-09-18 at 12.02.30_3a9ef95e.jpg
+2025-09-18 12:04:47,089 - services.file_service - INFO - MinIO bucket exists: user-undefined
+2025-09-18 12:04:47,089 - services.file_service - INFO - Uploading file: 20250918_120447_WhatsApp Image 2025-09-18 at 12.02.30_3a9ef95e.jpg (type: image/jpeg, size: 68588 bytes)
+2025-09-18 12:04:47,097 - services.file_service - INFO - Successfully uploaded 20250918_120447_WhatsApp Image 2025-09-18 at 12.02.30_3a9ef95e.jpg to user-undefined
+2025-09-18 12:04:47,098 - services.file_service - INFO - Generated download link: http://localhost:9000/user-undefined/20250918_120447_WhatsApp%20Image%202025-09-18%20at%2012.02.30_3a9ef95e.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=8oZQJuZ%2F7MYNSZ9f%2F20250918%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250918T063447Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=beee09de57e20b0ba582d67621fdd6b8259644700b74c97028fed95c696d32d6
+2025-09-18 12:04:49,449 - backend.routes.upf_routes - INFO - Starting UPF generation for image: http://localhost:9000/user-undefined/20250918_120447_WhatsApp%20Image%202025-09-18%20at%2012.02.30_3a9ef95e.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=8oZQJuZ%2F7MYNSZ9f%2F20250918%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250918T063447Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=beee09de57e20b0ba582d67621fdd6b8259644700b74c97028fed95c696d32d6, conversation_id: 5041ad60-5600-433e-b42b-16144a11fbaf
+2025-09-18 12:04:49,458 - backend.routes.upf_routes - INFO - Running UPF generation graph with config: {"configurable": {"thread_id": "f22d8899-cedc-4dbb-9eea-0f66b38e959a"}}
+2025-09-18 12:04:49,464 - backend.services.upf_service - INFO - Input image_source: http://localhost:9000/user-undefined/20250918_120447_WhatsApp%20Image%202025-09-18%20at%2012.02.30_3a9ef95e.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=8oZQJuZ%2F7MYNSZ9f%2F20250918%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250918T063447Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=beee09de57e20b0ba582d67621fdd6b8259644700b74c97028fed95c696d32d6
+2025-09-18 12:04:49,464 - backend.services.upf_service - INFO - Extracting text from image: http://localhost:9000/user-undefined/20250918_120447_WhatsApp%20Image%202025-09-18%20at%2012.02.30_3a9ef95e.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=8oZQJuZ%2F7MYNSZ9f%2F20250918%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250918T063447Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=beee09de57e20b0ba582d67621fdd6b8259644700b74c97028fed95c696d32d6
+2025-09-18 12:04:49,755 - backend.services.upf_service - INFO - Extracted text length: 4
+2025-09-18 12:04:49,758 - backend.services.upf_service - INFO - OCR result: PD |
+2025-09-18 12:04:49,758 - backend.services.upf_service - INFO - Preprocessed OCR text: PD |
+2025-09-18 12:04:49,989 - backend.services.upf_service - INFO - Invoking ChatGPT model `gpt-4o-mini` for UPF task with stream=True
+2025-09-18 12:04:51,092 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-18 12:04:59,896 - backend.routes.upf_routes - INFO - GraphResponse: {"thread_id": "f22d8899-cedc-4dbb-9eea-0f66b38e959a", "run_status": "version_select", "extracted_text": "PD |", "summary": "### Structured Plan for UPF Generation\n\n1. **Top-level power domain**\n   - Define the primary power domain (PD) for the design.\n\n2. **Supply nets**\n   - Identify and specify the supply nets associated with the power domain.\n\n3. **Supply sets**\n   - Create supply sets that group the relevant supply nets for the power domain.\n\n4. **Power domain hierarchy**\n   - Establish the hierarchy of power domains, detailing parent-child relationships if applicable.\n\n5. **Power switches**\n   - Specify power switches that control the power state of the power domain.\n\n6. **Isolation constraints**\n   - Define isolation constraints to ensure proper isolation between power domains during power-down states.\n\n7. **Retention / state-behavior constraints**\n   - Identify and implement retention constraints to maintain state during power-down scenarios.\n\n8. **Level-shift / level-change constraints**\n   - Specify level-shift constraints to manage voltage level differences between power domains.\n\n9. **Power-state tables and transitions**\n   - Create power-state tables that outline the various power states and transitions for the power domain.\n\n10. **Supply-port attributes**\n    - Define attributes for supply ports, detailing their characteristics and behaviors.\n\n11. **Value Conversion Methods (VCMs)**\n    - Specify value conversion methods to handle data integrity across different power domains.\n\n12. **Refinable macros for IP reuse**\n    - Identify and create refinable macros that can be reused for intellectual property (IP) components.\n\n13. **Source / sink filters, name prefixes/suffixes**\n    - Implement source and sink filters, and establish naming conventions with appropriate prefixes and suffixes.\n\n14. **No vendor-specific extensions**\n    - Ensure that the UPF does not include any vendor-specific extensions to maintain portability.\n\n15. **Correct syntax & hierarchical paths**\n    - Validate that the UPF syntax is correct and that hierarchical paths are accurately defined.\n\n16. **Consistency with HDL netlist**\n    - Check for consistency between the UPF and the HDL netlist to ensure alignment.\n\n17. **Validation / linting**\n    - Perform validation and linting of the UPF to identify and correct any errors or inconsistencies.", "generated_upf": "", "issues": "", "timings": {"ocr_extraction": 0.2948589324951172, "model_plan": 9.889893293380737}, "progress_log": ["Node 1: OCR extraction completed", "Node 1: UPF Plan generated", "Node 1: OCR extraction completed", "Node 1: UPF Plan generated"], "current_stage": "planned"}
+2025-09-18 12:04:59,903 - backend.routes.upf_routes - INFO - Saved thread_id f22d8899-cedc-4dbb-9eea-0f66b38e959a to ConversationHistory for conversation_id 5041ad60-5600-433e-b42b-16144a11fbaf. Stored upf_data: {"thread_id": "f22d8899-cedc-4dbb-9eea-0f66b38e959a", "run_status": "version_select", "stage": "planned"}
+2025-09-18 12:05:05,225 - backend.routes.upf_routes - INFO - Resume request received: {'thread_id': 'f22d8899-cedc-4dbb-9eea-0f66b38e959a', 'selected_version': '2.1', 'fix_choice': None, 'conversation_id': UUID('5041ad60-5600-433e-b42b-16144a11fbaf')}
+2025-09-18 12:05:05,225 - backend.routes.upf_routes - INFO - Request field types - thread_id: <class 'str'>, conversation_id: <class 'uuid.UUID'>, selected_version: <class 'str'>, fix_choice: <class 'NoneType'>
+2025-09-18 12:05:05,225 - backend.routes.upf_routes - INFO - Resuming UPF generation for thread_id: f22d8899-cedc-4dbb-9eea-0f66b38e959a, conversation_id: 5041ad60-5600-433e-b42b-16144a11fbaf
+2025-09-18 12:05:05,233 - backend.routes.upf_routes - INFO - Found thread ID f22d8899-cedc-4dbb-9eea-0f66b38e959a in conversation ID 5041ad60-5600-433e-b42b-16144a11fbaf via message 4937f517-6d4a-4be5-99f4-4c020fff24cd
+2025-09-18 12:05:05,241 - backend.services.upf_service - INFO - Searching UPF collection for query: 'UPF 2.1 code examples for switches isolation level shifters VCMs refinable macros based on: ### Structured Plan for UPF Generation
+
+1. **Top-level power domain**
+   - Define the primary power domain (PD) for the design.
+
+2. **Supply nets**
+   - Identify and specify the supply nets associated with the power domain.
+
+3. **Supply sets**
+   - Create supply sets that group the relevant supply nets for the power domain.
+
+4. **Power domain hierarchy**
+   - Establish the hierarchy of power domains, detailing parent-child relationships if applicable.
+
+5. **Power switches**
+   - Specify power switches that control the power state of the power domain.
+
+6. **Isolation constraints**
+   - Define isolation constraints to ensure proper isolation between power domains during power-down states.
+
+7. **Retention / state-behavior constraints**
+   - Identify and implement retention constraints to maintain state during power-down scenarios.
+
+8. **Level-shift / level-change constraints**
+   - Specify level-shift constraints to manage voltage level differences between power domains.
+
+9. **Power-state tables and transitions**
+   - Create power-state tables that outline the various power states and transitions for the power domain.
+
+10. **Supply-port attributes**
+    - Define attributes for supply ports, detailing their characteristics and behaviors.
+
+11. **Value Conversion Methods (VCMs)**
+    - Specify value conversion methods to handle data integrity across different power domains.
+
+12. **Refinable macros for IP reuse**
+    - Identify and create refinable macros that can be reused for intellectual property (IP) components.
+
+13. **Source / sink filters, name prefixes/suffixes**
+    - Implement source and sink filters, and establish naming conventions with appropriate prefixes and suffixes.
+
+14. **No vendor-specific extensions**
+    - Ensure that the UPF does not include any vendor-specific extensions to maintain portability.
+
+15. **Correct syntax & hierarchical paths**
+    - Validate that the UPF syntax is correct and that hierarchical paths are accurately defined.
+
+16. **Consistency with HDL netlist**
+    - Check for consistency between the UPF and the HDL netlist to ensure alignment.
+
+17. **Validation / linting**
+    - Perform validation and linting of the UPF to identify and correct any errors or inconsistencies.' with k=5
+2025-09-18 12:05:05,241 - backend.services.upf_service - INFO - RAG Query Details: length=2332, terms=['UPF', '2.1', 'code', 'examples', 'for', 'switches', 'isolation', 'level', 'shifters', 'VCMs']...
+2025-09-18 12:05:05,244 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-18 12:05:05,299 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-18 12:05:05,409 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.11s
+2025-09-18 12:05:05,409 - backend.services.upf_service - INFO - Total unique documents retrieved: 4
+2025-09-18 12:05:05,410 - backend.services.upf_service - INFO - Document 1: Score = 0.2157, Metadata: {}
+2025-09-18 12:05:05,410 - backend.services.upf_service - INFO - Content preview: IEEE Std 1801-2015 
+IEEE Standard for Design and Verification of Low-Power, Energy-Aware Electronic Systems 
+ 
+Copyright © 2016 IEEE. All rights reserved. 
+239 
+The object of upfPowerSwitchT class is ...
+2025-09-18 12:05:05,410 - backend.services.upf_service - INFO - Document 2: Score = 0.2086, Metadata: {}
+2025-09-18 12:05:05,411 - backend.services.upf_service - INFO - Content preview: Accellera UPF-1.0 (2007)
+Navigation:
+- set_scope
+- set_design_top
+Supply Nets:
+- create_supply_port
+- create_supply_net
+- connect_supply_net
+- create_power_switch
+Power States:
+- add_port_state
+- crea...
+2025-09-18 12:05:05,411 - backend.services.upf_service - INFO - Document 3: Score = 0.1883, Metadata: {}
+2025-09-18 12:05:05,411 - backend.services.upf_service - INFO - Content preview: IEEE 1801-2013 (UPF-2.1)
+Navigation:
+- set_scope
+- set_design_top
+Supply Nets:
+- create_supply_port
+- create_supply_net
+- connect_supply_net
+- create_power_switch
+Power States:
+- add_port_state
+- crea...
+2025-09-18 12:05:05,411 - backend.services.upf_service - INFO - Document 4: Score = 0.1867, Metadata: {}
+2025-09-18 12:05:05,411 - backend.services.upf_service - INFO - Content preview: IEEE 1801-2009 (UPF-2.0)
+Navigation:
+- set_scope
+- set_design_top
+Supply Nets:
+- create_supply_port
+- create_supply_net
+- connect_supply_net
+- create_power_switch
+Power States:
+- add_port_state
+- crea...
+2025-09-18 12:05:05,411 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query 'UPF 2.1 code examples for switches isolation level shifters VCMs refinable macros based on: ### Structured Plan for UPF Generation
+
+1. **Top-level power domain**
+   - Define the primary power domain (PD) for the design.
+
+2. **Supply nets**
+   - Identify and specify the supply nets associated with the power domain.
+
+3. **Supply sets**
+   - Create supply sets that group the relevant supply nets for the power domain.
+
+4. **Power domain hierarchy**
+   - Establish the hierarchy of power domains, detailing parent-child relationships if applicable.
+
+5. **Power switches**
+   - Specify power switches that control the power state of the power domain.
+
+6. **Isolation constraints**
+   - Define isolation constraints to ensure proper isolation between power domains during power-down states.
+
+7. **Retention / state-behavior constraints**
+   - Identify and implement retention constraints to maintain state during power-down scenarios.
+
+8. **Level-shift / level-change constraints**
+   - Specify level-shift constraints to manage voltage level differences between power domains.
+
+9. **Power-state tables and transitions**
+   - Create power-state tables that outline the various power states and transitions for the power domain.
+
+10. **Supply-port attributes**
+    - Define attributes for supply ports, detailing their characteristics and behaviors.
+
+11. **Value Conversion Methods (VCMs)**
+    - Specify value conversion methods to handle data integrity across different power domains.
+
+12. **Refinable macros for IP reuse**
+    - Identify and create refinable macros that can be reused for intellectual property (IP) components.
+
+13. **Source / sink filters, name prefixes/suffixes**
+    - Implement source and sink filters, and establish naming conventions with appropriate prefixes and suffixes.
+
+14. **No vendor-specific extensions**
+    - Ensure that the UPF does not include any vendor-specific extensions to maintain portability.
+
+15. **Correct syntax & hierarchical paths**
+    - Validate that the UPF syntax is correct and that hierarchical paths are accurately defined.
+
+16. **Consistency with HDL netlist**
+    - Check for consistency between the UPF and the HDL netlist to ensure alignment.
+
+17. **Validation / linting**
+    - Perform validation and linting of the UPF to identify and correct any errors or inconsistencies.': Average similarity score: 0.1998
+2025-09-18 12:05:05,412 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758177305.log
+2025-09-18 12:05:05,413 - backend.services.upf_service - INFO - Context truncated to 3000 chars for token efficiency
+2025-09-18 12:05:05,415 - backend.services.upf_service - INFO - Invoking ChatGPT model `gpt-4o-mini` for UPF task with stream=True
+2025-09-18 12:05:06,245 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-18 12:05:17,255 - backend.services.upf_service - INFO - UPF Validation: Validation passed: No basic syntax errors found.
+2025-09-18 12:05:17,265 - backend.services.upf_service - INFO - Node 3: Entered with state: {'messages': [], 'image_source': 'http://localhost:9000/user-undefined/20250918_120447_WhatsApp%20Image%202025-09-18%20at%2012.02.30_3a9ef95e.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=8oZQJuZ%2F7MYNSZ9f%2F20250918%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250918T063447Z&X-Amz-Expires=604800&X-Amz-SignedHeaders=host&X-Amz-Signature=beee09de57e20b0ba582d67621fdd6b8259644700b74c97028fed95c696d32d6', 'extracted_text': 'PD |', 'summary': '### Structured Plan for UPF Generation\n\n1. **Top-level power domain**\n   - Define the primary power domain (PD) for the design.\n\n2. **Supply nets**\n   - Identify and specify the supply nets associated with the power domain.\n\n3. **Supply sets**\n   - Create supply sets that group the relevant supply nets for the power domain.\n\n4. **Power domain hierarchy**\n   - Establish the hierarchy of power domains, detailing parent-child relationships if applicable.\n\n5. **Power switches**\n   - Specify power switches that control the power state of the power domain.\n\n6. **Isolation constraints**\n   - Define isolation constraints to ensure proper isolation between power domains during power-down states.\n\n7. **Retention / state-behavior constraints**\n   - Identify and implement retention constraints to maintain state during power-down scenarios.\n\n8. **Level-shift / level-change constraints**\n   - Specify level-shift constraints to manage voltage level differences between power domains.\n\n9. **Power-state tables and transitions**\n   - Create power-state tables that outline the various power states and transitions for the power domain.\n\n10. **Supply-port attributes**\n    - Define attributes for supply ports, detailing their characteristics and behaviors.\n\n11. **Value Conversion Methods (VCMs)**\n    - Specify value conversion methods to handle data integrity across different power domains.\n\n12. **Refinable macros for IP reuse**\n    - Identify and create refinable macros that can be reused for intellectual property (IP) components.\n\n13. **Source / sink filters, name prefixes/suffixes**\n    - Implement source and sink filters, and establish naming conventions with appropriate prefixes and suffixes.\n\n14. **No vendor-specific extensions**\n    - Ensure that the UPF does not include any vendor-specific extensions to maintain portability.\n\n15. **Correct syntax & hierarchical paths**\n    - Validate that the UPF syntax is correct and that hierarchical paths are accurately defined.\n\n16. **Consistency with HDL netlist**\n    - Check for consistency between the UPF and the HDL netlist to ensure alignment.\n\n17. **Validation / linting**\n    - Perform validation and linting of the UPF to identify and correct any errors or inconsistencies.', 'rag_context': 'Document 1 (Score: 0.2157):\nIEEE Std 1801-2015 \nIEEE Standard for Design and Verification of Low-Power, Energy-Aware Electronic Systems \n \nCopyright © 2016 IEEE. All rights reserved. \n239 \nThe object of upfPowerSwitchT class is created when create_power_switch command is executed.  \nThe following properties comprise the child namespaces: \na) upf_supply_set_handles \nb) upf_output_supply_port \nc) upf_input_supply_ports \nd) upf_control_ports \ne) upf_ack_ports \nf) upf_sw_states \nExamples \nUPF source: test.upf \n80 create_power_switch sw1 \\ \n81    -output_supply_port {vout vdd_sw} \\ \n82    -input_supply_port {vin vdd} \\ \n83    -control_port {ss_ctrl sw_en} \\ \n84    -on_state {ss_on vin {ss_ctrl}} \\ \n85    -off_state {ss_off {!ss_ctrl}}   \nObject definition \nHandle ID /top/dut_i/sw1 \nProperties Value \nupf_name sw1 \nupf_parent /top/dut_i \nupf_file test.upf \nupf_line 80 \nupf_creation_scope /top/dut_i \nupf_output_supply_port /top/dut_i/sw1/vout \nupf_input_supply_ports {/top/dut_i/sw1/vin}\n\nDocument 2 (Score: 0.2086):\nAccellera UPF-1.0 (2007)\nNavigation:\n- set_scope\n- set_design_top\nSupply Nets:\n- create_supply_port\n- create_supply_net\n- connect_supply_net\n- create_power_switch\nPower States:\n- add_port_state\n- create_pst\n- add_pst_state\nPower Domains:\n- create_power_domain\n- set_domain_supply_net\nCode Management:\n- upf_version\n- load_upf\n- save_upf\nHDL Interface:\n- bind_checker\n- create_hdl2upf_vct\n- create_upf2hdl_vct\nStrategies:\n- set_retention\n- set_retention_control\n- set_isolation\n- set_isolation_control\n- set_level_shifter\nImplementation:\n- map_retention_cell\n- map_isolation_cell\n- map_level_shifter_cell\n- map_power_switch_cell\nKey:\n- Accellera UPF-1.0 (2007)\n3 March 2014Using UPF for Low Power Design and Verification 30© 2014 Mentor Graphics\n\nDocument 3 (Score: 0.1883):\nIEEE 1801-2013 (UPF-2.1)\nNavigation:\n- set_scope\n- set_design_top\nSupply Nets:\n- create_supply_port\n- create_supply_net\n- connect_supply_net\n- create_power_switch\nPower States:\n- add_port_state\n- create_pst\n- add_pst_state\n- add_power_state\n- describe_state_transition\nSimstates:\n- add_power_state\n- set_simstate_behavior\nPower Domains:\n- create_power_domain\n- set_domain_supply_net\n- create_composite_domain\nCode Management:\n- upf_version\n- load_upf\n- save_upf\n- load_upf_protected\n- load_simstate_behavior\n- find_objects\n- begin_power_model\n- end_power_model\n- apply_power_model\nHDL Interface:\n- bind_checker\n- create_hdl2upf_vct\n- create_upf2hdl_vct\nStrategies:\n- set_repeater\n- set_retention_elements\n- set_retention\n- set_retention_control\n- set_isolation\n- set_isolation_control\n- set_level_shifter\nAttributes:\n- set_port_attributes\n- set_design_attributes\n- HDL and Liberty attributes\nSupply Sets:\n- create_supply_set\n- supply set handles\n- associate_supply_set\n- connect_supply_set\n\nDocument 4 (Score: 0.1867):\nIEEE 1801-2009 (UPF-2.0)\nNavigation:\n- set_scope\n- set_design_top\nSupply Nets:\n- create_supply_port\n- create_supply_net\n- connect_supply_net\n- create_power_switch\nPower States:\n- add_p... [truncated]', 'generated_upf': '```upf\nupf_version 2.1\n\n# 1. Top-level power domain\ncreate_power_domain PD_top\n    -supply_net vdd\n    -supply_net gnd\n\n# 2. Supply nets\ncreate_supply_net vdd\ncreate_supply_net gnd\n\n# 3. Supply sets\ncreate_supply_set supply_set_top\n    -supply_net vdd\n    -supply_net gnd\n\n# 4. Power domain hierarchy\ncreate_composite_domain PD_sub\n    -parent PD_top\n    -supply_set supply_set_top\n\n# 5. Power switches\ncreate_power_switch sw1\n    -output_supply_port {vout vdd_sw}\n    -input_supply_port {vin vdd}\n    -control_port {ss_ctrl sw_en}\n    -on_state {ss_on vin {ss_ctrl}}\n    -off_state {ss_off {!ss_ctrl}}\n\n# 6. Isolation constraints\nset_isolation PD_sub\n    -isolation_control {iso_ctrl}\n    -isolation_state {iso_on}\n\n# 7. Retention / state-behavior constraints\nset_retention PD_sub\n    -retention_control {ret_ctrl}\n    -retention_state {ret_on}\n\n# 8. Level-shift / level-change constraints\nset_level_shifter PD_sub\n    -level_shifter {level_shift_ctrl}\n\n# 9. Power-state tables and transitions\ncreate_pst pst_top\n    -add_power_state {active}\n    -add_power_state {sleep}\n    -describe_state_transition {active -> sleep}\n    -describe_state_transition {sleep -> active}\n\n# 10. Supply-port attributes\nset_port_attributes vdd\n    -attribute_name "voltage"\n    -attribute_value "1.0V"\n\n# 11. Value Conversion Methods (VCMs)\ncreate_vcm vcm_top\n    -source_port {src_port}\n    -sink_port {sink_port}\n    -conversion_method "method_name"\n\n# 12. Refinable macros for IP reuse\ncreate_refinable_macro macro_ip\n    -parameters {param1 param2}\n    -body "macro_body"\n\n# 13. Source / sink filters, name prefixes/suffixes\nset_source_filter {source_filter_name}\nset_sink_filter {sink_filter_name}\n\n# 14. No vendor-specific extensions\n# Ensure no vendor-specific extensions are included.\n\n# 15. Correct syntax & hierarchical paths\n# Validate syntax and paths.\n\n# 16. Consistency with HDL netlist\n# Check for consistency with HDL netlist.\n\n# 17. Validation / linting\n# Perform validation and linting of the UPF.\n```', 'issues': '', 'needs_fix': False, 'current_stage': 'upf_generated', 'model_name': 'gpt-4o-mini', 'selected_version': '2.1', 'timings': {'ocr_extraction': 0.2948589324951172, 'model_plan': 9.889893293380737, 'rag_search': 0.17412281036376953, 'model_generate_upf': 11.835636138916016}, 'run_status': 'version_select', 'progress_log': ['Node 1: OCR extraction completed', 'Node 1: UPF Plan generated', 'Node 1: OCR extraction completed', 'Node 1: UPF Plan generated', 'Node 2: UPF RAG search completed', 'Node 2: UPF code generated', 'Node 2: Validation result: Validation passed: No basic syntax errors found.', 'Node 1: OCR extraction completed', 'Node 1: UPF Plan generated', 'Node 1: OCR extraction completed', 'Node 1: UPF Plan generated', 'Node 2: UPF RAG search completed', 'Node 2: UPF code generated', 'Node 2: Validation result: Validation passed: No basic syntax errors found.'], 'thread_id': 'f22d8899-cedc-4dbb-9eea-0f66b38e959a', 'conversation_id': '5041ad60-5600-433e-b42b-16144a11fbaf'}
+2025-09-18 12:05:17,267 - backend.services.upf_service - INFO - Node 3: skip_validation=False, generated_upf_length=2000
+2025-09-18 12:05:17,267 - backend.services.upf_service - INFO - Searching UPF collection for query: 'Identify syntactic and logical errors in UPF code for: ```upf
+upf_version 2.1
+
+# 1. Top-level power domain
+create_power_domain PD_top
+    -supply_net vdd
+    -supply_net gnd
+
+# 2. Supply nets
+create_supply_net vdd
+create_supply_net gnd
+
+# 3. Supply sets
+create_supply_set supply_set_top
+    -supply_net vdd
+    -supply_net gnd
+
+# 4. Power domain hierarchy
+create_composite_domain PD_sub
+    -parent PD_top
+    -supply_set supply_set_top
+
+# 5. Power switches
+create_power_switch sw1
+    -output_supply_port {vout vdd_sw}
+    -input_supply_port {vin vdd}
+    -control_port {ss_ctrl sw_en}
+    -on_state {ss_on vin {ss_ctrl}}
+    -off_state {ss_off {!ss_ctrl}}
+
+# 6. Isolation constraints
+set_isolation PD_sub
+    -isolation_control {iso_ctrl}
+    -isolation_state {iso_on}
+
+# 7. Retention / state-behavior constraints
+set_retention PD_sub
+    -retention_control {ret_ctrl}
+    -retention_state {ret_on}
+
+# 8. Level-shift / level-change constraints
+set_level_shifter PD_sub
+    -level_shifter {level_shift_ctrl}
+
+# 9. Power-state tables and transitions
+create_pst pst_top
+    -add_power_state {active}
+    -add_power_state {sleep}
+    -describe_state_transition {active -> sleep}
+    -describe_state_transition {sleep -> active}
+
+# 10. Supply-port attributes
+set_port_attributes vdd
+    -attribute_name "voltage"
+    -attribute_value "1.0V"
+
+# 11. Value Conversion Methods (VCMs)
+create_vcm vcm_top
+    -source_port {src_port}
+    -sink_port {sink_port}
+    -conversion_method "method_name"
+
+# 12. Refinable macros for IP reuse
+create_refinable_macro macro_ip
+    -parameters {param1 param2}
+    -body "macro_body"
+
+# 13. Source / sink filters, name prefixes/suffixes
+set_source_filter {source_filter_name}
+set_sink_filter {sink_filter_name}
+
+# 14. No vendor-specific extensions
+# Ensure no vendor-specific extensions are included.
+
+# 15. Correct syntax & hierarchical paths
+# Validate syntax and paths.
+
+# 16. Consistency with HDL netlist
+# Check for consistency with HDL netlist.
+
+# 17. Validation / linting
+# Perform validation and linting of the UPF.
+```' with k=5
+2025-09-18 12:05:17,268 - backend.services.upf_service - INFO - RAG Query Details: length=2055, terms=['Identify', 'syntactic', 'and', 'logical', 'errors', 'in', 'UPF', 'code', 'for:', '```upf']...
+2025-09-18 12:05:17,270 - backend.services.upf_service - INFO - Redis connection successful
+2025-09-18 12:05:17,323 - redisvl.index.index - INFO - Index already exists, not overwriting.
+2025-09-18 12:05:17,439 - backend.services.upf_service - INFO - RAG Similarity Search Time: 0.11s
+2025-09-18 12:05:17,439 - backend.services.upf_service - INFO - Total unique documents retrieved: 3
+2025-09-18 12:05:17,441 - backend.services.upf_service - INFO - Document 1: Score = 0.2957, Metadata: {}
+2025-09-18 12:05:17,441 - backend.services.upf_service - INFO - Content preview: upf_creation_scope upfBaseHdlT The HDL scope in which the object was created 
+upf_effective_extents upfExtentT The upfExtentT object that points to the first element in the list 
+resulting from -insta...
+2025-09-18 12:05:17,441 - backend.services.upf_service - INFO - Document 2: Score = 0.2936, Metadata: {}
+2025-09-18 12:05:17,441 - backend.services.upf_service - INFO - Content preview: //       values.
+  //
+  // Tools implementing this package may optimize the supply data
+  // type as long as the 2 items above are preserved and the
+  // supply value set and get routines are supporte...
+2025-09-18 12:05:17,441 - backend.services.upf_service - INFO - Document 3: Score = 0.2926, Metadata: {}
+2025-09-18 12:05:17,441 - backend.services.upf_service - INFO - Content preview: IEEE Std 1801-2015 
+IEEE Standard for Design and Verification of Low-Power, Energy-Aware Electronic Systems 
+ 
+Copyright © 2016 IEEE. All rights reserved. 
+273 
+ object_handle is not present in the i...
+2025-09-18 12:05:17,441 - backend.services.upf_service - INFO - RAG Accuracy Metrics for query 'Identify syntactic and logical errors in UPF code for: ```upf
+upf_version 2.1
+
+# 1. Top-level power domain
+create_power_domain PD_top
+    -supply_net vdd
+    -supply_net gnd
+
+# 2. Supply nets
+create_supply_net vdd
+create_supply_net gnd
+
+# 3. Supply sets
+create_supply_set supply_set_top
+    -supply_net vdd
+    -supply_net gnd
+
+# 4. Power domain hierarchy
+create_composite_domain PD_sub
+    -parent PD_top
+    -supply_set supply_set_top
+
+# 5. Power switches
+create_power_switch sw1
+    -output_supply_port {vout vdd_sw}
+    -input_supply_port {vin vdd}
+    -control_port {ss_ctrl sw_en}
+    -on_state {ss_on vin {ss_ctrl}}
+    -off_state {ss_off {!ss_ctrl}}
+
+# 6. Isolation constraints
+set_isolation PD_sub
+    -isolation_control {iso_ctrl}
+    -isolation_state {iso_on}
+
+# 7. Retention / state-behavior constraints
+set_retention PD_sub
+    -retention_control {ret_ctrl}
+    -retention_state {ret_on}
+
+# 8. Level-shift / level-change constraints
+set_level_shifter PD_sub
+    -level_shifter {level_shift_ctrl}
+
+# 9. Power-state tables and transitions
+create_pst pst_top
+    -add_power_state {active}
+    -add_power_state {sleep}
+    -describe_state_transition {active -> sleep}
+    -describe_state_transition {sleep -> active}
+
+# 10. Supply-port attributes
+set_port_attributes vdd
+    -attribute_name "voltage"
+    -attribute_value "1.0V"
+
+# 11. Value Conversion Methods (VCMs)
+create_vcm vcm_top
+    -source_port {src_port}
+    -sink_port {sink_port}
+    -conversion_method "method_name"
+
+# 12. Refinable macros for IP reuse
+create_refinable_macro macro_ip
+    -parameters {param1 param2}
+    -body "macro_body"
+
+# 13. Source / sink filters, name prefixes/suffixes
+set_source_filter {source_filter_name}
+set_sink_filter {sink_filter_name}
+
+# 14. No vendor-specific extensions
+# Ensure no vendor-specific extensions are included.
+
+# 15. Correct syntax & hierarchical paths
+# Validate syntax and paths.
+
+# 16. Consistency with HDL netlist
+# Check for consistency with HDL netlist.
+
+# 17. Validation / linting
+# Perform validation and linting of the UPF.
+```': Average similarity score: 0.2939
+2025-09-18 12:05:17,442 - backend.services.upf_service - INFO - Detailed retrieval log saved to: rag_logs/rag_retrieval_details_1758177317.log
+2025-09-18 12:05:17,443 - backend.services.upf_service - INFO - Context truncated to 3000 chars for token efficiency
+2025-09-18 12:05:17,446 - backend.services.upf_service - INFO - Invoking ChatGPT model `gpt-4o-mini` for UPF task with stream=True
+2025-09-18 12:05:18,406 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-09-18 12:05:27,887 - backend.services.upf_service - INFO - UPF Validation: Validation passed: No basic syntax errors found.
+2025-09-18 12:05:27,888 - backend.services.upf_service - INFO - Node 3: No issues found; proceeding to write UPF file
+2025-09-18 12:05:27,890 - backend.services.upf_service - INFO - Node 3: Attempting to write UPF file to upf_generation/upf_5171641f-9bb5-4e5a-b104-736dd3c98946.upf
+2025-09-18 12:05:27,893 - backend.services.upf_service - INFO - File written to upf_generation/upf_5171641f-9bb5-4e5a-b104-736dd3c98946.upf
+2025-09-18 12:05:27,894 - backend.services.upf_service - INFO - Node 3: Write UPF file result: Success: File written to upf_generation/upf_5171641f-9bb5-4e5a-b104-736dd3c98946.upf
+2025-09-18 12:05:27,895 - backend.services.upf_service - INFO - Node 3: Confirmed file exists at upf_generation/upf_5171641f-9bb5-4e5a-b104-736dd3c98946.upf
+2025-09-18 12:05:27,932 - backend.routes.upf_routes - INFO - Resume response: {"thread_id": "f22d8899-cedc-4dbb-9eea-0f66b38e959a", "run_status": "finished", "extracted_text": "PD |", "summary": "### Structured Plan for UPF Generation\n\n1. **Top-level power domain**\n   - Define the primary power domain (PD) for the design.\n\n2. **Supply nets**\n   - Identify and specify the supply nets associated with the power domain.\n\n3. **Supply sets**\n   - Create supply sets that group the relevant supply nets for the power domain.\n\n4. **Power domain hierarchy**\n   - Establish the hierarchy of power domains, detailing parent-child relationships if applicable.\n\n5. **Power switches**\n   - Specify power switches that control the power state of the power domain.\n\n6. **Isolation constraints**\n   - Define isolation constraints to ensure proper isolation between power domains during power-down states.\n\n7. **Retention / state-behavior constraints**\n   - Identify and implement retention constraints to maintain state during power-down scenarios.\n\n8. **Level-shift / level-change constraints**\n   - Specify level-shift constraints to manage voltage level differences between power domains.\n\n9. **Power-state tables and transitions**\n   - Create power-state tables that outline the various power states and transitions for the power domain.\n\n10. **Supply-port attributes**\n    - Define attributes for supply ports, detailing their characteristics and behaviors.\n\n11. **Value Conversion Methods (VCMs)**\n    - Specify value conversion methods to handle data integrity across different power domains.\n\n12. **Refinable macros for IP reuse**\n    - Identify and create refinable macros that can be reused for intellectual property (IP) components.\n\n13. **Source / sink filters, name prefixes/suffixes**\n    - Implement source and sink filters, and establish naming conventions with appropriate prefixes and suffixes.\n\n14. **No vendor-specific extensions**\n    - Ensure that the UPF does not include any vendor-specific extensions to maintain portability.\n\n15. **Correct syntax & hierarchical paths**\n    - Validate that the UPF syntax is correct and that hierarchical paths are accurately defined.\n\n16. **Consistency with HDL netlist**\n    - Check for consistency between the UPF and the HDL netlist to ensure alignment.\n\n17. **Validation / linting**\n    - Perform validation and linting of the UPF to identify and correct any errors or inconsistencies.", "generated_upf": "```upf\nupf_version 2.1\n\n# 1. Top-level power domain\ncreate_power_domain PD_top\n    -supply_net vdd\n    -supply_net gnd\n\n# 2. Supply nets\ncreate_supply_net vdd\ncreate_supply_net gnd\n\n# 3. Supply sets\ncreate_supply_set supply_set_top\n    -supply_net vdd\n    -supply_net gnd\n\n# 4. Power domain hierarchy\ncreate_composite_domain PD_sub\n    -parent PD_top\n    -supply_set supply_set_top\n\n# 5. Power switches\ncreate_power_switch sw1\n    -output_supply_port {vout vdd_sw}\n    -input_supply_port {vin vdd}\n    -control_port {ss_ctrl sw_en}\n    -on_state {ss_on vin {ss_ctrl}}\n    -off_state {ss_off {!ss_ctrl}}\n\n# 6. Isolation constraints\nset_isolation PD_sub\n    -isolation_control {iso_ctrl}\n    -isolation_state {iso_on}\n\n# 7. Retention / state-behavior constraints\nset_retention PD_sub\n    -retention_control {ret_ctrl}\n    -retention_state {ret_on}\n\n# 8. Level-shift / level-change constraints\nset_level_shifter PD_sub\n    -level_shifter {level_shift_ctrl}\n\n# 9. Power-state tables and transitions\ncreate_pst pst_top\n    -add_power_state {active}\n    -add_power_state {sleep}\n    -describe_state_transition {active -> sleep}\n    -describe_state_transition {sleep -> active}\n\n# 10. Supply-port attributes\nset_port_attributes vdd\n    -attribute_name \"voltage\"\n    -attribute_value \"1.0V\"\n\n# 11. Value Conversion Methods (VCMs)\ncreate_vcm vcm_top\n    -source_port {src_port}\n    -sink_port {sink_port}\n    -conversion_method \"method_name\"\n\n# 12. Refinable macros for IP reuse\ncreate_refinable_macro macro_ip\n    -parameters {param1 param2}\n    -body \"macro_body\"\n\n# 13. Source / sink filters, name prefixes/suffixes\nset_source_filter {source_filter_name}\nset_sink_filter {sink_filter_name}\n\n# 14. No vendor-specific extensions\n# Ensure no vendor-specific extensions are included.\n\n# 15. Correct syntax & hierarchical paths\n# Validate syntax and paths.\n\n# 16. Consistency with HDL netlist\n# Check for consistency with HDL netlist.\n\n# 17. Validation / linting\n# Perform validation and linting of the UPF.\n```", "issues": "1. **Issue: Missing Isolation Cell Definition**\n   - The UPF code sets isolation constraints for the `PD_sub` power domain but does not define an isolation cell. According to UPF standards, isolation cells should be explicitly created and associated with the power domain.\n   - **Suggested Fix:** Add a definition for an isolation cell using `create_isolation_cell` and associate it with `PD_sub`.\n\n2. **Issue: Level Shifter Definition**\n   - The code specifies a level shifter for `PD_sub` but does not define the actual level shifter cell. This is necessary to ensure proper voltage level translation between different power domains.\n   - **Suggested Fix:** Include a definition for the level shifter using `create_level_shifter` and specify the appropriate parameters.\n\n3. **Issue: Incomplete Power State Table**\n   - The power state table defined in `pst_top` only includes two states (active and sleep) and their transitions. It may be beneficial to include additional states such as \"retention\" or \"off\" for completeness.\n   - **Suggested Fix:** Expand the power state table to include additional states and their transitions as needed.\n\n4. **Issue: Missing Supply Port Attributes for GND**\n   - The code sets attributes for the `vdd` supply port but does not do so for the `gnd` supply port. This could lead to incomplete documentation of the power network.\n   - **Suggested Fix:** Add a similar `set_port_attributes` command for the `gnd` supply port to define its attributes.\n\n5. **Issue: Lack of Documentation for Refinable Macro**\n   - The `create_refinable_macro` command includes a body but lacks detailed documentation or comments explaining its purpose and parameters.\n   - **Suggested Fix:** Add comments to clarify the purpose of the refinable macro and its parameters.\n\n6. **Issue: No Validation of Isolation Control Signals**\n   - The isolation control signal `iso_ctrl` is referenced but not validated or defined in the context of the UPF code. This could lead to issues during simulation or synthesis.\n   - **Suggested Fix:** Ensure that `iso_ctrl` is defined and validated within the UPF context, possibly by creating a control port or signal.\n\n7. **Issue: Missing Supply Set for Power Switch**\n   - The power switch `sw1` does not specify a supply set, which is required to ensure that the switch operates correctly within the defined power domain.\n   - **Suggested Fix:** Add the `-supply_set` option to the `create_power_switch` command to associate it with the appropriate supply set.\n\n8. **Issue: Inconsistent Naming Conventions**\n   - The naming conventions for power domains, switches, and other elements do not follow a consistent pattern, which could lead to confusion.\n   - **Suggested Fix:** Standardize the naming conventions across all UPF elements for clarity and consistency.\n\n9. **Issue: Missing Comments for Clarity**\n   - The UPF code lacks comments that explain the purpose of various sections and commands, which is important for maintainability and understanding.\n   - **Suggested Fix:** Add comments throughout the UPF code to explain the purpose of each section and command.\n\n10. **Issue: No Vendor-Specific Extensions Check**\n    - While the comment states that there are no vendor-specific extensions, there is no validation or check performed to ensure compliance with this requirement.\n    - **Suggested Fix:** Implement a validation step to confirm that no vendor-specific extensions are present in the UPF code.\n\nIf no issues are found, output 'No issues found'.", "timings": {"ocr_extraction": 0.2948589324951172, "model_plan": 9.889893293380737, "rag_search": 0.17412281036376953, "model_generate_upf": 11.835636138916016, "rag_search_issues": 0.1772475242614746, "model_review": 10.437768697738647}, "progress_log": ["Node 1: OCR extraction completed", "Node 1: UPF Plan generated", "Node 1: OCR extraction completed", "Node 1: UPF Plan generated", "Node 2: UPF RAG search completed", "Node 2: UPF code generated", "Node 2: Validation result: Validation passed: No basic syntax errors found.", "Node 1: OCR extraction completed", "Node 1: UPF Plan generated", "Node 1: OCR extraction completed", "Node 1: UPF Plan generated", "Node 2: UPF RAG search completed", "Node 2: UPF code generated", "Node 2: Validation result: Validation passed: No basic syntax errors found.", "Node 3: UPF RAG search for issues completed", "Node 3: UPF review completed", "Node 3: Validation result: Validation passed: No basic syntax errors found.", "Node 3: No issues found; writing UPF file", "Node 3: Write result: Success: File written to upf_generation/upf_5171641f-9bb5-4e5a-b104-736dd3c98946.upf", "Node 1: OCR extraction completed", "Node 1: UPF Plan generated", "Node 1: OCR extraction completed", "Node 1: UPF Plan generated", "Node 2: UPF RAG search completed", "Node 2: UPF code generated", "Node 2: Validation result: Validation passed: No basic syntax errors found.", "Node 1: OCR extraction completed", "Node 1: UPF Plan generated", "Node 1: OCR extraction completed", "Node 1: UPF Plan generated", "Node 2: UPF RAG search completed", "Node 2: UPF code generated", "Node 2: Validation result: Validation passed: No basic syntax errors found.", "Node 3: UPF RAG search for issues completed", "Node 3: UPF review completed", "Node 3: Validation result: Validation passed: No basic syntax errors found.", "Node 3: No issues found; writing UPF file", "Node 3: Write result: Success: File written to upf_generation/upf_5171641f-9bb5-4e5a-b104-736dd3c98946.upf"], "current_stage": "reviewed"}
+2025-09-18 12:11:02,300 - main - INFO - Application shutdown initiated
+2025-09-18 12:11:02,301 - main - INFO - Directory monitoring stopped
+2025-09-18 12:11:02,301 - main - INFO - Application shutdown completed
+2025-09-18 12:11:02,303 - backend.routes.upf_routes - INFO - SSE connection cancelled for conversation_id: 5041ad60-5600-433e-b42b-16144a11fbaf

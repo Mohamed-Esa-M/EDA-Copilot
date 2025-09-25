@@ -1,0 +1,75 @@
+2025-09-24 20:11:36,014 - main - INFO - Adjusted sys.path: ['/home/esa/Documents/Copilot/backend', '/home/esa/Documents/Copilot/rag/static_rag/venv/bin', '/usr/lib/python310.zip', '/usr/lib/python3.10', '/usr/lib/python3.10/lib-dynload', '/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages', '/home/esa/Documents/Copilot', '/tmp/tmp7k1uwkhh']
+2025-09-24 20:11:36,023 - backend.config.env_loader - INFO - Environment variables loaded successfully from: /home/esa/Documents/Copilot/backend/backend.env
+2025-09-24 20:11:36,023 - main - INFO - Starting Copilot Authentication, Chat, and UPF API...
+2025-09-24 20:11:36,023 - main - INFO - Log file created at: ~/.co-pilot_logs/co-pilot_backend_2025-09-24_20-11-36.log
+2025-09-24 20:11:36,024 - main - INFO - CORS configuration - Origins: ['http://localhost:5173', 'http://127.0.0.1:5173'], Credentials: True, Methods: ['*'], Headers: ['*']
+2025-09-24 20:11:36,024 - main - INFO - Including authentication routes...
+2025-09-24 20:11:36,031 - main - INFO - Including UPF routes...
+2025-09-24 20:11:36,035 - main - INFO - Including chat routes...
+2025-09-24 20:11:36,042 - main - INFO - Including file routes...
+2025-09-24 20:11:36,043 - main - INFO - Including terminal routes...
+2025-09-24 20:11:36,045 - main - INFO - Including notification routes...
+2025-09-24 20:11:36,047 - main - INFO - Including notification routes...
+2025-09-24 20:11:36,048 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: sentence-transformers/all-MiniLM-L6-v2
+2025-09-24 20:11:39,643 - backend.services.rag_processor - INFO - Initializing Redis vector store at redis://localhost:6379
+2025-09-24 20:11:39,646 - backend.services.rag_processor - INFO - Available Redis indexes: ['upf', 'copilot_knowledge_base', 'powermap', 'tcl', 'upf3', 'upf2', 'vclp', 'upf1']
+2025-09-24 20:11:39,667 - backend.services.rag_processor - INFO - Successfully connected to Redis vector store 'copilot_knowledge_base' with 4649 documents
+2025-09-24 20:11:39,678 - backend.services.rag_processor - INFO - Sample query successful - found 1 results
+2025-09-24 20:11:39,678 - backend.services.rag_processor - INFO - Sample document preview: Running tests...
+2025-09-24 20:11:39,678 - backend.services.rag_processor - INFO - Unified Redis vector store loaded successfully
+2025-09-24 20:11:39,679 - main - INFO - Application startup sequence initiated
+2025-09-24 20:11:39,679 - main - INFO - Testing database connection...
+2025-09-24 20:11:39,689 - backend.models.base - INFO - Database connection successful
+2025-09-24 20:11:39,689 - main - INFO - Creating database tables...
+2025-09-24 20:11:39,694 - backend.models.base - INFO - Database tables created successfully
+2025-09-24 20:11:39,694 - main - INFO - Testing UPF Redis connection...
+2025-09-24 20:11:39,696 - main - INFO - UPF Redis connection successful
+2025-09-24 20:11:39,696 - main - INFO - Starting notification service...
+2025-09-24 20:11:39,696 - backend.services.notification_service - INFO - Starting notification service...
+2025-09-24 20:11:39,697 - backend.services.notification_service - INFO - Notification service started successfully.
+2025-09-24 20:11:39,697 - main - INFO - Application startup completed successfully
+2025-09-24 20:11:39,697 - main - INFO - Copilot is ready!
+2025-09-24 20:12:19,268 - backend.routes.auth_routes - INFO - Login attempt for email: esa@si-gpt.com from IP: 127.0.0.1
+2025-09-24 20:12:19,282 - passlib.handlers.bcrypt - WARNING - (trapped) error reading bcrypt version
+Traceback (most recent call last):
+  File "/home/esa/Documents/Copilot/rag/static_rag/venv/lib/python3.10/site-packages/passlib/handlers/bcrypt.py", line 620, in _load_backend_mixin
+    version = _bcrypt.__about__.__version__
+AttributeError: module 'bcrypt' has no attribute '__about__'
+2025-09-24 20:12:19,546 - backend.services.auth_service - INFO - User authenticated: esa@si-gpt.com
+2025-09-24 20:12:19,584 - backend.services.auth_service - INFO - Session created for user 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9: 7277e51e-79bf-4302-86ae-9f10c3d17ce2
+2025-09-24 20:12:19,585 - backend.routes.auth_routes - INFO - Login successful for user: esa@si-gpt.com
+2025-09-24 20:12:25,002 - backend.routes.graph_routes - INFO - === GRAPH CHAT RESPONSE STARTED for query: ' provide me analysis over here ...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 20:12:25,003 - backend.routes.graph_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:12:25,015 - backend.routes.graph_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:12:25,018 - backend.routes.graph_routes - ERROR - Error saving user message: (psycopg2.errors.CheckViolation) new row for relation "conversation_history" violates check constraint "valid_message_type"
+DETAIL:  Failing row contains (8cb0bad5-0da4-48c8-94b1-f9e3c13a261f, 15f11cd3-6b73-446e-94a0-093c7c2bf868, 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, fd040bc4-28a4-4644-b532-b720cd11070f,  provide me analysis over here , user, 175, null, 2025-09-24 14:42:25.013024+00, 2025-09-24 14:42:25.013024+00, t, written, 0, null, 20355, graph_chat, null, {"stage": "query", "thread_id": "15f11cd3-6b73-446e-94a0-093c7c2..., f).
+
+[SQL: INSERT INTO conversation_history (message_id, conversation_id, user_id, session_id, message_text, message_role, message_order, is_active, write_status, retry_count, last_retry_at, message_type, upf_stage, upf_data, is_streaming) VALUES (%(message_id)s::UUID, %(conversation_id)s::UUID, %(user_id)s::UUID, %(session_id)s::UUID, %(message_text)s, %(message_role)s, %(message_order)s, %(is_active)s, %(write_status)s, %(retry_count)s, %(last_retry_at)s, %(message_type)s, %(upf_stage)s, %(upf_data)s::JSONB, %(is_streaming)s) RETURNING conversation_history.created_at, conversation_history.last_active, conversation_history.partition_key]
+[parameters: {'message_id': UUID('8cb0bad5-0da4-48c8-94b1-f9e3c13a261f'), 'conversation_id': '15f11cd3-6b73-446e-94a0-093c7c2bf868', 'user_id': UUID('2689fb2a-4bdf-4880-b705-d2f60a8eb7b9'), 'session_id': UUID('fd040bc4-28a4-4644-b532-b720cd11070f'), 'message_text': ' provide me analysis over here ', 'message_role': 'user', 'message_order': 175, 'is_active': True, 'write_status': 'written', 'retry_count': 0, 'last_retry_at': None, 'message_type': 'graph_chat', 'upf_stage': None, 'upf_data': '{"stage": "query", "thread_id": "15f11cd3-6b73-446e-94a0-093c7c2bf868"}', 'is_streaming': False}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+2025-09-24 20:12:25,019 - backend.routes.graph_routes - ERROR - Error in graph chat stream_response: (psycopg2.errors.CheckViolation) new row for relation "conversation_history" violates check constraint "valid_message_type"
+DETAIL:  Failing row contains (8cb0bad5-0da4-48c8-94b1-f9e3c13a261f, 15f11cd3-6b73-446e-94a0-093c7c2bf868, 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, fd040bc4-28a4-4644-b532-b720cd11070f,  provide me analysis over here , user, 175, null, 2025-09-24 14:42:25.013024+00, 2025-09-24 14:42:25.013024+00, t, written, 0, null, 20355, graph_chat, null, {"stage": "query", "thread_id": "15f11cd3-6b73-446e-94a0-093c7c2..., f).
+
+[SQL: INSERT INTO conversation_history (message_id, conversation_id, user_id, session_id, message_text, message_role, message_order, is_active, write_status, retry_count, last_retry_at, message_type, upf_stage, upf_data, is_streaming) VALUES (%(message_id)s::UUID, %(conversation_id)s::UUID, %(user_id)s::UUID, %(session_id)s::UUID, %(message_text)s, %(message_role)s, %(message_order)s, %(is_active)s, %(write_status)s, %(retry_count)s, %(last_retry_at)s, %(message_type)s, %(upf_stage)s, %(upf_data)s::JSONB, %(is_streaming)s) RETURNING conversation_history.created_at, conversation_history.last_active, conversation_history.partition_key]
+[parameters: {'message_id': UUID('8cb0bad5-0da4-48c8-94b1-f9e3c13a261f'), 'conversation_id': '15f11cd3-6b73-446e-94a0-093c7c2bf868', 'user_id': UUID('2689fb2a-4bdf-4880-b705-d2f60a8eb7b9'), 'session_id': UUID('fd040bc4-28a4-4644-b532-b720cd11070f'), 'message_text': ' provide me analysis over here ', 'message_role': 'user', 'message_order': 175, 'is_active': True, 'write_status': 'written', 'retry_count': 0, 'last_retry_at': None, 'message_type': 'graph_chat', 'upf_stage': None, 'upf_data': '{"stage": "query", "thread_id": "15f11cd3-6b73-446e-94a0-093c7c2bf868"}', 'is_streaming': False}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+2025-09-24 20:13:06,862 - backend.routes.graph_routes - INFO - === GRAPH CHAT RESPONSE STARTED for query: ' provide me analysis over here ...', conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9 ===
+2025-09-24 20:13:06,862 - backend.routes.graph_routes - INFO - Fetching metadata for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868, user_id: 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9
+2025-09-24 20:13:06,869 - backend.routes.graph_routes - INFO - Saving user message for conversation_id: 15f11cd3-6b73-446e-94a0-093c7c2bf868
+2025-09-24 20:13:06,871 - backend.routes.graph_routes - ERROR - Error saving user message: (psycopg2.errors.CheckViolation) new row for relation "conversation_history" violates check constraint "valid_message_type"
+DETAIL:  Failing row contains (bdc8647f-5ba4-43d1-8810-ca3a0cb8f189, 15f11cd3-6b73-446e-94a0-093c7c2bf868, 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, fd040bc4-28a4-4644-b532-b720cd11070f,  provide me analysis over here , user, 175, null, 2025-09-24 14:43:06.867198+00, 2025-09-24 14:43:06.867198+00, t, written, 0, null, 20355, graph_chat, null, {"stage": "query", "thread_id": null}, f).
+
+[SQL: INSERT INTO conversation_history (message_id, conversation_id, user_id, session_id, message_text, message_role, message_order, is_active, write_status, retry_count, last_retry_at, message_type, upf_stage, upf_data, is_streaming) VALUES (%(message_id)s::UUID, %(conversation_id)s::UUID, %(user_id)s::UUID, %(session_id)s::UUID, %(message_text)s, %(message_role)s, %(message_order)s, %(is_active)s, %(write_status)s, %(retry_count)s, %(last_retry_at)s, %(message_type)s, %(upf_stage)s, %(upf_data)s::JSONB, %(is_streaming)s) RETURNING conversation_history.created_at, conversation_history.last_active, conversation_history.partition_key]
+[parameters: {'message_id': UUID('bdc8647f-5ba4-43d1-8810-ca3a0cb8f189'), 'conversation_id': '15f11cd3-6b73-446e-94a0-093c7c2bf868', 'user_id': UUID('2689fb2a-4bdf-4880-b705-d2f60a8eb7b9'), 'session_id': UUID('fd040bc4-28a4-4644-b532-b720cd11070f'), 'message_text': ' provide me analysis over here ', 'message_role': 'user', 'message_order': 175, 'is_active': True, 'write_status': 'written', 'retry_count': 0, 'last_retry_at': None, 'message_type': 'graph_chat', 'upf_stage': None, 'upf_data': '{"stage": "query", "thread_id": null}', 'is_streaming': False}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+2025-09-24 20:13:06,871 - backend.routes.graph_routes - ERROR - Error in graph chat stream_response: (psycopg2.errors.CheckViolation) new row for relation "conversation_history" violates check constraint "valid_message_type"
+DETAIL:  Failing row contains (bdc8647f-5ba4-43d1-8810-ca3a0cb8f189, 15f11cd3-6b73-446e-94a0-093c7c2bf868, 2689fb2a-4bdf-4880-b705-d2f60a8eb7b9, fd040bc4-28a4-4644-b532-b720cd11070f,  provide me analysis over here , user, 175, null, 2025-09-24 14:43:06.867198+00, 2025-09-24 14:43:06.867198+00, t, written, 0, null, 20355, graph_chat, null, {"stage": "query", "thread_id": null}, f).
+
+[SQL: INSERT INTO conversation_history (message_id, conversation_id, user_id, session_id, message_text, message_role, message_order, is_active, write_status, retry_count, last_retry_at, message_type, upf_stage, upf_data, is_streaming) VALUES (%(message_id)s::UUID, %(conversation_id)s::UUID, %(user_id)s::UUID, %(session_id)s::UUID, %(message_text)s, %(message_role)s, %(message_order)s, %(is_active)s, %(write_status)s, %(retry_count)s, %(last_retry_at)s, %(message_type)s, %(upf_stage)s, %(upf_data)s::JSONB, %(is_streaming)s) RETURNING conversation_history.created_at, conversation_history.last_active, conversation_history.partition_key]
+[parameters: {'message_id': UUID('bdc8647f-5ba4-43d1-8810-ca3a0cb8f189'), 'conversation_id': '15f11cd3-6b73-446e-94a0-093c7c2bf868', 'user_id': UUID('2689fb2a-4bdf-4880-b705-d2f60a8eb7b9'), 'session_id': UUID('fd040bc4-28a4-4644-b532-b720cd11070f'), 'message_text': ' provide me analysis over here ', 'message_role': 'user', 'message_order': 175, 'is_active': True, 'write_status': 'written', 'retry_count': 0, 'last_retry_at': None, 'message_type': 'graph_chat', 'upf_stage': None, 'upf_data': '{"stage": "query", "thread_id": null}', 'is_streaming': False}]
+(Background on this error at: https://sqlalche.me/e/20/gkpj)
+2025-09-24 20:14:16,253 - main - INFO - Application shutdown initiated
+2025-09-24 20:14:16,253 - main - INFO - Stopping notification service...
+2025-09-24 20:14:16,253 - backend.services.notification_service - INFO - Stopping notification service...
+2025-09-24 20:14:16,254 - backend.services.notification_service - INFO - Notification service stopped.
+2025-09-24 20:14:16,254 - main - INFO - Application shutdown completed

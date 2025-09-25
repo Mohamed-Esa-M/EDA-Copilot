@@ -38,7 +38,7 @@ class UPFConfig:
         self.PROGRESS_CHANNEL = os.getenv("UPF_PROGRESS_CHANNEL", "upf_progress_channel")
 
         self.OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-        self.DEFAULT_MODEL_NAME = os.getenv("DEFAULT_MODEL_NAME", "gpt-4o-mini")  
+        self.DEFAULT_MODEL_NAME = os.getenv("DEFAULT_UPF_MODEL_NAME", "gpt-4o-mini")  
         self.LLM_OPTIONS = {
             "temperature": float(os.getenv("LLM_TEMPERATURE", 0.1)),
             "max_tokens": int(os.getenv("LLM_MAX_TOKENS", 2048)), 

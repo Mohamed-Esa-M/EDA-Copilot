@@ -29,6 +29,7 @@ import ChatSettings from '../../components/chat/chatSettings';
 import ChatWelcome from '../../components/chat/chatWelcome';
 import ChatInput from '../../components/chat/chatInput';
 import InterruptDialog from '../../components/upf/InterruptDialog';
+import TerminalComponent from '@/components/terminal/TerminalComponent';
 import { chatService } from '../../services/chatService';
 import { upfService } from '../../services/upfService';
 import { toast } from 'react-toastify';
@@ -36,12 +37,9 @@ import { toast } from 'react-toastify';
 // Utility function for parsing stream data
 const parseStreamData = (data) => {
   try {
-    // If data is already an object, return it
     if (typeof data === 'object') return data;
-    // Assume string input, parse as JSON
     return JSON.parse(data);
   } catch (error) {
-    // Fallback: Try to parse as key-value lines
     try {
       const lines = data.split('\n');
       const result = {};
@@ -64,7 +62,6 @@ const generateUUID = () => {
   if (crypto.randomUUID) {
     return crypto.randomUUID();
   }
-  // Fallback for older browsers (though unlikely)
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
     const r = Math.random() * 16 | 0;
     const v = c === 'x' ? r : (r & 0x3 | 0x8);
@@ -134,7 +131,9 @@ const DashboardContent = ({ sessionId, chatId }) => {
   const [currentUpfThreadId, setCurrentUpfThreadId] = useState(null);
   const [upfProgressLogs, setUpfProgressLogs] = useState([]);
   const [parsedUpfParams, setParsedUpfParams] = useState({});
-  const [upfConversationId, setUpfConversationId] = useState(null); // Track UPF-specific UUID
+  const [upfConversationId, setUpfConversationId] = useState(null);
+  const [isCliActive, setIsCliActive] = useState(false); // Track CLI toggle state
+  const [selectedAgent, setSelectedAgent] = useState('none');
 
   // Generate UPF conversation ID on mount if no chatId
   useEffect(() => {
@@ -164,29 +163,24 @@ const DashboardContent = ({ sessionId, chatId }) => {
 
   // Fetch messages for current chat
   useEffect(() => {
-    if (user && sessionId && chatId && chatHistory.length > 0) {
+    if (user && sessionId && chatId && chatHistory.length > 0 && !isCliActive) {
       const chat = chatHistory.find((c) => c.chat_id === chatId);
       if (chat) {
         const targetSessionId = chat.session_id || sessionId;
         console.log(
-          '[Dashboard] Fetching messages for chat:',
-          chatId,
-          'with session:',
-          targetSessionId
+          '[Dashboard] Fetching messages for chat:', chatId, 'with session:', targetSessionId
         );
         getChatMessages(chatId, targetSessionId).catch((error) =>
           console.error('[Dashboard] Fetch messages error:', error)
         );
       } else {
         console.warn(
-          '[Dashboard] Chat not found in history:',
-          chatId,
-          'Available chats:',
-          chatHistory.map((c) => c.chat_id)
+          '[Dashboard] Chat not found in history:', chatId,
+          'Available chats:', chatHistory.map((c) => c.chat_id)
         );
       }
     }
-  }, [user, sessionId, chatId, chatHistory, getChatMessages]);
+  }, [user, sessionId, chatId, chatHistory, getChatMessages, isCliActive]);
 
   // Load API keys
   useEffect(() => {
@@ -208,11 +202,11 @@ const DashboardContent = ({ sessionId, chatId }) => {
     ]);
   }, []);
 
-  // SSE Subscription for UPF progress (filter by upfConversationId)
+  // SSE Subscription for UPF progress
   useEffect(() => {
-    if (!upfConversationId) return;
+    if (!upfConversationId || isCliActive) return;
     console.log('[UPF] Setting up SSE subscription for conversationId:', upfConversationId);
-    const eventSource = upfService.subscribeToProgress(upfConversationId,(data) => {
+    const eventSource = upfService.subscribeToProgress(upfConversationId, (data) => {
       console.log('[UPF SSE] Received:', JSON.stringify(data, null, 2));
 
       const parsed = parseStreamData(data);
@@ -221,7 +215,6 @@ const DashboardContent = ({ sessionId, chatId }) => {
         return;
       }
 
-      // Filter by current UPF conversation
       if (parsed.conversation_id && parsed.conversation_id !== upfConversationId) {
         console.log('[UPF SSE] Ignoring event from different conversation:', parsed.conversation_id);
         return;
@@ -262,7 +255,6 @@ const DashboardContent = ({ sessionId, chatId }) => {
         if (runStatus === 'error') {
           toast.error(`UPF process failed: ${parsed.message || 'Unknown error'}`);
         } else {
-          // Add finished UPF message to chat
           setMessages((prev) => [
             ...prev,
             {
@@ -290,52 +282,51 @@ const DashboardContent = ({ sessionId, chatId }) => {
       console.log('[UPF SSE] Closing subscription');
       eventSource.close();
     };
-  }, [upfConversationId, setMessages]);
+  }, [upfConversationId, setMessages, isCliActive]);
 
-  // Handle Interrupt Choice (pass upfConversationId)
-// In Dashboard.jsx (inside DashboardContent component)
-const handleInterruptChoice = async (choice) => {
-  console.log('[UPF Interrupt] User choice:', choice, 'with interruptData:', JSON.stringify(interruptData, null, 2));
+  // Handle Interrupt Choice
+  const handleInterruptChoice = async (choice) => {
+    console.log('[UPF Interrupt] User choice:', choice, 'with interruptData:', JSON.stringify(interruptData, null, 2));
 
-  const threadId = interruptData?.thread_id || currentUpfThreadId;
-  const conversationId = chatId; // Use chatId from state (should be UUID string)
+    const threadId = interruptData?.thread_id || currentUpfThreadId;
+    const conversationId = chatId;
 
-  if (!threadId || threadId === 'unknown') {
-    console.error('[UPF Interrupt] Missing thread_id');
-    toast.error('Cannot resume UPF: Missing thread ID');
-    return;
-  }
+    if (!threadId || threadId === 'unknown') {
+      console.error('[UPF Interrupt] Missing thread_id');
+      toast.error('Cannot resume UPF: Missing thread ID');
+      return;
+    }
 
-  if (!conversationId) {
-    console.error('[UPF Interrupt] Missing conversation_id');
-    toast.error('Cannot resume UPF: Missing conversation ID');
-    return;
-  }
+    if (!conversationId) {
+      console.error('[UPF Interrupt] Missing conversation_id');
+      toast.error('Cannot resume UPF: Missing conversation ID');
+      return;
+    }
 
-  try {
-    const payload = {
-      selected_version: ['1.0', '2.1', '3.0', '4.0'].includes(choice) ? String(choice) : undefined,
-      fix_choice: choice === 'fix' || choice === 'skip' ? String(choice) : undefined,
-    };
+    try {
+      const payload = {
+        selected_version: ['1.0', '2.1', '3.0', '4.0'].includes(choice) ? String(choice) : undefined,
+        fix_choice: choice === 'fix' || choice === 'skip' ? String(choice) : undefined,
+      };
 
-    const response = await upfService.resume(threadId, conversationId, payload);
+      const response = await upfService.resume(threadId, conversationId, payload);
 
-    console.log('[UPF Interrupt] Resume response:', response);
-    setMessages((prev) => [
-      ...prev,
-      {
-        message_id: `upf-resume-${Date.now()}`,
-        message_role: 'system',
-        message_text: `Resumed UPF with choice: ${choice}`,
-        upf_thread_id: threadId,
-      },
-    ]);
-    toast.success('UPF generation resumed');
-  } catch (error) {
-    console.error('[UPF Interrupt] Resume error:', error);
-    toast.error(`Failed to resume UPF: ${error.message}`);
-  }
-};
+      console.log('[UPF Interrupt] Resume response:', response);
+      setMessages((prev) => [
+        ...prev,
+        {
+          message_id: `upf-resume-${Date.now()}`,
+          message_role: 'system',
+          message_text: `Resumed UPF with choice: ${choice}`,
+          upf_thread_id: threadId,
+        },
+      ]);
+      toast.success('UPF generation resumed');
+    } catch (error) {
+      console.error('[UPF Interrupt] Resume error:', error);
+      toast.error(`Failed to resume UPF: ${error.message}`);
+    }
+  };
 
   // Session Validation
   const validateSession = () => {
@@ -379,6 +370,7 @@ const handleInterruptChoice = async (choice) => {
       navigate(`/${sessionId}/chat/${newChatId}`);
       setIsDialogOpen(false);
       setNewChatTitle('');
+      setIsCliActive(false); // Reset CLI when starting new chat
     } catch (error) {
       console.error('[Dashboard] Failed to start new chat:', error.message);
       toast.error(`Failed to start new chat: ${error.message}`);
@@ -433,6 +425,7 @@ const handleInterruptChoice = async (choice) => {
       await getChatMessages(selectedChatId, targetSessionId);
       setActiveView('chat');
       setInputMessage('');
+      setIsCliActive(false); // Reset CLI when selecting chat
       navigate(`/${targetSessionId}/chat/${selectedChatId}`);
     } catch (error) {
       console.error('[Dashboard] Failed to fetch messages:', error.message);
@@ -440,135 +433,129 @@ const handleInterruptChoice = async (choice) => {
     }
   };
 
-  // Send Message (enhanced error logging)
-  const handleSendMessage = async (chatId, messageData) => {
-    if (!messageData.message_text.trim() || loading || !chatId) return;
-
-    try {
-      validateSession();
-      const chat = chatHistory.find((c) => c.chat_id === chatId);
-      const targetSessionId = chat ? chat.session_id || sessionId : sessionId;
-      setIsStreaming(true);
-      setStreamingMessage('');
-      setIsCreatingChat(true);
-
-      const userMessage = {
-        message_id: `user-${Date.now()}`,
-        message_role: 'user',
-        message_text: messageData.message_text,
-      };
-      setMessages((prev) => [...prev, userMessage]);
-      setInputMessage('');
-
-      let accumulatedMessage = '';
-      let finalMessageId = null;
-      let wasAborted = false;
-
-      const abortController = new AbortController();
-      setCurrentAbortController(abortController);
-
-      await chatService.sendMessageStream(
-        targetSessionId,
-        chatId,
-        {
-          message_text: messageData.message_text,
-          model_name: selectedModel,
-        },
-        abortController.signal,
-        (chunk) => {
-          const parsedChunk = parseStreamData(chunk);
-          if (parsedChunk.error) {
-            console.error('Chunk parse error:', parsedChunk.error);
-            return;
-          }
-
-          if (parsedChunk.stopped) {
-            wasAborted = true;
-            return;
-          }
-          if (parsedChunk.message_id) {
-            finalMessageId = parsedChunk.message_id;
-          }
-          if (parsedChunk.message_text) {
-            accumulatedMessage += parsedChunk.message_text;
-            setStreamingMessage(accumulatedMessage);
-          }
-          // Handle additional params if present
-          if (parsedChunk.run_status) {
-            setUpfProgressLogs((prev) => [...prev, { type: 'chat_param', ...parsedChunk }]);
-          }
-        },
-        async () => {
-          if (accumulatedMessage.trim()) {
-            setMessages((prev) => [
-              ...prev,
-              {
-                message_id: finalMessageId || `assistant-${Date.now()}`,
-                message_role: 'assistant',
-                message_text: accumulatedMessage,
-              },
-            ]);
-          }
-          if (wasAborted) {
-            setMessages((prev) => [
-              ...prev,
-              {
-                message_id: `stopped-${Date.now()}`,
-                message_role: 'system',
-                message_text: '⏹️ Response stopped by user',
-              },
-            ]);
-          }
-          setIsStreaming(false);
-          setStreamingMessage('');
-          setIsCreatingChat(false);
-          setCurrentAbortController(null);
-        },
-        (error) => {
-          if (error.name === 'AbortError') {
-            console.log('[Dashboard] Request aborted');
-          } else {
-            // Enhanced logging for 422 or other errors
-            if (error.message.includes('422')) {
-              console.error('[Dashboard Debug] Full send message error response:', error.message);
-            }
-            setMessages((prev) => [
-              ...prev,
-              {
-                message_id: `error-${Date.now()}`,
-                message_role: 'assistant',
-                message_text: `Error: ${error.message}`,
-              },
-            ]);
-          }
-          setIsStreaming(false);
-          setStreamingMessage('');
-          setIsCreatingChat(false);
-          setCurrentAbortController(null);
-          console.log('[CORS Debug] Send message error:', error);
+  // Send Message
+const handleSendMessage = async (chatId, payload) => {
+  console.log('[Dashboard Debug] handleSendMessage called with:', { chatId, payload, selectedAgent });
+  if (!payload.query.trim() || loading || !chatId) {
+    console.log('[Dashboard Debug] Invalid input or state, aborting:', {
+      query: payload.query.trim(),
+      loading,
+      chatId,
+    });
+    return;
+  }
+  try {
+    validateSession();
+    const chat = chatHistory.find((c) => c.chat_id === chatId);
+    const targetSessionId = chat ? chat.session_id || sessionId : sessionId;
+    console.log('[Dashboard Debug] Sending message to chat:', chatId, 'session:', targetSessionId);
+    setIsStreaming(true);
+    setStreamingMessage('');
+    setIsCreatingChat(true);
+    const userMessage = {
+      message_id: `user-${Date.now()}`,
+      message_role: 'user',
+      message_text: payload.query,
+    };
+    setMessages((prev) => [...prev, userMessage]);
+    setInputMessage('');
+    let accumulatedMessage = '';
+    let finalMessageId = null;
+    let wasAborted = false;
+    const abortController = new AbortController();
+    setCurrentAbortController(abortController);
+    await chatService.sendMessageStream(
+      targetSessionId,
+      chatId,
+      {
+        message_text: payload.query, // Use message_text to match backend schema
+        model_name: payload.model_name || selectedModel,
+      },
+      abortController.signal,
+      (chunk) => {
+        console.log('[Dashboard Debug] Received chunk:', chunk);
+        const parsedChunk = parseStreamData(chunk);
+        if (parsedChunk.error) {
+          console.error('[Dashboard Debug] Chunk parse error:', parsedChunk.error);
+          return;
         }
-      );
-    } catch (error) {
-      console.error('[Dashboard] Failed to send message:', error.message);
-      // Enhanced logging
-      if (error.message.includes('422')) {
-        console.error('[Dashboard Debug] Full catch error response:', error.message);
+        if (parsedChunk.stopped) {
+          wasAborted = true;
+          return;
+        }
+        if (parsedChunk.message_id) {
+          finalMessageId = parsedChunk.message_id;
+        }
+        if (parsedChunk.message_text) {
+          accumulatedMessage += parsedChunk.message_text;
+          setStreamingMessage(accumulatedMessage);
+        }
+      },
+      async () => {
+        console.log('[Dashboard Debug] Stream completed');
+        if (accumulatedMessage.trim()) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              message_id: finalMessageId || `assistant-${Date.now()}`,
+              message_role: 'assistant',
+              message_text: accumulatedMessage,
+            },
+          ]);
+        }
+        if (wasAborted) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              message_id: `stopped-${Date.now()}`,
+              message_role: 'system',
+              message_text: '⏹️ Response stopped by user',
+            },
+          ]);
+        }
+        setIsStreaming(false);
+        setStreamingMessage('');
+        setIsCreatingChat(false);
+        setCurrentAbortController(null);
+      },
+      (error) => {
+        console.error('[Dashboard Debug] Stream error:', error);
+        if (error.name === 'AbortError') {
+          console.log('[Dashboard Debug] Request aborted');
+        } else {
+          setMessages((prev) => [
+            ...prev,
+            {
+              message_id: `error-${Date.now()}`,
+              message_role: 'assistant',
+              message_text: `Error: ${error.message}`,
+            },
+          ]);
+          toast.error(`Chat error: ${error.message}`);
+        }
+        setIsStreaming(false);
+        setStreamingMessage('');
+        setIsCreatingChat(false);
+        setCurrentAbortController(null);
       }
-      setMessages((prev) => [
-        ...prev,
-        {
-          message_id: `error-${Date.now()}`,
-          message_role: 'assistant',
-          message_text: `Error: ${error.message}`,
-        },
-      ]);
-      setIsStreaming(false);
-      setStreamingMessage('');
-      setIsCreatingChat(false);
-      setCurrentAbortController(null);
-      console.log('[CORS Debug] Send message catch error:', error);
-    }
-  };
+    );
+  } catch (error) {
+    console.error('[Dashboard Debug] Failed to send message:', error);
+    setMessages((prev) => [
+      ...prev,
+      {
+        message_id: `error-${Date.now()}`,
+        message_role: 'assistant',
+        message_text: `Error: ${error.message}`,
+      },
+    ]);
+    toast.error(`Failed to send message: ${error.message}`);
+    setIsStreaming(false);
+    setStreamingMessage('');
+    setIsCreatingChat(false);
+    setCurrentAbortController(null);
+  }
+};
 
   // KeyPress handler
   const handleKeyPress = (e) => {
@@ -590,11 +577,13 @@ const handleInterruptChoice = async (choice) => {
   const handleOpenSettings = () => {
     console.log('[Dashboard] Opening settings');
     setActiveView('settings');
+    setIsCliActive(false); // Close CLI when opening settings
   };
 
   const handleBackToChat = () => {
     console.log('[Dashboard] Returning to chat view');
     setActiveView('chat');
+    setIsCliActive(false); // Close CLI when returning to chat
     const updatedKeys = {
       openai: localStorage.getItem('apiKey_openai') || '',
       google: localStorage.getItem('apiKey_google') || '',
@@ -620,43 +609,57 @@ const handleInterruptChoice = async (choice) => {
     }
   };
 
-  // Pass upfConversationId to ChatInput for UPF calls
-// Pass upfConversationId to ChatInput for UPF calls
-const handleUpfStart = async (imageUrl) => {
-  console.log('[Dashboard Debug] handleUpfStart called with:', { imageUrl, chatId, upfConversationId });
-  
-  if (!chatId) {
-    console.error('[Dashboard Debug] No chatId available for UPF');
-    toast.error('No active chat for UPF generation');
-    return;
+  const handleUpfStart = async (imageUrl) => {
+    console.log('[Dashboard Debug] handleUpfStart called with:', { imageUrl, chatId, upfConversationId });
+    
+    if (!chatId) {
+      console.error('[Dashboard Debug] No chatId available for UPF');
+      toast.error('No active chat for UPF generation');
+      return;
+    }
+    
+    try {
+      console.log('[Dashboard Debug] Calling upfService.start...');
+      const response = await upfService.start(imageUrl, chatId);
+      console.log('[Dashboard Debug] upfService.start response:', response);
+      
+      setCurrentUpfThreadId(response.thread_id);
+      
+      setMessages(prev => {
+        const newMsg = {
+          message_id: `upf-start-${Date.now()}`,
+          message_role: 'system',
+          message_text: `Starting UPF generation from image: ${imageUrl}`,
+          upf_thread_id: response.thread_id
+        };
+        console.log('[Dashboard Debug] Adding system message:', newMsg);
+        return [...prev, newMsg];
+      });
+      
+      toast.success('UPF generation started');
+      console.log('[Dashboard Debug] handleUpfStart completed successfully');
+      
+    } catch (error) {
+      console.error('[Dashboard Debug] handleUpfStart failed:', error);
+      toast.error(`UPF generation failed: ${error.message}`);
+    }
+  };
+
+  // Handle agent change from ChatInput
+  const handleAgentChange = (agent) => {
+  if (agent === 'cli') {
+    setIsCliActive(true);
+    // Don't set selectedAgent when CLI is toggled
+  } else if (agent === 'none' && isCliActive) {
+    // Only close CLI if explicitly setting agent to 'none' while CLI is active
+    setIsCliActive(false);
+    setSelectedAgent(agent);
+  } else {
+    // For all other agents (like 'upf'), don't touch CLI state
+    setSelectedAgent(agent);
   }
   
-  try {
-    console.log('[Dashboard Debug] Calling upfService.start...');
-    const response = await upfService.start(imageUrl, chatId);
-    console.log('[Dashboard Debug] upfService.start response:', response);
-    
-    setCurrentUpfThreadId(response.thread_id);
-    
-    // Add system message to chat
-    setMessages(prev => {
-      const newMsg = {
-        message_id: `upf-start-${Date.now()}`,
-        message_role: 'system',
-        message_text: `Starting UPF generation from image: ${imageUrl}`,
-        upf_thread_id: response.thread_id
-      };
-      console.log('[Dashboard Debug] Adding system message:', newMsg);
-      return [...prev, newMsg];
-    });
-    
-    toast.success('UPF generation started');
-    console.log('[Dashboard Debug] handleUpfStart completed successfully');
-    
-  } catch (error) {
-    console.error('[Dashboard Debug] handleUpfStart failed:', error);
-    toast.error(`UPF generation failed: ${error.message}`);
-  }
+  setActiveView('chat');
 };
 
   return (
@@ -709,100 +712,222 @@ const handleUpfStart = async (imageUrl) => {
         </header>
 
         {/* MAIN */}
-        <div className="flex-1 flex overflow-hidden">
-          <ChatSidebar
-            collapsed={sidebarCollapsed}
-            onNewChat={() => setIsDialogOpen(true)}
-            onSelectChat={handleSelectChat}
-            onOpenSettings={handleOpenSettings}
-            selectedChatId={chatId}
-            activeView={activeView}
-            chatHistory={chatHistory}
-          />
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Chat Interface */}
+           <div className={`flex flex-row overflow-hidden ${isCliActive ? 'h-[70%]' : 'h-full'}`}>
+    <ChatSidebar
+      collapsed={sidebarCollapsed}
+      onNewChat={() => setIsDialogOpen(true)}
+      onSelectChat={handleSelectChat}
+      onOpenSettings={handleOpenSettings}
+      selectedChatId={chatId}
+      activeView={activeView}
+      chatHistory={chatHistory}
+    />
 
           <main className="flex-1 relative overflow-hidden">
-            {activeView === 'settings' ? (
-              <ChatSettings onBack={handleBackToChat} apiKeys={apiKeys} setApiKeys={setApiKeys} />
-            ) : !chatId ? (
-              <ChatWelcome onNewChat={() => setIsDialogOpen(true)} />
-            ) : (
-              <div className="h-full flex flex-col relative">
-                {error && (
-                  <Alert variant="destructive" className="m-4 mb-0 flex-shrink-0 z-10">
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
-                )}
+      {activeView === 'settings' ? (
+        <ChatSettings onBack={handleBackToChat} apiKeys={apiKeys} setApiKeys={setApiKeys} />
+      ) : !chatId ? (
+        <ChatWelcome onNewChat={() => setIsDialogOpen(true)} />
+      ) : (
+        <div className="h-full flex flex-col relative">
+          {error && (
+            <Alert variant="destructive" className="m-4 mb-0 flex-shrink-0 z-10">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
 
-                <div className="flex-1 overflow-hidden relative">
-                  <ChatMessages
-                    messages={messages}
-                    isLoading={loading}
-                    user={user}
-                    isStreaming={isStreaming}
-                    streamingMessage={streamingMessage}
-                    className="h-full"
-                    upfProgressLogs={upfProgressLogs}
-                  />
-                </div>
+          <div className="flex-1 overflow-hidden relative">
+            <ChatMessages
+              messages={messages}
+              isLoading={loading}
+              user={user}
+              isStreaming={isStreaming}
+              streamingMessage={streamingMessage}
+              className="h-full"
+              upfProgressLogs={upfProgressLogs}
+            />
+          </div>
 
-                <div className="absolute bottom-0 left-0 right-0 z-30">
-                  <ChatInput
-                    message={inputMessage}
-                    setMessage={setInputMessage}
-                    onSend={() => {
-                      console.log('[Dashboard] Sending message from ChatInput');
-                      if (!chatId) {
-                        handleNewChatAndSendMessage(inputMessage);
-                      } else {
-                        handleSendMessage(chatId, {
-                          message_text: inputMessage,
-                          message_role: 'user',
-                        });
-                      }
-                    }}
-                    onKeyPress={handleKeyPress}
-                    isLoading={false}
-                    isRequestActive={isStreaming || isCreatingChat}
-                    onStopRequest={() => {
-                      console.log('[Dashboard] Stop request triggered');
-                      if (currentAbortController) {
-                        currentAbortController.abort();
-                        setCurrentAbortController(null);
-                      }
-                      setIsStreaming(false);
-                      setStreamingMessage('');
-                      setIsCreatingChat(false);
-                    }}
-                    selectedModel={selectedModel}
-                    onModelChange={handleModelChange}
-                    onOpenSettings={handleOpenSettings}
-                    hasApiKey={() => {
-                      const provider = {
-                        'gpt-4o': 'openai',
-                        'gpt-4-turbo': 'openai',
-                        'gpt-4': 'openai',
-                        'gpt-3.5-turbo': 'openai',
-                        'gemini-pro': 'google',
-                        'gemini-flash': 'google',
-                        'gemini-ultra': 'google',
-                        'claude-3-opus': 'anthropic',
-                        'claude-3-sonnet': 'anthropic',
-                        'claude-3-haiku': 'anthropic',
-                        'claude-2': 'anthropic',
-                      }[selectedModel] || null;
-                      return !provider || apiKeys[provider];
-                    }}
-                    availableModels={availableModels || []}
-                    onRefreshModels={handleRefreshModels}
-                    chatId={chatId}
-                    setMessages={setMessages}
-                    upfConversationId={upfConversationId} // Pass for UPF
-                    onUpfStart={handleUpfStart} // Pass handler for UPF start
-                  />
-                </div>
-              </div>
-            )}
-          </main>
+          <div className="absolute bottom-0 left-0 right-0 z-30">
+<ChatInput
+  message={inputMessage}
+  setMessage={setInputMessage}
+  onSend={async (payload) => {
+    console.log('[Dashboard Debug] onSend called with:', { payload, selectedAgent });
+    if (!chatId) {
+      console.log('[Dashboard Debug] No chatId, creating new chat');
+      handleNewChatAndSendMessage(payload.query);
+    } else if (selectedAgent === 'upf' && payload.attachments.some(att => att.type.startsWith('image/'))) {
+      console.log('[Dashboard Debug] UPF generation triggered via ChatInput');
+      // UPF image generation is handled in ChatInput's handleImageUpload
+    } else if (selectedAgent === 'upf') {
+      console.log('[Dashboard Debug] Triggering upfService.sendUPFChatStream for UPF text query');
+      try {
+        const chat = chatHistory.find((c) => c.chat_id === chatId);
+        const targetSessionId = chat ? chat.session_id || sessionId : sessionId;
+        console.log('[Dashboard Debug] Sending UPF message to chat:', chatId, 'session:', targetSessionId);
+        setIsStreaming(true);
+        setStreamingMessage('');
+        setIsCreatingChat(true);
+        const userMessage = {
+          message_id: `user-${Date.now()}`,
+          message_role: 'user',
+          message_text: payload.query,
+        };
+        setMessages((prev) => [...prev, userMessage]);
+        setInputMessage('');
+        let accumulatedMessage = '';
+        let finalMessageId = null;
+        let wasAborted = false;
+        const abortController = new AbortController();
+        setCurrentAbortController(abortController);
+        await upfService.sendUPFChatStream(
+          chatId, // Use chatId as conversation_id
+          payload.query,
+          'gpt-4o-mini', // Hardcode model
+          abortController.signal,
+          (chunk) => {
+            console.log('[Dashboard Debug] Received UPF chunk:', chunk);
+            const parsedChunk = parseStreamData(chunk);
+            if (parsedChunk.error) {
+              console.error('[Dashboard Debug] UPF chunk parse error:', parsedChunk.error);
+              return;
+            }
+            if (parsedChunk.stopped) {
+              wasAborted = true;
+              return;
+            }
+            if (parsedChunk.message_id) {
+              finalMessageId = parsedChunk.message_id;
+            }
+            if (parsedChunk.message_text) {
+              accumulatedMessage += parsedChunk.message_text;
+              setStreamingMessage(accumulatedMessage);
+            }
+          },
+          async () => {
+            console.log('[Dashboard Debug] UPF stream completed');
+            if (accumulatedMessage.trim()) {
+              setMessages((prev) => [
+                ...prev,
+                {
+                  message_id: finalMessageId || `assistant-${Date.now()}`,
+                  message_role: 'assistant',
+                  message_text: accumulatedMessage,
+                },
+              ]);
+            }
+            if (wasAborted) {
+              setMessages((prev) => [
+                ...prev,
+                {
+                  message_id: `stopped-${Date.now()}`,
+                  message_role: 'system',
+                  message_text: '⏹️ Response stopped by user',
+                },
+              ]);
+            }
+            setIsStreaming(false);
+            setStreamingMessage('');
+            setIsCreatingChat(false);
+            setCurrentAbortController(null);
+          },
+          (error) => {
+            console.error('[Dashboard Debug] UPF stream error:', error);
+            if (error.name === 'AbortError') {
+              console.log('[Dashboard Debug] UPF request aborted');
+            } else {
+              setMessages((prev) => [
+                ...prev,
+                {
+                  message_id: `error-${Date.now()}`,
+                  message_role: 'assistant',
+                  message_text: `Error: ${error.message}`,
+                },
+              ]);
+              toast.error(`UPF chat error: ${error.message}`);
+            }
+            setIsStreaming(false);
+            setStreamingMessage('');
+            setIsCreatingChat(false);
+            setCurrentAbortController(null);
+          }
+        );
+      } catch (error) {
+        console.error('[Dashboard Debug] Failed to send UPF message:', error);
+        setMessages((prev) => [
+          ...prev,
+          {
+            message_id: `error-${Date.now()}`,
+            message_role: 'assistant',
+            message_text: `Error: ${error.message}`,
+          },
+        ]);
+        toast.error(`Failed to send UPF message: ${error.message}`);
+        setIsStreaming(false);
+        setStreamingMessage('');
+        setIsCreatingChat(false);
+        setCurrentAbortController(null);
+      }
+    } else {
+      console.log('[Dashboard Debug] Triggering handleSendMessage for chat');
+      handleSendMessage(chatId, payload);
+    }
+  }}
+  onKeyPress={handleKeyPress}
+  isLoading={loading}
+  isRequestActive={isStreaming || isCreatingChat}
+  onStopRequest={() => {
+    console.log('[Dashboard Debug] Stop request triggered');
+    if (currentAbortController) {
+      currentAbortController.abort();
+      setCurrentAbortController(null);
+    }
+    setIsStreaming(false);
+    setStreamingMessage('');
+    setIsCreatingChat(false);
+  }}
+  selectedModel={selectedModel}
+  onModelChange={handleModelChange}
+  onOpenSettings={handleOpenSettings}
+  hasApiKey={() => {
+    const provider = {
+      'gpt-4o': 'openai',
+      'gpt-4-turbo': 'openai',
+      'gpt-4': 'openai',
+      'gpt-3.5-turbo': 'openai',
+      'gemini-pro': 'google',
+      'gemini-flash': 'google',
+      'gemini-ultra': 'google',
+      'claude-3-opus': 'anthropic',
+      'claude-3-sonnet': 'anthropic',
+      'claude-3-haiku': 'anthropic',
+      'claude-2': 'anthropic',
+    }[selectedModel] || null;
+    return !provider || apiKeys[provider];
+  }}
+  availableModels={availableModels || []}
+  onRefreshModels={handleRefreshModels}
+  chatId={chatId}
+  setMessages={setMessages}
+  upfConversationId={upfConversationId}
+  onUpfStart={handleUpfStart}
+  onAgentChange={handleAgentChange}
+/>
+          </div>
+        </div>
+      )}
+    </main>
+          </div>
+
+          {/* Terminal Interface */}
+          {isCliActive && (
+            <div className="flex flex-col h-1/2 overflow-hidden border-t border-gray-700">
+              <TerminalComponent />
+            </div>
+          )}
         </div>
 
         {/* NEW CHAT DIALOG */}

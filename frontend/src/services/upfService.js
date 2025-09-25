@@ -1,4 +1,5 @@
 const API_URL = "http://localhost:8000/upf";
+import { getCookieValue, COOKIE_NAMES } from "@/utils/storageUtils";
 
 export const upfService = {
   start: async (imageUrl, conversationId) => {
@@ -122,6 +123,125 @@ export const upfService = {
     } catch (error) {
       console.error('[UPF Service] Fetch result error:', error);
       throw error;
+    }
+  },
+  async sendUPFChatStream(conversationId, query, modelName = "gpt-4o-mini", abortSignal, onChunk, onComplete, onError) {
+    try {
+      const token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
+      if (!token) throw new Error('No access token available');
+
+      const url = `${API_URL}/chat`;
+      const payload = {
+        query,
+        conversation_id: String(conversationId),
+        model_name: modelName,
+      };
+
+      console.log('[UPF Debug] Chat stream payload:', JSON.stringify(payload, null, 2));
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          'Connection': 'keep-alive',
+          'Authorization': `Bearer ${token}`,
+        },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+        signal: abortSignal,
+      });
+
+      console.log('[UPF Debug] Chat stream response status:', response.status);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('[UPF Debug] Chat stream error response:', errorText);
+        throw new Error(`HTTP error! status: ${response.status}, details: ${errorText}`);
+      }
+
+      if (!response.body) throw new Error('Response body is null - streaming not supported');
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+
+      try {
+        while (true) {
+          if (abortSignal?.aborted) {
+            throw new DOMException('Request aborted', 'AbortError');
+          }
+
+          const { done, value } = await reader.read();
+          if (done) {
+            if (buffer.trim()) {
+              const lines = buffer.split('\n');
+              for (const line of lines) {
+                if (line.trim().startsWith('data: ')) {
+                  const data = line.slice(6);
+                  if (data && data !== '[DONE]') {
+                    try {
+                      const parsed = JSON.parse(data);
+                      console.log('[UPF SSE Debug] Parsed chat stream data:', parsed);
+                      onChunk && onChunk(parsed);
+                    } catch {
+                      // Ignore parse errors on trailing partials
+                    }
+                  }
+                }
+              }
+            }
+            console.log('[UPF Debug] Chat stream completed');
+            onComplete && onComplete();
+            break;
+          }
+
+          const chunk = decoder.decode(value, { stream: true });
+          buffer += chunk;
+
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue;
+            const data = line.slice(6);
+            if (!data) continue;
+            if (data === '[DONE]') {
+              console.log('[UPF Debug] Chat stream received [DONE]');
+              onComplete && onComplete();
+              try { reader.releaseLock(); } catch {}
+              return;
+            }
+            try {
+              const parsed = JSON.parse(data);
+              console.log('[UPF SSE Debug] Parsed chat stream data:', parsed);
+              onChunk && onChunk(parsed);
+            } catch (e) {
+              console.error('[UPF Debug] Failed to parse SSE data:', data, e);
+              // Ignore malformed partial lines
+            }
+          }
+        }
+      } catch (readerError) {
+        if (readerError.name === 'AbortError') {
+          console.log('[UPF Debug] Chat stream aborted');
+          onError && onError(readerError);
+          return;
+        }
+        console.error('[UPF Debug] Chat stream reader error:', readerError);
+        onError ? onError(readerError) : console.error(readerError);
+      } finally {
+        try { reader.releaseLock(); } catch {}
+      }
+    } catch (error) {
+      if (error.name === 'AbortError') {
+        console.log('[UPF Debug] Chat stream aborted');
+        onError && onError(error);
+        return;
+      }
+      console.error('[UPF Service] Chat stream error:', error);
+      onError ? onError(error) : console.error(error);
     }
   },
 };
