@@ -1,0 +1,5 @@
+[2025-09-27 05:58:49.502] [info] logger reinitialized: ../logs/upf_34b8583b-bbf6-4265-8009-7cc44331bcde.log
+[2025-09-27 05:58:49.502] [info] [upf_generation/upf_34b8583b-bbf6-4265-8009-7cc44331bcde.upf] Parsing UPF file: upf_generation/upf_34b8583b-bbf6-4265-8009-7cc44331bcde.upf
+[2025-09-27 05:58:49.502] [debug] [upf_generation/upf_34b8583b-bbf6-4265-8009-7cc44331bcde.upf] Empty file_list
+[2025-09-27 05:58:49.502] [error] [upf_generation/upf_34b8583b-bbf6-4265-8009-7cc44331bcde.upf] Unknown UPF command: upf at line 1
+[2025-09-27 05:58:49.502] [error] [upf_generation/upf_34b8583b-bbf6-4265-8009-7cc44331bcde.upf] Parsing aborted due to invalid UPF command

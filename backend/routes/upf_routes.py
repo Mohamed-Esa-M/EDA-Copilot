@@ -201,9 +201,217 @@ async def chat_with_rag(
 
             # Select prompt based on use_violation_logs
             llm = UPFChatGPTLLM(model=model_name)
+            reference_upf = """
+upf_version 2.1
+#################################################################
+#attribute setting
+###############################################################
+set_design_attributes -elements {.} -attribute enable_bias true
+set_design_attributes -elements {.} -attribute correlated_supply_group "{VDD_1 VDD_3}"
+set_design_attributes -elements {.} -attribute {domain_interface_def 1.0}
+
+##############################################################################
+# Supply Set Declaration
+#############################################################################
+create_supply_set supplyset1
+create_supply_set supplyset2
+create_supply_set supplyset3
+############################################################################
+# Supply Set State Defination
+############################################################################
+
+add_power_state supplyset1 \
+     -state { NOM -supply_expr {power == {FULL_ON 0.675 0.75 0.825} && ground == {FULL_ON 0 0 0} && nwell == {FULL_ON 0.675 0.75 0.825} && pwell == { FULL_ON 0 0 0}} -simstate NORMAL } \
+     -state { OD -supply_expr {power == {FULL_ON 0.765 0.85 0.935} && ground == {FULL_ON 0 0 0} && nwell == {FULL_ON 0.765 0.85 0.935} && pwell == { FULL_ON 0 0 0}} -simstate NORMAL } \
+     -state { OFF -supply_expr {power == {OFF} && ground == {FULL_ON 0 0 0} && nwell == {OFF} && pwell == { FULL_ON 0 0 0}} -simstate CORRUPT } 
+     
+add_power_state supplyset2 \
+     -state { NOM -supply_expr {power == {FULL_ON 0.675 0.75 0.825} && ground == {FULL_ON 0 0 0} && nwell == {FULL_ON 0.675 0.75 0.825} && pwell == { FULL_ON 0 0 0}} -simstate NORMAL } \
+     -state { OD -supply_expr {power == {FULL_ON 0.765 0.85 0.935} && ground == {FULL_ON 0 0 0} && nwell == {FULL_ON 0.765 0.85 0.935} && pwell == { FULL_ON 0 0 0}} -simstate NORMAL } \
+     -state { OFF -supply_expr {power == {OFF} && ground == {FULL_ON 0 0 0} && nwell == {OFF} && pwell == { FULL_ON 0 0 0}} -simstate CORRUPT }
+     
+add_power_state supplyset3 \
+     -state { NOM -supply_expr {power == {FULL_ON 0.675 0.75 0.825} && ground == {FULL_ON 0 0 0} && nwell == {FULL_ON 0.675 0.75 0.825} && pwell == { FULL_ON 0 0 0}} -simstate NORMAL } \
+     -state { OD -supply_expr {power == {FULL_ON 0.765 0.85 0.935} && ground == {FULL_ON 0 0 0} && nwell == {FULL_ON 0.765 0.85 0.935} && pwell == { FULL_ON 0 0 0}} -simstate NORMAL } \
+     -state { OFF -supply_expr {power == {OFF} && ground == {FULL_ON 0 0 0} && nwell == {OFF} && pwell == { FULL_ON 0 0 0}} -simstate CORRUPT }
+     
+################################################################################
+# Power Domain creation
+################################################################################
+
+create_power_domain PD_2 -elements {.} \
+        -supply "primary supplyset3" \
+        -available_supplies "supplyset1 supplyset2"
+        
+create_power_domain PD_1 -elements "module_instance1" \
+        -supply "primary supplyset1" \
+        -available_supplies "supplyset2"
+        
+create_power_domain PD_1 -elements \
+       {module_instance2 module_instance3 \
+       module_instance4 module_instance5 \
+       module_instance6 } -update
+       
+#################################################################################
+# Power Domain State Table
+#################################################################################
+
+add_power_state PD_1 \
+         -state {PSTATE_1 -logic_expr {supplyset1==OD&&supplyset2==NOM} } \
+
+add_power_state PD_2 \
+         -state {PSTATE_1 -logic_expr {supplyset3==OD&&supplyset1==OD&&supplyset2==NOM&&PD_1==PSTATE_1 } } \
+         
+#################################################################################
+# Supply Port/Net Creation and Connection
+#################################################################################
+
+create_supply_port "VSS" -direction "in"
+create_supply_net "VSS"
+connect_supply_net "VSS" -ports "VSS"
+
+create_supply_port "VDD_1" -direction "in"
+create_supply_net "VDD_1"
+connect_supply_net "VDD_1" -ports "VDD_1"
+
+create_supply_port "VDD_2" -direction "in"
+create_supply_net "VDD_2"
+connect_supply_net "VDD_2" -ports "VDD_2"
+
+create_supply_port "VDD_3" -direction "out"
+create_supply_net "VDD_3" -resolve "parallel"
+connect_supply_net "VDD_3" -ports "VDD_3"
+
+#################################################################################
+# Supply Set update with power/ground/nwell/pwell 
+#################################################################################
+create_supply_set supplyset1 \
+     -function "power VDD_1" \
+     -function "ground VSS" \
+     -function "nwell VDD_1" \
+     -function "pwell VSS" \
+     -update
+     
+create_supply_set supplyset2 \
+     -function "power VDD_2" \
+     -function "ground VSS" \
+     -function "nwell VDD_2" \
+     -function "pwell VSS" \
+     -update
+     
+create_supply_set supplyset3 \
+     -function "power VDD_3" \
+     -function "ground VSS" \
+     -function "nwell VDD_1" \
+     -function "pwell VSS" \
+     -update
+
+################################################################################
+# Power Switch Creation
+################################################################################
+create_power_switch switch1 -domain PD_2 -supply_set supplyset1 -output_supply_port {VDD VDD_3} -input_supply_port {TVDD VDD_1} -control_port {NSLEEPIN io_control_power_down_pre_port} -ack_port {NSLEEPOUT io_ack_power_down_pre_port {NSLEEPIN}} -on_state {SWITCH_ON TVDD {~NSLEEPIN}} -off_state {SWITCH_OFF {NSLEEPIN}}
+
+create_power_switch switch2 -domain PD_2 -supply_set supplyset1 -output_supply_port {VDD VDD_3} -input_supply_port {TVDD VDD_1} -control_port {NSLEEPIN io_control_power_down_all_port} -ack_port {NSLEEPOUT io_ack_power_down_all_port {NSLEEPIN}} -on_state {SWITCH_ON TVDD {~NSLEEPIN}} -off_state {SWITCH_OFF {NSLEEPIN}}
+
+################################################################################
+# IP UPF Load
+################################################################################
+
+connect_supply_net VDD_1 -ports {module_instance3/VDD_1}
+connect_supply_net VDD_3 -ports {module_instance3/VDD_3}
+connect_supply_net VSS -ports {module_instance/VSS}
+
+connect_supply_net VDD_1 -ports {module_instance4/VDD_1}
+connect_supply_net VDD_3 -ports {module_instance4/VDD_3}
+connect_supply_net VSS -ports {module_instance4/VSS}
+
+connect_supply_net VDD_1 -ports {module_instance0/VDD_1}
+connect_supply_net VDD_3 -ports {module_instance0/VDD_3}
+connect_supply_net VSS -ports {module_instance0/VSS}
+
+connect_supply_net VDD_1 -ports {module_instance1/VDD_1}
+connect_supply_net VDD_3 -ports {module_instance1/VDD_3}
+connect_supply_net VSS -ports {module_instance1/VSS}
+
+connect_supply_net VDD_1 -ports {module_instance2/VDD_1}
+connect_supply_net VDD_3 -ports {module_instance2/VDD_3}
+connect_supply_net VSS -ports {module_instance2/VSS}
+
+connect_supply_net VDD_1 -ports {module_instance5/VDD_1}
+connect_supply_net VDD_3 -ports {module_instance5/VDD_3}
+connect_supply_net VSS -ports {module_instance5/VSS}
+
+################################################################################
+# HIP connections
+################################################################################
+
+connect_supply_net VDD_2 -ports {axi_ram/memory/mem/mem_128x64_128x64_0x0/ram_0_0/VDDM}
+connect_supply_net VDD_1 -ports {axi_ram/memory/mem/mem_128x64_128x64_0x0/ram_0_0/VDD}
+connect_supply_net VSS -ports {axi_ram/memory/mem/mem_128x64_128x64_0x0/ram_0_0/VSS}
+
+connect_supply_net VDD_3 -ports {sd_ram/memory/mem/mem_128x64_128x64_0x0/ram_0_0/VDDHD_DR}
+connect_supply_net VDD_2 -ports {sd_ram/memory/mem/mem_64x261_64x262_0x0/ram_0_0/VDDM}
+connect_supply_net VDD_1 -ports {sd_ram/memory/mem/mem_64x261_64x262_0x0/ram_0_0/VDD}
+connect_supply_net VSS -ports {sdram/memory/mem/mem_64x261_64x262_0x0/ram_0_0/VSS}
+
+################################################################################
+# AON connections
+################################################################################
+
+#AON Cell Connections for domain: PD_1
+
+connect_supply_net VDD_1 -ports {memory1/buf_aon/TVDD}
+connect_supply_net VDD_1 -ports {memory2/buf_aon/TVDD}
+
+################################################################################
+# Retention Strategy Creation
+################################################################################
+
+set_retention retention1 -domain PD_2 -retention_supply_set supplyset2 -elements {module_instance1/reg_8_} -save_signal {io_ret_save_signal high} -restore_signal {io_ret_restore_signal high}
+map_retention_cell retention1 \
+      -domain "PD_1" \
+      -lib_cells "RET*VNSJDSS*HSGFSFJ6372GD*"
+      
+################################################################################
+# Isolation Strategy Creation
+################################################################################
+
+set_isolation isolation1 \
+      -domain "PD_2" \
+      -elements "element6 element7 element8 element9 element10" \
+      -location "self" \
+      -clamp_value "0" \
+      -isolation_signal "io_isolation_en" \
+      -isolation_sense "high" \
+      -isolation_supply_set "supplyset1"
+
+set_isolation isolation2 \
+      -domain "PD_1" \
+      -applies_to "inputs" \
+      -source "supplyset3" \
+      -sink "supplyset1" \
+      -location "self" \
+      -clamp_value "0" \
+      -isolation_signal "io_isolation_en" \
+      -isolation_sense "high" \
+      -isolation_supply_set "supplyset1"
+      
+set_isolation no_isolation2 -domain PD_1 -elements {element1 element2 element3 element4 element5} -no_isolation 
+
+################################################################################
+# SPA for Input ports
+################################################################################
+
+set_port_attributes -ports "io_iso_suspend io_iso_on io_ret_save_signal io_Iso_enable" -driver_supply "VDD_2"
+"""
             if request.use_violation_logs:
                 print(formatted_logs)
-                prompt = f"""Answer the following query with a focus on analyzing UPF violations, particularly those related to the provided log data. Use the IEEE 1801 standards (IEEE 1801-2013 for UPF-2.1, IEEE 1801-2014 for UPF-3.0) to explain the violations and suggest potential resolutions. Provide a clear, concise response.
+                prompt = f"""Answer the following query with a focus on analyzing UPF violations, particularly those related to the provided log data. Use the IEEE 1801 standards (IEEE 1801-2013 for UPF-2.1, IEEE 1801-2014 for UPF-3.0) to explain the violations and suggest potential resolutions. Provide a clear, concise response. if you no violations just simplr say no violations here.
+                             no proceeding further
+have the below code as an refernce one alone and use some examplefrom to provide error resolve suggestion
+
+{reference_upf}
+
 
 Query: {request.query}
 Violation Logs: {formatted_logs}

@@ -1,3 +1,4 @@
+# backend/services/notification_service.py
 import os
 import json
 import asyncio
@@ -66,13 +67,14 @@ class NotificationService:
                                 {
                                     "type": violation.get("type"),
                                     "summary": violation.get("summary"),
-                                    "details": violation.get("details")
+                                    "details": violation.get("details") or violation.get("asShortString") or ""
                                 }
                                 for violation in data["violations"]
-                                if violation.get("type") and violation.get("summary") and violation.get("details")
+                                if violation.get("type") and violation.get("summary")  # Only require type and summary
                             ]
                             with self._logs_lock:
                                 self.latest_logs = filtered_logs
+                            logger.info(f"Updated latest_logs with {len(filtered_logs)} violations")
                             logger.info(f"Updated latest_logs with {len(filtered_logs)} violations")
                         await self.broadcast(data)
                     except json.JSONDecodeError as e:
@@ -142,6 +144,17 @@ class NotificationService:
             logger.info(f"Notification published: {data}")
         except Exception as e:
             logger.error(f"Error publishing notification: {e}")
+
+    def publish_raw(self, data: dict):
+        """Publish raw data to Redis."""
+        try:
+            if self.client:
+                self.client.publish(self.CHANNEL, json.dumps(data))
+                logger.info(f"Raw data published: {data}")
+            else:
+                logger.error("Redis client not initialized")
+        except Exception as e:
+            logger.error(f"Error publishing raw data: {e}")
 
 # Instantiate the service (assuming it's a singleton imported elsewhere)
 notification_service = NotificationService()

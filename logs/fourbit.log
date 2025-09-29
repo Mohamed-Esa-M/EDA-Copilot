@@ -1,0 +1,22 @@
+[2025-09-27 14:03:40.939] [info] logger reinitialized: ../logs/fourbit.log
+[2025-09-27 14:03:40.939] [info] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Parsing UPF file: /home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Empty file_list
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Added EOL to file_list
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Valid UPF command: upf_version
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Parsed name: 2.1
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Empty arg_list
+[2025-09-27 14:03:40.939] [info] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Parsed command: 2.1 with arguments
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Parsed file (upf_cmd)
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Added file to file_list
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Added EOL to file_list
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Added EOL to file_list
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Valid UPF command: create_supply_port
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Empty arg_list
+[2025-09-27 14:03:40.939] [info] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Parsed command without name (no EOL)
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Parsed file (upf_cmd)
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Added file to file_list
+[2025-09-27 14:03:40.939] [debug] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Parsed files successfully
+[2025-09-27 14:03:40.944] [info] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] JSON output saved to: ../output_json/fourbit.json
+[2025-09-27 14:03:40.944] [error] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Parse error at line 5: syntax error, unexpected T_STRING, expecting end of file
+[2025-09-27 14:03:40.944] [info] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Parser cleanup completed
+[2025-09-27 14:03:40.944] [error] [/home/esa/Documents/mini-OR/DB/inbox/588e4413-a61d-4f83-8018-c7ad2a8ddf70/fourbit.upf] Parsing failed.

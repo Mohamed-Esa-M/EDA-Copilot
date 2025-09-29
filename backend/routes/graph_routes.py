@@ -192,8 +192,8 @@ async def graph_chat_with_rag(
 
 Query: {request.query}
 Graph Data: {request.graph_data}
-additional Context: {rag_context}
-Conversation History: {conversation_messages}"""
+
+"""
 
             full_message = ""
             chunk_buffer = ""

@@ -120,6 +120,19 @@ async def notification_websocket(
             while True:
                 data = await websocket.receive_json()
                 logger.debug(f"Received WebSocket message for session {session_id}: {data}")
+                # Validate and publish file-type messages with the new format
+                if data.get("type") == "file" and isinstance(data.get("download_link"), list):
+                    # Validate that download_link contains valid objects
+                    valid = all(
+                        isinstance(item, dict) and "link" in item and "name" in item
+                        for item in data.get("download_link", [])
+                    )
+                    if valid:
+                        data.setdefault("session_id", str(session_id))
+                        notification_service.publish_raw(data)
+                    else:
+                        logger.warning(f"Invalid download_link format for session {session_id}: {data}")
+                        await websocket.send_json({"error": "Invalid download_link format"})
         except WebSocketDisconnect:
             logger.info(f"WebSocket disconnected for session_id: {session_id}")
         except Exception as e:

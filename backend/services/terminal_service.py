@@ -99,9 +99,9 @@ class PTYProcess:
 
 class TerminalService:
     def __init__(self, cli_command: str = None):
-        tool_path = os.environ.get("TOOL_PATH", "tool.py")
+        tool_path = os.environ.get("TOOL_PATH", "main.py")
         if os.path.isdir(tool_path):
-            tool_path = os.path.join(tool_path, "tool.py")
+            tool_path = os.path.join(tool_path, "main.py")
         if not os.path.isfile(tool_path) or not os.access(tool_path, os.R_OK):
             logger.error(f"Tool path {tool_path} does not exist or is not readable")
             raise ValueError(f"Tool path {tool_path} does not exist or is not readable")

@@ -1614,10 +1614,11 @@ And original text: {extracted_text}
 
 Organize the inventory items into a UPF implementation plan by mapping to these UPF requirements in order:
 
-1. Top-level power domain - identify from inventory
-2. Supply nets - map relevant net identifiers
-3. Supply sets - group related supply terms
-4. Power domain hierarchy - show relationships from connections
+1. Top-level power domain - identify from inventory - 
+2. Supply nets - map relevant net identifiers - usually mapping to nets (VDD, VCC, VSS, etc)
+3. Supply ports - map relevant port/interface identifiers - usually represent supply ports (VDD, VCC, VSS, etc)
+3. Supply sets - group related supply terms - identify sets of supplies (usually XXX_VDD_1, XXX_VSS_2)
+4. Power domain hierarchy - show relationships from connections 
 5. Power switches - identify switch components
 6. Isolation constraints - map isolation-related items
 7. Retention / state-behavior constraints - identify retention elements
@@ -1757,7 +1758,7 @@ Summary: {summary}""",
     generate_prompt = f"""Generate UPF code for version {version} based on this summary and RAG context. Use exact names from the summary. Follow the mandatory items in order and emulate standard UPF structure. Use the reference code only for structure and command usage, not names, especially for version 2.1. For other versions, prioritize RAG results.
 Reference Code:
 {reference_code}
-Attached code is only for reference to follow the structure and command usage; do not copy any names from it. Use it as a pattern, but you are not limited to this file. For versions other than 2.1, rely primarily on RAG results.
+Attached code is only for reference to follow the structure and command usage; do not copy any names from it. Use it as a pattern, but you are not limited to this file. For versions other than 2.1, rely primarily on RAG results. Don't dirctly pick up values from the reference code; required power states & values should come from the user else leave it empty. 
 Summary: {summary}
 RAG Context: {rag_context}
 Output only the UPF code, ensuring hierarchy, switches, isolation with clamps, level shifters, retention, power state tables, VCMs, and refinable macros."""
