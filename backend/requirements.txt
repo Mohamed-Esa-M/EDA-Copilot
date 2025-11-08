@@ -16,3 +16,6 @@ langchain-google-genai
 langchain-huggingface
 langchain-ollama
 langchain-redis
+traceback2
+langchain-openai 
+minio

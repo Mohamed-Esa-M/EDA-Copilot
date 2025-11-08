@@ -5,7 +5,7 @@ from typing import Optional
 class LLMConfig:
     def __init__(self):
         self.REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
-        self.REDIS_INDEX_NAME = os.getenv("REDIS_INDEX_NAME", "'copilot_knowledge_base")
+        self.REDIS_INDEX_NAME = os.getenv("REDIS_INDEX_NAME", "copilot_knowledge_base")
 
         self.DEFAULT_MODEL_NAME = os.getenv("DEFAULT_MODEL_NAME", "gpt-oss")
         self.MODEL_SIZE = os.getenv("MODEL_SIZE", "20b")
@@ -30,4 +30,28 @@ class LLMConfig:
         if not self.REDIS_URL or not self.DEFAULT_MODEL_NAME:
             raise ValueError("Required LLM configuration (REDIS_URL, DEFAULT_MODEL_NAME) is missing")
 
+
+class UPFConfig:
+    def __init__(self):
+        self.REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
+        self.REDIS_INDEX_NAME = os.getenv("UPF_REDIS_INDEX_NAME", "upf") 
+        self.PROGRESS_CHANNEL = os.getenv("UPF_PROGRESS_CHANNEL", "upf_progress_channel")
+
+        self.OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+        self.DEFAULT_MODEL_NAME = os.getenv("DEFAULT_UPF_MODEL_NAME", "gpt-4o-mini")  
+        self.LLM_OPTIONS = {
+            "temperature": float(os.getenv("LLM_TEMPERATURE", 0.1)),
+            "max_tokens": int(os.getenv("LLM_MAX_TOKENS", 2048)), 
+            "max_retries": int(os.getenv("UPF_LLM_MAX_RETRIES", 3)),
+        }
+
+        self.EMBEDDING_MODEL = os.getenv("UPF_EMBEDDING_MODEL", "sentence-transformers/all-mpnet-base-v2")
+        self.EMBEDDING_DEVICE = os.getenv("UPF_EMBEDDING_DEVICE", "cpu") 
+        self.EMBEDDING_NORMALIZE = os.getenv("UPF_EMBEDDING_NORMALIZE", "True").lower() == "true"
+        self.RAG_K = int(os.getenv("UPF_RAG_K", 5))  
+
+        if not self.REDIS_URL or not self.OPENAI_API_KEY:
+            raise ValueError("Required UPF configuration (REDIS_URL, OPENAI_API_KEY) is missing")
+
 llm_config = LLMConfig()
+upf_config = UPFConfig()

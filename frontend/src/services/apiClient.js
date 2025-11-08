@@ -1,3 +1,4 @@
+
 import { API_BASE_URL, COOKIE_NAMES, COOKIE_EXPIRY_DAYS } from '../utils/constant';
 import { getCookieValue, deleteAllAuthCookies, setCookie } from '../utils/storageUtils';
 
@@ -8,7 +9,6 @@ class ApiClient {
     this.refreshSubscribers = [];
     this.token = getCookieValue(COOKIE_NAMES.ACCESS_TOKEN);
     this.defaultHeaders = {
-      'Content-Type': 'application/json',
       ...(this.token && { Authorization: `Bearer ${this.token}` }),
     };
   }
@@ -22,9 +22,11 @@ class ApiClient {
       throw new Error('Not authenticated');
     }
 
+    // Decide headers based on body type
+    const isFormData = options.body instanceof FormData;
     const defaultHeaders = {
-      'Content-Type': 'application/json',
       ...(this.token && { Authorization: `Bearer ${this.token}` }),
+      ...(!isFormData && { 'Content-Type': 'application/json' }),
     };
 
     const config = {
@@ -56,7 +58,9 @@ class ApiClient {
       }
 
       if (!response.ok) {
-        const error = new Error(data.detail || data.message || `HTTP error! status: ${response.status}`);
+        const error = new Error(
+          data.detail || data.message || `HTTP error! status: ${response.status}`
+        );
         error.status = response.status;
         error.response = { data, status: response.status };
         throw error;
@@ -136,25 +140,28 @@ class ApiClient {
   }
 
   async post(endpoint, data, options = {}) {
+    const body = data instanceof FormData ? data : JSON.stringify(data);
     return this.request(endpoint, {
       method: 'POST',
-      body: JSON.stringify(data),
+      body,
       ...options,
     });
   }
 
   async put(endpoint, data, options = {}) {
+    const body = data instanceof FormData ? data : JSON.stringify(data);
     return this.request(endpoint, {
       method: 'PUT',
-      body: JSON.stringify(data),
+      body,
       ...options,
     });
   }
 
   async patch(endpoint, data, options = {}) {
+    const body = data instanceof FormData ? data : JSON.stringify(data);
     return this.request(endpoint, {
       method: 'PATCH',
-      body: JSON.stringify(data),
+      body,
       ...options,
     });
   }

@@ -18,7 +18,7 @@ class EmailService:
             smtp_password = os.getenv("SMTP_PASSWORD")
             email_from = os.getenv("SMTP_FROM_EMAIL")
             email_from_name = os.getenv("SMTP_FROM_NAME", "Copilot Auth")
-            reset_url = os.getenv("RESET_URL", "http://localhost:5173/auth/reset")
+            reset_url = os.getenv("RESET_URL", "http://192.168.1.46:5173/reset")
 
             if not all([smtp_host, smtp_port, smtp_user, smtp_password, email_from]):
                 logger.error("Missing SMTP configuration")

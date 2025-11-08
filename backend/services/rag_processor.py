@@ -264,4 +264,3 @@ class RAGProcessor:
         logger.info(f"Successfully retrieved RAG context with {context_length} characters")
         return context
 
-

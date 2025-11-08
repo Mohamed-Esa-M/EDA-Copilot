@@ -1,4 +1,3 @@
-
 import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { ScrollArea } from '../ui/scroll-area';
 import { User as UserIcon, Loader2, Copy, Check } from 'lucide-react';
@@ -9,6 +8,7 @@ import remarkBreaks from 'remark-breaks';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { useTheme } from '../../contexts/themeContext';
+import { toast } from 'react-toastify';
 
 const generateSafeId = (str) => {
   let hash = 0;
@@ -16,6 +16,106 @@ const generateSafeId = (str) => {
     hash = ((hash << 5) - hash + str.charCodeAt(i)) & 0x7fffffff;
   }
   return `code-${hash}-${str.length}`;
+};
+
+const UpfProgressLog = ({ logs, onFetchChatHistory }) => {
+  const latestLog = logs[logs.length - 1];
+  const isFinished = latestLog && (latestLog.run_status === 'finished' || latestLog.run_status === 'error');
+  const hasFetchedRef = useRef(false); // Track if fetch has been triggered for the current completion
+  const lastLogIdRef = useRef(null); // Track the latest log ID to detect new logs
+  const logsEndRef = useRef(null); // Reference to the end of the logs list
+
+  // Debug logs to track prop updates
+  useEffect(() => {
+    console.log('[UpfProgressLog] Logs updated:', {
+      logCount: logs.length,
+      latestLog: latestLog,
+      isFinished: isFinished,
+      hasFetched: hasFetchedRef.current,
+    });
+  }, [logs, isFinished]);
+
+  // Handle automatic fetch on completion
+  useEffect(() => {
+    if (isFinished && !hasFetchedRef.current && latestLog?.id !== lastLogIdRef.current) {
+      const fetchHistory = async () => {
+        try {
+          console.log('[UpfProgressLog] Automatically fetching chat history on process completion', {
+            run_status: latestLog.run_status,
+            logId: latestLog.id,
+          });
+          await onFetchChatHistory();
+          toast.success('Chat history refreshed automatically');
+          hasFetchedRef.current = true; // Mark as fetched
+          lastLogIdRef.current = latestLog.id; // Update last log ID
+        } catch (error) {
+          console.error('[UpfProgressLog] Failed to fetch chat history automatically:', error);
+          toast.error('Failed to refresh chat history');
+        }
+      };
+
+      fetchHistory();
+    }
+  }, [isFinished, onFetchChatHistory, logs]);
+
+  // Reset hasFetchedRef when a new process starts (based on first log's timestamp or ID)
+  useEffect(() => {
+    if (logs.length > 0) {
+      console.log('[UpfProgressLog] Resetting fetch state for new process', {
+        firstLogId: logs[0]?.id,
+        firstLogTimestamp: logs[0]?.timestamp,
+      });
+      hasFetchedRef.current = false;
+      lastLogIdRef.current = null;
+    }
+  }, [logs[0]?.id, logs[0]?.timestamp]);
+
+  // Scroll to bottom when logs update
+  useEffect(() => {
+    logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [logs]);
+
+  const handleFinishClick = async () => {
+    try {
+      console.log('[UpfProgressLog] Fetching chat history on Finish click');
+      await onFetchChatHistory();
+      toast.success('Chat history refreshed');
+      hasFetchedRef.current = true; // Prevent re-fetching
+      lastLogIdRef.current = latestLog?.id; // Update last log ID
+    } catch (error) {
+      console.error('[UpfProgressLog] Failed to fetch chat history on click:', error);
+      toast.error('Failed to refresh chat history');
+    }
+  };
+
+  return (
+    <div className="my-4 p-4 bg-muted rounded-lg" style={{ height: '200px' }}>
+      <div className="flex justify-between items-center mb-2">
+        <h3 className="font-semibold">UPF Progress Logs</h3>
+        {isFinished && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleFinishClick}
+            className="text-sm"
+          >
+            Finish
+          </Button>
+        )}
+      </div>
+      <ScrollArea className="h-[150px]">
+        <ul className="space-y-2">
+          {logs.map((log, index) => (
+            <li key={log.id || `log-${index}`} className="text-sm">
+              <span className="text-muted-foreground">[{new Date(log.timestamp).toLocaleTimeString()}] </span>
+              {log.message || `Status: ${log.run_status || 'update'}`}
+            </li>
+          ))}
+          <div ref={logsEndRef} />
+        </ul>
+      </ScrollArea>
+    </div>
+  );
 };
 
 const MessageItem = React.memo(function MessageItem({ message, user, handleMarkdownRender }) {
@@ -28,7 +128,7 @@ const MessageItem = React.memo(function MessageItem({ message, user, handleMarkd
           </div>
         </div>
       )}
-      <div className={`flex-1 min-w-0 ${message.message_role === 'assistant' ? 'ml-12' : ''}`}>
+      <div className={`flex-1 min-w-0 ${message.message_role === 'Copilot' ? 'ml-12' : ''}`}>
         {message.message_role === 'user' && (
           <div className="flex items-center mb-2">
             <span className="font-semibold text-sm text-foreground">
@@ -44,7 +144,7 @@ const MessageItem = React.memo(function MessageItem({ message, user, handleMarkd
           ) : (
             <div className="text-sm">
               <div className="mb-2">
-                <span className="font-semibold text-sm text-foreground">Assistant</span>
+                <span className="font-semibold text-sm text-foreground">Copilot</span>
               </div>
               <div className="markdown-wrapper">
                 {handleMarkdownRender(message.message_text)}
@@ -73,6 +173,8 @@ const ChatMessages = ({
   className,
   streamingMessage = '',
   isStreaming = false,
+  upfProgressLogs = [],
+  fetchChatHistory,
 }) => {
   const messagesEndRef = useRef(null);
   const [copiedStates, setCopiedStates] = useState({});
@@ -242,7 +344,6 @@ const ChatMessages = ({
     (rawMarkdown) => {
       if (!rawMarkdown) return null;
 
- 
       const processed = rawMarkdown
         .replace(/\n\s*\|\s*/g, '\n|')
         .replace(/\|\s*\n\s*\|/g, '|\n|')
@@ -260,8 +361,7 @@ const ChatMessages = ({
     [markdownComponents]
   );
 
-
-  return (
+ return (
     <div className={`relative pb-[10rem] flex-1 flex flex-col ${className}`}>
       <ScrollArea className="flex-1 w-full">
         <div className="px-6 py-6 max-w-4xl mx-auto">
@@ -282,12 +382,15 @@ const ChatMessages = ({
                 <div className="flex space-x-4 mb-8">
                   <div className="flex-1 min-w-0 ml-12">
                     <div className="flex items-center space-x-2 mb-2">
-                      <span className="font-semibold text-sm text-foreground">Assistant</span>
+                      <span className="font-semibold text-sm text-foreground">Copilot</span>
                       {isStreaming && <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />}
                     </div>
                     <div className="max-w-none text-sm markdown-wrapper">
-                      {debouncedStreamingMessage && handleMarkdownRender(debouncedStreamingMessage)}
-                    
+                      {debouncedStreamingMessage ? (
+                        handleMarkdownRender(debouncedStreamingMessage)
+                      ) : (
+                        <div className="text-muted-foreground">Waiting for response...</div>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -298,13 +401,14 @@ const ChatMessages = ({
             <div className="flex space-x-4 mb-8">
               <div className="flex-1 min-w-0 ml-12">
                 <div className="flex items-center space-x-2 mb-2">
-                  <span className="font-semibold text-sm text-foreground">Assistant</span>
+                  <span className="font-semibold text-sm text-foreground">Copilot</span>
                   <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
                 </div>
-                <div className="flex space-x-1"></div>
+                <div className="text-muted-foreground">Loading...</div>
               </div>
             </div>
           )}
+          {upfProgressLogs.length > 0 && <UpfProgressLog logs={upfProgressLogs} onFetchChatHistory={fetchChatHistory} />}
           <div ref={messagesEndRef} />
         </div>
       </ScrollArea>
