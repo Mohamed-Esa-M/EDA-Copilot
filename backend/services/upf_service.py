@@ -5,7 +5,7 @@ import time
 import uuid as uuid_module
 import redis
 import requests
-import re  # ADD THIS IMPORT
+import re  
 from PIL import Image
 import pytesseract
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
@@ -18,7 +18,7 @@ import cv2
 import numpy as np
 import aiofiles
 import redis.asyncio as aioredis
-from urllib.parse import urlparse, parse_qs  # ADD parse_qs
+from urllib.parse import urlparse, parse_qs  
 from typing import Literal, Optional, Dict, List, Tuple
 from backend.models.upf_models import UPFGenerationState
 from backend.config.llm_config import upf_config
@@ -246,7 +246,7 @@ async def upf_rag_search(query: str, k: int = 5, conversation_id: str = None, th
                 "message": "RAG: Redis connection failed",
                 "conversation_id": conversation_id,
                 "thread_id": thread_id,
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "rag_search",
                 "is_streaming": True
             })
@@ -353,7 +353,7 @@ async def upf_rag_search(query: str, k: int = 5, conversation_id: str = None, th
                 "message": f"RAG: Failed to write retrieval log: {str(e)}",
                 "conversation_id": conversation_id,
                 "thread_id": thread_id,
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "rag_search",
                 "is_streaming": True
             })
@@ -375,7 +375,7 @@ async def upf_rag_search(query: str, k: int = 5, conversation_id: str = None, th
             "message": f"RAG error: {str(e)}",
             "conversation_id": conversation_id,
             "thread_id": thread_id,
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "rag_search",
             "is_streaming": True
         })
@@ -445,7 +445,7 @@ class UPFChatGPTLLM:
                     "message": f"UPF LLM error: Rate limit exceeded (429)",
                     "conversation_id": conversation_id,
                     "thread_id": thread_id,
-                    "message_type": "upf_error",
+                    "message_type": "upf_agent",
                     "stage": "extract_and_plan",
                     "is_streaming": True
                 })
@@ -455,7 +455,7 @@ class UPFChatGPTLLM:
                     "message": f"UPF LLM error: {str(e)}",
                     "conversation_id": conversation_id,
                     "thread_id": thread_id,
-                    "message_type": "upf_error",
+                    "message_type": "upf_agent",
                     "stage": "extract_and_plan",
                     "is_streaming": True
                 })
@@ -496,7 +496,7 @@ class UPFChatGPTLLM:
                 "message": f"UPF LLM error: {str(e)}",
                 "conversation_id": conversation_id,
                 "thread_id": thread_id,
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "generate_response",
                 "is_streaming": True
             })
@@ -523,84 +523,248 @@ async def download_image(url: str) -> str:
         logger.error(f"Failed to download image from {url}: {e}")
         raise Exception(f"Image download failed: {str(e)}")
 
+ocr_instance: PaddleOCR | None = None
+
+def _get_ocr() -> PaddleOCR:
+    global ocr_instance
+    if ocr_instance is None:
+        ocr_instance = PaddleOCR(lang='en', use_angle_cls=False)
+    return ocr_instance
+
 def extract_text_paddleocr(image_path: str) -> List[Dict]:
-    """Extract text elements with bounding boxes and confidence using PaddleOCR."""
-      # Use global instance like working reference
+    """Extract text with PaddleOCR (supports local file or URL)."""
     try:
-        # Use global ocr_instance instead of creating new one
-        ocr = PaddleOCR(lang='en')
-        result = ocr.predict(image_path)  # FIX: Use ocr() not predict()
-        text_elements = []
-       
-        # Handle PaddleOCR result structure correctly
-        if result and isinstance(result, list) and len(result) > 0:
-            result_obj = result[0]
-           
-            # Handle OCRResult object - access as dictionary keys
-            try:
-                texts = result_obj[0]  # FIX: Direct access for newer PaddleOCR versions
-                for line in texts:
-                    if line and len(line) == 2:  # Each line has [bbox, (text, confidence)]
-                        bbox, (text, confidence) = line
-                        text = str(text).strip()
-                        confidence = float(confidence) if confidence is not None else 1.0
-                       
-                        # Convert bbox to our format
-                        if bbox and len(bbox) > 0:
-                            # bbox is list of points: [[x1,y1], [x2,y2], [x3,y3], [x4,y4]]
-                            bbox_coords = [[float(point[0]), float(point[1])] for point in bbox[0]]
-                        else:
-                            bbox_coords = [[0, 0], [100, 0], [100, 50], [0, 50]]
-                       
-                        text_elements.append(process_text_element(text, confidence, bbox_coords))
-                       
-            except (KeyError, TypeError, IndexError) as e:
-                logger.error(f"Error accessing OCR result: {e}")
-                # Fallback: Try older format
-                try:
-                    texts = result_obj['rec_texts']
-                    scores = result_obj['rec_scores']
-                    polys = result_obj['rec_polys']
-                   
-                    for i in range(len(texts)):
-                        text = texts[i]
-                        confidence = scores[i] if i < len(scores) else 1.0
-                       
-                        if i < len(polys):
-                            poly_coords = polys[i]
-                            if hasattr(poly_coords, 'tolist'):
-                                poly_coords = poly_coords.tolist()
-                            bbox = [[float(point[0]), float(point[1])] for point in poly_coords]
-                        else:
-                            bbox = [[0, 0], [100, 0], [100, 50], [0, 50]]
-                       
-                        text_elements.append(process_text_element(text, confidence, bbox))
-                except Exception as e2:
-                    logger.error(f"Fallback OCR processing also failed: {e2}")
-               
+        ocr = _get_ocr()
+        # NOTE: ocr.ocr returns [[line, ...]] where line = [bbox, (text, conf)]
+        results = ocr.ocr(image_path, cls=False)
+
+        text_elements: List[Dict] = []
+        if not results or not results[0]:
+            logger.info("PaddleOCR detected no text.")
+            return []
+
+        for line in results[0]:
+            if len(line) < 2:
+                continue
+            bbox_raw, (text, conf) = line
+            text = str(text).strip()
+            confidence = float(conf) if conf is not None else 1.0
+
+            # bbox is list of 4 points
+            bbox = [[float(p[0]), float(p[1])] for p in bbox_raw]
+
+            text_elements.append(process_text_element(text, confidence, bbox))
+
+        # Filter low-confidence
         return [e for e in text_elements if e['text'] and e['confidence'] > 0.5]
+
     except Exception as e:
-        logger.error(f"PaddleOCR error: {str(e)}")
-        raise
+        logger.error(f"PaddleOCR failed: {e}", exc_info=True)
+        return []
 
 def get_image_dimensions(image_path: str) -> Tuple[int, int]:
-    """Get image dimensions from URL or local path."""
+    """Return (width, height) for local file or remote URL."""
     try:
-        if image_path.startswith(('http://', 'https://')):
-            # Handle URL
-            response = requests.get(image_path, timeout=10)
-            response.raise_for_status()
-            pil_image = Image.open(io.BytesIO(response.content))
-            return pil_image.size # width, height
+        if image_path.lower().startswith(('http://', 'https://')):
+            resp = requests.get(image_path, timeout=15)
+            resp.raise_for_status()
+            pil_img = Image.open(io.BytesIO(resp.content))
+            return pil_img.size                     # (w, h)
         else:
-            # Handle local file
             img = cv2.imread(image_path)
             if img is None:
-                raise ValueError(f"Failed to load image: {image_path}")
-            return img.shape[1], img.shape[0] # width, height
+                raise ValueError("cv2 failed to load image")
+            return img.shape[1], img.shape[0]        # (w, h)
     except Exception as e:
-        logger.error(f"Error getting image dimensions: {e}")
+        logger.error(f"Cannot get image size: {e}")
         return 1000, 1000
+
+def detect_colored_shapes(img):
+    """Detect shapes with colored backgrounds including various polygon types."""
+    shapes_detected = []
+
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+
+    color_ranges = {
+        'light_green': ([35, 20, 100], [85, 255, 255]),
+        'light_blue': ([90, 20, 100], [130, 255, 255]),
+        'light_yellow': ([20, 20, 100], [35, 255, 255]),
+        'light_pink': ([140, 20, 100], [170, 255, 255]),
+        'light_purple': ([125, 20, 100], [145, 255, 255]),
+        'cyan': ([85, 50, 100], [95, 255, 255]),
+        'orange': ([10, 50, 100], [25, 255, 255]),
+        'red': ([0, 50, 100], [10, 255, 255]),
+        'light_gray': ([0, 0, 150], [180, 30, 240]),
+    }
+
+    _, sat, _ = cv2.split(hsv)
+    colored_mask = cv2.threshold(sat, 30, 255, cv2.THRESH_BINARY)[1]
+
+    combined_mask = np.zeros_like(gray)
+    for color_name, (lower, upper) in color_ranges.items():
+        mask = cv2.inRange(hsv, np.array(lower), np.array(upper))
+        combined_mask = cv2.bitwise_or(combined_mask, mask)
+
+    combined_mask = cv2.bitwise_or(combined_mask, colored_mask)
+
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+    combined_mask = cv2.morphologyEx(combined_mask, cv2.MORPH_CLOSE, kernel)
+    combined_mask = cv2.morphologyEx(combined_mask, cv2.MORPH_OPEN, kernel)
+
+    contours, _ = cv2.findContours(combined_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+
+    for contour in contours:
+        area = cv2.contourArea(contour)
+        if area < 800:
+            continue
+
+        x, y, w, h = cv2.boundingRect(contour)
+
+        aspect_ratio = float(max(w, h)) / float(min(w, h)) if min(w, h) > 0 else 0
+        if aspect_ratio > 6:
+            continue
+
+        if w < 20 or h < 20:
+            continue
+
+        extent = area / (w * h) if (w * h) > 0 else 0
+        if extent < 0.4:
+            continue
+
+        hull = cv2.convexHull(contour)
+        hull_area = cv2.contourArea(hull)
+        solidity = area / hull_area if hull_area > 0 else 0
+        if solidity < 0.6:
+            continue
+
+        peri = cv2.arcLength(contour, True)
+
+        approx_values = [0.02, 0.03, 0.04, 0.05]
+        best_approx = None
+        best_vertices = 0
+
+        for approx_val in approx_values:
+            approx = cv2.approxPolyDP(contour, approx_val * peri, True)
+            vertices = len(approx)
+            if vertices >= 3 and vertices <= 12:
+                best_approx = approx
+                best_vertices = vertices
+                break
+
+        if best_approx is None:
+            approx = cv2.approxPolyDP(contour, 0.04 * peri, True)
+        else:
+            approx = best_approx
+
+        M = cv2.moments(contour)
+        if M["m00"] != 0:
+            cx = int(M["m10"] / M["m00"])
+            cy = int(M["m01"] / M["m00"])
+        else:
+            cx, cy = x + w // 2, y + h // 2
+
+        mask = np.zeros(gray.shape, np.uint8)
+        cv2.drawContours(mask, [contour], 0, 255, -1)
+        mean_color = cv2.mean(img, mask=mask)[:3]
+        mean_color_bgr = tuple(map(int, mean_color))
+
+        b, g, r = mean_color_bgr
+        max_channel = max(r, g, b)
+        min_channel = min(r, g, b)
+        color_diff = max_channel - min_channel
+
+        if max_channel > 240 and color_diff < 30:
+            continue
+        if max_channel < 50:
+            continue
+
+        shape_type = "Unknown"
+        vertices = len(approx)
+        circularity = 4 * np.pi * area / (peri * peri) if peri > 0 else 0
+
+        if vertices == 3:
+            shape_type = "Triangle"
+        elif vertices == 4:
+            shape_aspect = float(w) / h if h > 0 else 1
+            angles = []
+            for i in range(4):
+                p1 = approx[i][0]
+                p2 = approx[(i+1) % 4][0]
+                p3 = approx[(i+2) % 4][0]
+                v1 = p1 - p2
+                v2 = p3 - p2
+                angle = np.arccos(np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2) + 1e-5))
+                angles.append(np.degrees(angle))
+
+            if len(angles) == 4:
+                if abs(angles[0] - angles[2]) < 15 and abs(angles[1] - angles[3]) < 15:
+                    if abs(angles[0] - 90) > 15:
+                        shape_type = "Diamond"
+                    elif 0.9 <= shape_aspect <= 1.1:
+                        shape_type = "Square"
+                    else:
+                        shape_type = "Rectangle"
+                elif 0.9 <= shape_aspect <= 1.1:
+                    shape_type = "Square"
+                else:
+                    shape_type = "Rectangle"
+            elif 0.9 <= shape_aspect <= 1.1:
+                shape_type = "Square"
+            else:
+                shape_type = "Rectangle"
+
+        elif vertices == 5:
+            shape_type = "Pentagon"
+        elif vertices == 6:
+            shape_type = "Hexagon"
+        elif vertices == 7:
+            shape_type = "Heptagon"
+        elif vertices == 8:
+            if circularity > 0.85:
+                shape_type = "Octagon (Regular)"
+            else:
+                shape_type = "Octagon"
+        elif vertices == 9:
+            shape_type = "Nonagon"
+        elif vertices == 10:
+            shape_type = "Decagon"
+        elif vertices > 10:
+            if circularity > 0.80:
+                if solidity < 0.75:
+                    shape_type = "Semi-Circle"
+                else:
+                    shape_type = "Circle"
+            elif circularity > 0.65:
+                shape_type = "Rounded Polygon"
+            else:
+                shape_type = f"Polygon ({vertices} sides)"
+
+        shapes_detected.append({
+            'type': shape_type,
+            'contour': contour,
+            'approx': approx,
+            'center': (cx, cy),
+            'bbox': (x, y, w, h),
+            'color': mean_color_bgr,
+            'area': area,
+            'vertices': vertices
+        })
+
+    return shapes_detected
+
+def draw_dotted_rectangle(img, pt1, pt2, color, thickness=2, gap=10):
+    """Draw a dotted rectangle on the image."""
+    x1, y1 = pt1
+    x2, y2 = pt2
+    for i in range(x1, x2, gap * 2):
+        cv2.line(img, (i, y1), (min(i + gap, x2), y1), color, thickness)
+    for i in range(x1, x2, gap * 2):
+        cv2.line(img, (i, y2), (min(i + gap, x2), y2), color, thickness)
+    for i in range(y1, y2, gap * 2):
+        cv2.line(img, (x1, i), (x1, min(i + gap, y2)), color, thickness)
+    for i in range(y1, y2, gap * 2):
+        cv2.line(img, (x2, i), (x2, min(i + gap, y2)), color, thickness)
 
 def calculate_text_density_metrics(elements: List[Dict], img_width: int, img_height: int) -> Dict:
     """Calculate comprehensive text density metrics."""
@@ -665,12 +829,12 @@ def calculate_text_density_metrics(elements: List[Dict], img_width: int, img_hei
 
 def calculate_adaptive_proximity_threshold(density_metrics: Dict) -> float:
     """Calculate adaptive proximity threshold based on density metrics."""
-    base_threshold = 36.0
-   
+    base_threshold = 40.0
+    
     density_score = density_metrics['density_score']
     text_coverage = density_metrics['text_coverage']
     avg_distance = density_metrics['avg_distance']
-   
+    
     if density_score >= 0.8:
         density_multiplier = 0.85
     elif density_score >= 0.6:
@@ -683,7 +847,7 @@ def calculate_adaptive_proximity_threshold(density_metrics: Dict) -> float:
         density_multiplier = 1.75
     else:
         density_multiplier = 2.0
-   
+    
     if text_coverage >= 0.15:
         coverage_adjustment = 0.9
     elif text_coverage >= 0.10:
@@ -692,7 +856,7 @@ def calculate_adaptive_proximity_threshold(density_metrics: Dict) -> float:
         coverage_adjustment = 1.0
     else:
         coverage_adjustment = 1.1
-   
+    
     if avg_distance >= 500:
         distance_adjustment = 1.1
     elif avg_distance >= 300:
@@ -701,16 +865,18 @@ def calculate_adaptive_proximity_threshold(density_metrics: Dict) -> float:
         distance_adjustment = 0.95
     else:
         distance_adjustment = 1.0
-   
+    
     adaptive_threshold = base_threshold * density_multiplier * coverage_adjustment * distance_adjustment
     adaptive_threshold = max(20.0, min(100.0, adaptive_threshold))
-   
+    
+    print(f"  Debug: density_mult={density_multiplier:.2f}, coverage_adj={coverage_adjustment:.2f}, distance_adj={distance_adjustment:.2f}")
+    
     return adaptive_threshold
 
 def calculate_adaptive_merge_distance(density_metrics: Dict) -> float:
     """Calculate adaptive horizontal merge distance."""
     base_distance = 15.0
-   
+    
     if density_metrics['density_score'] > 4.0:
         return base_distance * 0.7
     elif density_metrics['density_score'] > 2.0:
@@ -719,7 +885,7 @@ def calculate_adaptive_merge_distance(density_metrics: Dict) -> float:
         return base_distance * 1.3
     elif density_metrics['density_score'] < 1.0:
         return base_distance * 1.1
-   
+    
     return base_distance
 
 def process_text_element(text, confidence, bbox):
@@ -827,10 +993,11 @@ def are_mergeable(elem1: Dict, elem2: Dict, horizontal_merge_distance: float = 1
             abs(elem1['center'][1] - elem2['center'][1]) < 10)
 
 def merge_two_elements(elem1: Dict, elem2: Dict) -> Dict:
+    """Merge two text elements into one."""
     if elem2['x_min'] > elem1['x_max']:
-        new_text = f"{elem1['text']}_{elem2['text']}"
+        new_text = f"{elem1['text']} {elem2['text']}"
     else:
-        new_text = f"{elem2['text']}_{elem1['text']}"
+        new_text = f"{elem2['text']} {elem1['text']}"
     total_area = elem1['area'] + elem2['area']
     new_confidence = (elem1['confidence'] * elem1['area'] + elem2['confidence'] * elem2['area']) / total_area if total_area > 0 else 0
     new_xmin = min(elem1['x_min'], elem2['x_min'])
@@ -860,6 +1027,7 @@ def merge_two_elements(elem1: Dict, elem2: Dict) -> Dict:
         'y_max': float(new_ymax)
     })
     return new_elem
+
 
 def merge_fragmented_text(text_elements: List[Dict], horizontal_merge_distance: float = 15) -> List[Dict]:
     if not text_elements:
@@ -929,69 +1097,81 @@ async def broadcast_progress(data):
         await redis_client.close()
 
 async def save_stage_result(conversation_id, thread_id, stage, data):
-    """Save consolidated stage results to database with only the values of summary, generated_upf, and issues in message_text"""
-    with SessionLocal() as db:
-        # Get metadata for user_id and session_id
-        metadata = db.query(ConversationMetadata).filter(
-            ConversationMetadata.metadata_id == conversation_id
-        ).first()
-        
-        # Calculate next message order
-        max_order = db.query(func.max(ConversationHistory.message_order)).filter(
-            ConversationHistory.conversation_id == conversation_id
-        ).scalar() or 0
-        
-        # Construct message_text from the values of summary, generated_upf, and issues (without keys)
-        message_parts = []
-        if data.get('summary'):
-            message_parts.append(data['summary'])
-        if data.get('generated_upf'):
-            message_parts.append(data['generated_upf'])
-        if data.get('issues'):
-            message_parts.append(data['issues'])
-        
-        # Join parts with newlines, or use a fallback if all parts are empty
-        message_text = "\n\n".join(part for part in message_parts if part) or f"{stage} completed"
-        
-        # Truncate message_text to avoid exceeding TEXT field limits (e.g., 65,535 bytes in PostgreSQL)
-        max_length = 60000  # Conservative limit to account for encoding
-        if len(message_text) > max_length:
-            message_text = message_text[:max_length] + "... [truncated]"
-            logger.warning(f"message_text truncated to {max_length} characters for stage {stage}")
-        
-        history_entry = ConversationHistory(
-            conversation_id=conversation_id,
-            user_id=metadata.user_id,
-            session_id=metadata.session_id,
-            message_text=message_text,
-            message_role="assistant",
-            message_order=max_order + 1,
-            message_type="upf_agent",  # Use valid existing type
-            upf_stage=stage,
-            upf_data={
-                "thread_id": thread_id,
-                "stage": stage,
-                "is_stage_result": True,  # Flag to distinguish from streaming chunks
-                "extracted_text": data.get('extracted_text'),
-                "summary": data.get('summary'),
-                "generated_upf": data.get('generated_upf'),
-                "issues": data.get('issues'),
-                "run_status": data.get('run_status')
-            },
-            is_streaming=False
-        )
-        db.add(history_entry)
-        db.commit()
+    """
+    Save UPF stage result to DB.
+    - Uses sync session (safe with current SessionLocal)
+    - message_type='upf_agent' now allowed in DB
+    - No async with → no __aenter__ error
+    """
+    with SessionLocal() as db:  # ← Sync session: safe & correct
+        try:
+            # === 1. Get metadata ===
+            metadata = db.query(ConversationMetadata).filter(
+                ConversationMetadata.metadata_id == conversation_id
+            ).first()
+            if not metadata:
+                logger.error(f"Metadata not found for conversation_id={conversation_id}")
+                return
+
+            # === 2. Next message order ===
+            max_order = db.query(func.max(ConversationHistory.message_order)).filter(
+                ConversationHistory.conversation_id == conversation_id
+            ).scalar() or 0
+
+            # === 3. Build message_text (only values) ===
+            message_parts = [
+                part for key in ['summary', 'generated_upf', 'issues']
+                if (part := data.get(key))
+            ]
+            message_text = "\n\n".join(message_parts) or f"{stage} completed"
+
+            # === 4. Truncate safely ===
+            MAX_LEN = 60_000
+            if len(message_text) > MAX_LEN:
+                message_text = message_text[:MAX_LEN] + "... [truncated]"
+                logger.warning(f"Truncated message_text for stage={stage}")
+
+            # === 5. Create history entry ===
+            history_entry = ConversationHistory(
+                conversation_id=conversation_id,
+                user_id=metadata.user_id,
+                session_id=metadata.session_id,
+                message_text=message_text,
+                message_role="assistant",
+                message_order=max_order + 1,
+                message_type="upf_agent",   # ← Now allowed in DB
+                upf_stage=stage,
+                upf_data={
+                    "thread_id": thread_id,
+                    "stage": stage,
+                    "is_stage_result": True,
+                    "extracted_text": data.get("extracted_text"),
+                    "summary": data.get("summary"),
+                    "generated_upf": data.get("generated_upf"),
+                    "issues": data.get("issues"),
+                    "run_status": data.get("run_status"),
+                },
+                is_streaming=False,
+            )
+            db.add(history_entry)
+            db.commit()
+            logger.info(f"Saved UPF stage result: {stage}")
+
+        except Exception as e:
+            db.rollback()
+            logger.error(f"Failed to save stage {stage}: {e}", exc_info=True)
+            raise
 
 # ---------------- Enhanced Tools (UPF-tuned) ----------------
 @tool
 async def upf_ocr_extract_text(image_source: str, conversation_id: str = None, thread_id: str = None) -> str:
-    """Extract text from an image using PaddleOCR with proximity grouping and reading order sorting."""
-    image_path = None  #  Initialize to avoid "referenced before assignment"
+    """Extract text from image with colored shape grouping, dashed borders, and block-wise reporting."""
+    image_path = None
     is_temp_file = False
-    
+    img = None  # OpenCV image
+
     try:
-        # Handle URL or local file
+        # === 1. Download or load image ===
         if image_source.startswith(('http://', 'https://')):
             try:
                 image_path = await download_image(image_source)
@@ -1002,64 +1182,172 @@ async def upf_ocr_extract_text(image_source: str, conversation_id: str = None, t
                 return f"ERROR: Failed to download image: {str(e)}"
         else:
             image_path = image_source
-            is_temp_file = False
 
-        # Extract text elements
-        try:
-            text_elements = extract_text_paddleocr(image_path)
-        except Exception as e:
-            logger.error(f"OCR error: {e}")
-            await broadcast_progress(f"OCR error: {str(e)}")
-            return f"ERROR: {str(e)}"
+        # Load with OpenCV for shape detection
+        if image_source.startswith(('http://', 'https://')):
+            # Already downloaded
+            img = cv2.imread(image_path)
+        else:
+            img = cv2.imread(image_path)
+        if img is None:
+            return "ERROR: Failed to load image with OpenCV"
 
+        img_width, img_height = img.shape[1], img.shape[0]
+
+        # === 2. OCR ===
+        text_elements = extract_text_paddleocr(image_path)
         if not text_elements:
             await broadcast_progress("OCR: No text extracted")
             return "No text extracted"
 
-        # Get image dimensions
-        img_width, img_height = get_image_dimensions(image_path)
-
-        # Calculate density metrics
+        # === 3. Density & Adaptive Params ===
         density_metrics = calculate_text_density_metrics(text_elements, img_width, img_height)
-
-        # Calculate adaptive parameters
         adaptive_proximity = calculate_adaptive_proximity_threshold(density_metrics)
         adaptive_merge_distance = calculate_adaptive_merge_distance(density_metrics)
 
-        # Merge fragmented text with adaptive distance
+        # === 4. Merge fragmented text ===
         text_elements = merge_fragmented_text(text_elements, horizontal_merge_distance=adaptive_merge_distance)
-        await broadcast_progress(f"OCR: After merging: {len(text_elements)} text elements")
+        await broadcast_progress(f"OCR: After merging: {len(text_elements)} elements")
 
-        # Group by nearby content with adaptive threshold
-        blocks = group_by_nearby_content(text_elements, proximity_threshold=adaptive_proximity, min_elements=1)
-        await broadcast_progress(f"OCR: Grouped into {len(blocks)} blocks")
-
-        # Sort blocks in reading order
+        # === 5. Group into proximity blocks ===
+        blocks = group_by_nearby_content(text_elements, proximity_threshold=adaptive_proximity)
         blocks = sort_blocks_reading_order(blocks)
+        await broadcast_progress(f"OCR: Grouped into {len(blocks)} proximity blocks")
 
-        # Format as structured blocks
-        result = "COMPLETE TEXT IN READING ORDER:\n" + "=" * 80 + "\n"
-        for i, block in enumerate(blocks, 1):
-            result += f"\nBlock {i}:\n" + "-" * 20 + "\n"
-            sorted_block = sort_block_elements(block)
-            for j, element in enumerate(sorted_block, 1):
-                result += f"  {j}. {element['text']} (conf: {element['confidence']:.2f})\n"
+        # === 6. Shape Detection ===
+        shapes = detect_colored_shapes(img.copy())
+        shape_data = []
+        dashed_borders = []
 
-        if len(result) > 5000:
-            result = result[:5000] + "... [truncated]"
+        for idx, sh in enumerate(shapes, 1):
+            x, y, w, h = sh['bbox']
+            padding_1, padding_2 = 70, 45
+            bx1, by1 = x - padding_1, y - padding_2
+            bx2, by2 = x + w + padding_1, y + h + padding_2
+            draw_dotted_rectangle(img, (bx1, by1), (bx2, by2), (255, 0, 255), 2, 10)
 
-        logger.info(f"Extracted structured text with {len(blocks)} blocks")
-        await broadcast_progress(f"OCR: Structured text with {len(blocks)} blocks")
+            shape_data.append({
+                'id': f"S{idx}", 'type': sh['type'],
+                'center': sh['center'], 'bbox': sh['bbox']
+            })
+            dashed_borders.append({
+                'border_id': f"DB{idx}", 'shape_id': f"S{idx}",
+                'x1': bx1, 'y1': by1, 'x2': bx2, 'y2': by2
+            })
+
+        # === 7. Map Text to Shapes & Borders ===
+        text_data = []
+        for idx, el in enumerate(text_elements, 1):
+            cx, cy = int(el['center'][0]), int(el['center'][1])
+
+            in_shape = "None"
+            for s_idx, sh in enumerate(shapes, 1):
+                if cv2.pointPolygonTest(sh['contour'], (cx, cy), False) >= 0:
+                    in_shape = f"S{s_idx} ({sh['type']})"
+                    break
+
+            in_borders = [
+                b['border_id'] for b in dashed_borders
+                if b['x1'] <= cx <= b['x2'] and b['y1'] <= cy <= b['y2']
+            ]
+
+            text_data.append({
+                'id': f"T{idx}", 'text': el['text'],
+                'x': cx, 'y': cy,
+                'in_shape': in_shape, 'in_borders': in_borders
+            })
+
+        # === 8. Merge & Assign Nearby Texts ===
+        def merge_nearby_texts(texts, dist=50):
+            if not texts:
+                return []
+            sorted_texts = sorted(texts, key=lambda t: (t['y'], t['x']))
+            merged = []
+            current = [sorted_texts[0]]
+            for t in sorted_texts[1:]:
+                prev = current[-1]
+                if (abs(t['y'] - prev['y']) < dist and
+                    abs(t['x'] - prev['x']) < dist * 3):
+                    current.append(t)
+                else:
+                    merged_text = ' '.join([tt['text'] for tt in current])
+                    avg_x = sum(tt['x'] for tt in current) // len(current)
+                    avg_y = sum(tt['y'] for tt in current) // len(current)
+                    merged.append({'text': merged_text, 'x': avg_x, 'y': avg_y})
+                    current = [t]
+            # Last group
+            merged_text = ' '.join([tt['text'] for tt in current])
+            avg_x = sum(tt['x'] for tt in current) // len(current)
+            avg_y = sum(tt['y'] for tt in current) // len(current)
+            merged.append({'text': merged_text, 'x': avg_x, 'y': avg_y})
+            return merged
+
+        texts_outside = [t for t in text_data if not t['in_borders']]
+        merged_outside = merge_nearby_texts(texts_outside)
+
+        nearby_by_border = {b['border_id']: [] for b in dashed_borders}
+        for mt in merged_outside:
+            best, best_d = None, float('inf')
+            for b in dashed_borders:
+                bc_x = (b['x1'] + b['x2']) / 2
+                bc_y = (b['y1'] + b['y2']) / 2
+                d = ((mt['x'] - bc_x)**2 + (mt['y'] - bc_y)**2)**0.5
+                if d < best_d:
+                    best_d, best = d, b
+            if best:
+                nearby_by_border[best['border_id']].append({
+                    'text': mt['text'], 'distance': int(best_d)
+                })
+
+        # === 9. Build Final Block-Wise Report ===
+        result = "BLOCK-WISE TEXT DETECTION RESULTS\n" + "="*80 + "\n\n"
+        for idx, border in enumerate(dashed_borders, 1):
+            shape = next((s for s in shape_data if s['id'] == border['shape_id']), None)
+            shape_type = shape['type'] if shape else 'Unknown'
+
+            inside_texts = [t for t in text_data if border['border_id'] in t['in_borders']]
+            nearby_texts = nearby_by_border[border['border_id']]
+            nearby_texts.sort(key=lambda x: x['distance'])
+
+            result += f"Block {idx} [{border['border_id']}] - Shape: {shape_type}\n"
+            result += "-" * 80 + "\n"
+
+            if inside_texts:
+                result += f"  Texts Inside Block ({len(inside_texts)}):\n"
+                for t in inside_texts:
+                    result += f"    • '{t['text']}'\n"
+            else:
+                result += "  Texts Inside Block (0):\n    • No text detected\n"
+
+            if nearby_texts:
+                result += f"\n  Nearby Texts ({len(nearby_texts)}):\n"
+                for nt in nearby_texts:
+                    result += f"    • '{nt['text']}' - {nt['distance']}px away\n"
+            result += "\n"
+
+        # Optional: Save annotated image
+        annotated_path = image_path.rsplit(".", 1)[0] + "_annotated.jpg"
+        cv2.imwrite(annotated_path, img)
+        result += f"\n[Annotated image saved: {annotated_path}]"
+
+        if len(result) > 6000:
+            result = result[:6000] + "\n... [truncated]"
+        logger.info(f"OCR FINAL OUTPUT:\n{result}")
+        logger.info(f"OCR: {len(dashed_borders)} shape blocks detected")
+        await broadcast_progress(f"OCR: {len(dashed_borders)} shape blocks with text mapping")
         return result
 
+    except Exception as e:
+        logger.error(f"OCR Pipeline Error: {e}", exc_info=True)
+        await broadcast_progress(f"OCR Pipeline Error: {str(e)}")
+        return f"ERROR: {str(e)}"
+
     finally:
-        #  Clean up temp file safely
         if is_temp_file and image_path and os.path.exists(image_path):
             try:
                 os.remove(image_path)
-                logger.info(f"Cleaned up temporary file: {image_path}")
-            except Exception as e:
-                logger.warning(f"Failed to clean up temp file {image_path}: {e}")
+            except:
+                pass
 
 
 
@@ -1087,7 +1375,7 @@ async def upf_rag_search(query: str, k: int = 5, conversation_id: str = None, th
                 "message": "RAG: Redis connection failed",
                 "conversation_id": conversation_id,
                 "thread_id": thread_id,
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "rag_search",
                 "is_streaming": True
             })
@@ -1184,7 +1472,7 @@ async def upf_rag_search(query: str, k: int = 5, conversation_id: str = None, th
                 "message": f"RAG: Failed to write retrieval log: {str(e)}",
                 "conversation_id": conversation_id,
                 "thread_id": thread_id,
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "rag_search",
                 "is_streaming": True
             })
@@ -1206,7 +1494,7 @@ async def upf_rag_search(query: str, k: int = 5, conversation_id: str = None, th
             "message": f"RAG error: {str(e)}",
             "conversation_id": conversation_id,
             "thread_id": thread_id,
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "rag_search",
             "is_streaming": True
         })
@@ -1243,7 +1531,7 @@ async def write_upf_file(content: str, filename: str = "generated_upf.tcl", conv
             "message": f"File write error: {str(e)}",
             "conversation_id": conversation_id,
             "thread_id": thread_id,
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "write_upf",
             "is_streaming": True
         })
@@ -1267,7 +1555,7 @@ async def validate_upf(code: str, version: str = None, conversation_id: str = No
                 "message": "Validation: Found invalid en-dashes",
                 "conversation_id": conversation_id,
                 "thread_id": thread_id,
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "validate_upf",
                 "is_streaming": True
             })
@@ -1279,7 +1567,7 @@ async def validate_upf(code: str, version: str = None, conversation_id: str = No
                 "message": f"Validation: Missing UPF version {version} declaration",
                 "conversation_id": conversation_id,
                 "thread_id": thread_id,
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "validate_upf",
                 "is_streaming": True
             })
@@ -1291,7 +1579,7 @@ async def validate_upf(code: str, version: str = None, conversation_id: str = No
                 "message": "Validation: Missing VCMs for UPF 4.0",
                 "conversation_id": conversation_id,
                 "thread_id": thread_id,
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "validate_upf",
                 "is_streaming": True
             })
@@ -1311,7 +1599,7 @@ async def validate_upf(code: str, version: str = None, conversation_id: str = No
             "message": f"Validation error: {str(e)}",
             "conversation_id": conversation_id,
             "thread_id": thread_id,
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "validate_upf",
             "is_streaming": True
         })
@@ -1361,7 +1649,7 @@ async def search_unified_collection(query: str, k: int = 15, index_name: str = "
                 "message": "RAG: Redis connection failed",
                 "conversation_id": None,
                 "thread_id": None,
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "rag_search",
                 "is_streaming": True
             })
@@ -1487,7 +1775,7 @@ async def search_unified_collection(query: str, k: int = 15, index_name: str = "
             "message": f"RAG error on index '{index_name}': {str(e)}",
             "conversation_id": None,
             "thread_id": None,
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "rag_search",
             "is_streaming": True
         })
@@ -1514,23 +1802,36 @@ async def upf_node_1_extract_and_plan(state: UPFGenerationState) -> UPFGeneratio
             "conversation_id": state["conversation_id"],
             "thread_id": state["thread_id"]
         })
-        logger.info(f"OCR result: {ocr_result}")
+        logger.info(f"OCR result length: {len(ocr_result)}")
     except Exception as e:
         logger.error(f"OCR error: {e}")
         await broadcast_progress({
             "message": f"OCR error: {str(e)}",
             "conversation_id": state["conversation_id"],
             "thread_id": state["thread_id"],
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "extract_and_plan",
             "is_streaming": True
         })
         ocr_result = f"ERROR: {str(e)}"
     timings["ocr_extraction"] = time.time() - start_time
     progress_log.append("Node 1: OCR extraction completed")
- 
-    extracted_text = ocr_result if not ocr_result.startswith("ERROR") else ""
- 
+
+    # === EXTRACT RAW TEXT FROM OCR BLOCKS ===
+    
+    raw_texts = []
+    ocr_structure = ocr_result  # Keep full block report for context
+    if not ocr_result.startswith("ERROR"):
+        lines = [line.strip() for line in ocr_result.split('\n') if line.strip()]
+        for line in lines:
+            if "•" in line:
+                # Extract text after bullet, remove quotes and distance
+                text = line.split("•", 1)[-1].strip().strip("'\"")
+                if text and "px away" not in text and not text.startswith("[") and not text.startswith("No text"):
+                    raw_texts.append(text)
+    extracted_text = " ".join(raw_texts)
+    logger.info(f"Extracted {len(raw_texts)} raw text elements from OCR blocks")
+
     if not extracted_text:
         await broadcast_progress({
             "message": "Node 1: No text extracted; ending",
@@ -1549,10 +1850,10 @@ async def upf_node_1_extract_and_plan(state: UPFGenerationState) -> UPFGeneratio
             "run_status": "finished",
             "progress_log": progress_log
         }
- 
+
     # Preprocess OCR text
     extracted_text = preprocess_ocr_text(extracted_text)
-    logger.info(f"Preprocessed OCR text: {extracted_text}")
+    logger.info(f"Preprocessed OCR text: {extracted_text[:200]}...")
     await broadcast_progress({
         "message": f"Node 1: Preprocessed OCR text: {extracted_text[:100]}...",
         "conversation_id": state["conversation_id"],
@@ -1561,10 +1862,10 @@ async def upf_node_1_extract_and_plan(state: UPFGenerationState) -> UPFGeneratio
         "stage": "extract_and_plan",
         "is_streaming": True
     })
- 
+
     llm = UPFChatGPTLLM(model=state["model_name"])
- 
-    # NEW: Phase 1 - Inventory Extraction (added to match Code 2's logic)
+
+    # === PHASE 1: INVENTORY EXTRACTION ===
     await broadcast_progress({
         "message": "Node 1: Building inventory prompt",
         "conversation_id": state["conversation_id"],
@@ -1599,8 +1900,8 @@ Output format:
         "stage": "extract_and_plan",
         "is_streaming": True
     })
-    
-    # NEW: Phase 2 - Structured Planning (updated to use inventory like Code 2)
+
+    # === PHASE 2: STRUCTURED PLANNING WITH OCR TOPOLOGY ===
     await broadcast_progress({
         "message": "Node 1: Building UPF structuring prompt",
         "conversation_id": state["conversation_id"],
@@ -1609,36 +1910,40 @@ Output format:
         "stage": "extract_and_plan",
         "is_streaming": True
     })
-    structure_prompt = f""" User prompt: {state.get('query')} Using this inventory: {inventory_result}
-And original text: {extracted_text}
+    structure_prompt = f"""User prompt: {state.get('query')}
 
-Organize the inventory items into a UPF implementation plan by mapping to these UPF requirements in order:
+OCR BLOCK STRUCTURE (use for topology):
+{ocr_result}
 
-1. Top-level power domain - identify from inventory - 
-2. Supply nets - map relevant net identifiers - usually mapping to nets (VDD, VCC, VSS, etc)
-3. Supply ports - map relevant port/interface identifiers - usually represent supply ports (VDD, VCC, VSS, etc)
-3. Supply sets - group related supply terms - identify sets of supplies (usually XXX_VDD_1, XXX_VSS_2)
-4. Power domain hierarchy - show relationships from connections 
-5. Power switches - identify switch components
-6. Isolation constraints - map isolation-related items
-7. Retention / state-behavior constraints - identify retention elements
-8. Level-shift / level-change constraints - map level shift components
-9. Power-state tables and transitions - identify state-related terms
-10. Supply-port attributes - map port/interface terms
-11. Value Conversion Methods (VCMs) - map conversion-related terms
-12. Refinable macros for IP reuse - identify reusable macros
-13. Source / sink filters, name prefixes/suffixes - identify naming patterns
-14. No vendor-specific extensions - note any vendor terms to avoid
-15. Correct syntax & hierarchical paths - establish path structure
-16. Consistency with the HDL netlist - map to logic elements
-17. Validation / linting - identify validation requirements
+INVENTORY:
+{inventory_result}
 
-Use ONLY elements from the inventory - do not add items not found in the original text."""
+Organize into UPF plan using block relationships (e.g., text near a domain → retention/isolation). Map to:
+
+1. Top-level power domain
+2. Supply nets (VDD, VSS, etc.)
+3. Supply ports
+4. Supply sets
+5. Power domain hierarchy
+6. Power switches
+7. Isolation constraints
+8. Retention constraints
+9. Level-shift constraints
+10. Power-state tables
+11. Supply-port attributes
+12. Value Conversion Methods (VCMs)
+13. Refinable macros
+14. Naming patterns
+15. Hierarchical paths
+16. HDL consistency
+17. Validation needs
+
+Use ONLY inventory items. Infer relationships from OCR block proximity. also try to include the  ocr result in the summary here as block wise like how the ocr result reciving"""
     
     start_time = time.time()
     response = await llm.invoke(
         [
-            SystemMessage(content="You are an expert at planning UPF generation steps from inventory and text per IEEE 1801. Use exact names and structures, mapping only inventory items."),
+            SystemMessage(content="You are an expert at planning UPF from diagram OCR with block topology. Use exact names and infer hierarchy from spatial grouping."),
             HumanMessage(content=structure_prompt)
         ],
         stream=True,
@@ -1656,8 +1961,7 @@ Use ONLY elements from the inventory - do not add items not found in the origina
         "stage": "extract_and_plan",
         "is_streaming": True
     })
- 
-    # Save consolidated result for this stage
+
     await save_stage_result(
         conversation_id=state["conversation_id"],
         thread_id=state["thread_id"],
@@ -1665,13 +1969,15 @@ Use ONLY elements from the inventory - do not add items not found in the origina
         data={
             "content": "Extracted text and created UPF plan",
             "extracted_text": extracted_text,
+            "ocr_structure": ocr_structure,
             "summary": summary,
             "run_status": "version_select"
         }
     )
- 
+
     return {
         "extracted_text": extracted_text,
+        "ocr_structure": ocr_structure,
         "summary": summary,
         "current_stage": "planned",
         "run_status": "version_select",
@@ -1689,44 +1995,26 @@ async def upf_node_2_generate_upf(state: UPFGenerationState) -> UPFGenerationSta
         "is_streaming": True
     })
     timings = state.get("timings", {})
-    progress_log = state.get("progress_log", {})
+    progress_log = state.get("progress_log", [])
     summary = state["summary"]
     version = state["selected_version"] or ""
 
-    # Read the reference code file
+    # Read reference code (for structure only)
     reference_code = ""
     try:
         async with aiofiles.open("/home/esa/Documents/Copilot/rag/static_rag/play_studio/reference_code.txt", mode='r') as file:
             reference_code = await file.read()
-        progress_log.append("Node 2: Successfully read reference code file")
-        await broadcast_progress({
-            "message": "Node 2: Successfully read reference code file",
-            "conversation_id": state["conversation_id"],
-            "thread_id": state["thread_id"],
-            "message_type": "upf_agent",
-            "stage": "generate_upf",
-            "is_streaming": True
-        })
+        progress_log.append("Node 2: Reference code loaded (structure only)")
     except Exception as e:
-        logger.error(f"Error reading reference code file: {str(e)}")
-        await broadcast_progress({
-            "message": f"Error reading reference code file: {str(e)}",
-            "conversation_id": state["conversation_id"],
-            "thread_id": state["thread_id"],
-            "message_type": "upf_error",
-            "stage": "generate_upf",
-            "is_streaming": True
-        })
-        reference_code = f"ERROR: Could not read reference code file - {str(e)}"
-    
+        logger.error(f"Error reading reference code: {str(e)}")
+        reference_code = ""
+
+    # === RAG SEARCH: NO CODE, ONLY STRUCTURE + SUMMARY ===
     start_time = time.time()
     try:
         collection_name = f"upf{version.split('.')[0]}" if version else "upf"
         rag_result = await search_unified_collection(
-            query=f"""UPF {version} Reference Code:
-{reference_code}
-Attached code is only for reference to follow the structure and command usage; do not copy any names from it. Use it as a pattern, but you are not limited to this file. For versions other than 2.1, rely primarily on RAG results.
-Summary: {summary}""",
+            query=f"UPF {version} standard structure: power domains, supply ports, switches, isolation, retention, level shifters, VCMs, PST. Use IEEE 1801 order. Summary: {summary}",
             k=15,
             index_name=collection_name
         )
@@ -1736,17 +2024,17 @@ Summary: {summary}""",
             "message": f"RAG search error: {str(e)}",
             "conversation_id": state["conversation_id"],
             "thread_id": state["thread_id"],
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "generate_upf",
             "is_streaming": True
         })
         rag_result = f"ERROR: {str(e)}"
     timings["rag_search"] = time.time() - start_time
-    rag_context = rag_result if not rag_result.startswith("ERROR") else ""
+    található_context = rag_result if not rag_result.startswith("ERROR") else ""
     progress_log.append("Node 2: RAG search completed")
-    
+
     llm = UPFChatGPTLLM(model=state["model_name"])
-    
+
     await broadcast_progress({
         "message": "Node 2: Building UPF generation prompt",
         "conversation_id": state["conversation_id"],
@@ -1755,17 +2043,44 @@ Summary: {summary}""",
         "stage": "generate_upf",
         "is_streaming": True
     })
-    generate_prompt = f"""Generate UPF code for version {version} based on this summary and RAG context. Use exact names from the summary. Follow the mandatory items in order and emulate standard UPF structure. Use the reference code only for structure and command usage, not names, especially for version 2.1. For other versions, prioritize RAG results.
-Reference Code:
-{reference_code}
-Attached code is only for reference to follow the structure and command usage; do not copy any names from it. Use it as a pattern, but you are not limited to this file. For versions other than 2.1, rely primarily on RAG results. Don't dirctly pick up values from the reference code; required power states & values should come from the user else leave it empty. 
-Summary: {summary}
-RAG Context: {rag_context}
-Output only the UPF code, ensuring hierarchy, switches, isolation with clamps, level shifters, retention, power state tables, VCMs, and refinable macros."""
+
+    # === PROMPT: STRUCTURE PATTERN, NO NAMES ===
+    structure_hint = ""
+    if reference_code and version == "2.1":
+        # Extract command order only
+        commands = []
+        for line in reference_code.split('\n'):
+            line = line.strip()
+            if line.startswith(("create_power_domain", "create_supply_port", "create_supply_net", "create_pst", "set_isolation", "set_retention", "set_level_shifter")):
+                cmd = line.split()[0]
+                if cmd not in commands:
+                    commands.append(cmd)
+        structure_hint = f"Follow command order: {' → '.join(commands)}"
+
+    generate_prompt = f"""Generate UPF code for version {version} using exact names from summary.
+
+UPF Structure Guidelines:
+- Start with create_power_domain
+- Define supply ports/nets
+- Group into supply sets
+- Add switches, isolation, retention, level shifters
+- Include power state table (PST)
+- Add VCMs if needed
+- Use refinable macros
+{structure_hint}
+
+Summary (use these names only):
+{summary}
+
+RAG Context (standard patterns):
+{rag_result}
+
+Output ONLY valid UPF code. No explanations."""
+    
     start_time = time.time()
     response = await llm.invoke(
         [
-            SystemMessage(content="You are an expert in generating accurate UPF code matching diagrams per IEEE 1801. Use standard structure and exact names."),
+            SystemMessage(content="You are a UPF code generator. Use exact names from summary. Follow IEEE 1801 structure. Never copy names from reference."),
             HumanMessage(content=generate_prompt)
         ],
         stream=True,
@@ -1775,36 +2090,30 @@ Output only the UPF code, ensuring hierarchy, switches, isolation with clamps, l
     timings["model_generate_upf"] = time.time() - start_time
     generated_upf = response.content.strip()
     progress_log.append("Node 2: UPF code generated")
-    
+
+    # === VALIDATION ===
     try:
+        version_for_val = state["selected_version"] or version
         validation_result = await validate_upf.ainvoke({
             "code": generated_upf,
-            "version": state["selected_version"],
+            "version": version_for_val,
             "conversation_id": state["conversation_id"],
             "thread_id": state["thread_id"]
         })
     except Exception as e:
         logger.error(f"Validation error: {e}")
-        await broadcast_progress({
-            "message": f"Validation error: {str(e)}",
-            "conversation_id": state["conversation_id"],
-            "thread_id": state["thread_id"],
-            "message_type": "upf_error",
-            "stage": "generate_upf",
-            "is_streaming": True
-        })
         validation_result = f"ERROR: {str(e)}"
     logger.info(f"UPF Validation: {validation_result}")
-    progress_log.append(f"Node 2: Validation result: {validation_result}")
+    progress_log.append(f"Node 2: Validation: {validation_result}")
     await broadcast_progress({
-        "message": f"Node 2: Validation result: {validation_result}",
+        "message": f"Node 2: Validation: {validation_result}",
         "conversation_id": state["conversation_id"],
         "thread_id": state["thread_id"],
         "message_type": "upf_agent",
         "stage": "generate_upf",
         "is_streaming": True
     })
-    
+
     await save_stage_result(
         conversation_id=state["conversation_id"],
         thread_id=state["thread_id"],
@@ -1815,9 +2124,9 @@ Output only the UPF code, ensuring hierarchy, switches, isolation with clamps, l
             "run_status": "generated"
         }
     )
-    
+
     return {
-        "rag_context": rag_context,
+        "rag_context": rag_result,
         "generated_upf": generated_upf,
         "current_stage": "upf_generated",
         "timings": timings,
@@ -1850,7 +2159,7 @@ async def upf_node_3_review_upf(state: UPFGenerationState, config: dict = None) 
             "message": "Node 3: Error: No valid UPF code to review or write",
             "conversation_id": state["conversation_id"],
             "thread_id": state["thread_id"],
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "review_upf",
             "is_streaming": True
         })
@@ -1885,7 +2194,7 @@ async def upf_node_3_review_upf(state: UPFGenerationState, config: dict = None) 
                 "message": f"RAG search for issues error: {str(e)}",
                 "conversation_id": state["conversation_id"],
                 "thread_id": state["thread_id"],
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "review_upf",
                 "is_streaming": True
             })
@@ -1935,7 +2244,7 @@ Think step by step: Identify only UPF syntactic and logical issues, such as miss
                 "message": f"Validation error: {str(e)}",
                 "conversation_id": state["conversation_id"],
                 "thread_id": state["thread_id"],
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "review_upf",
                 "is_streaming": True
             })
@@ -2025,7 +2334,7 @@ Think step by step: Identify only UPF syntactic and logical issues, such as miss
                     "message": f"Node 3: Error: File not found at {full_path} after write",
                     "conversation_id": state["conversation_id"],
                     "thread_id": state["thread_id"],
-                    "message_type": "upf_error",
+                    "message_type": "upf_agent",
                     "stage": "review_upf",
                     "is_streaming": True
                 })
@@ -2044,7 +2353,7 @@ Think step by step: Identify only UPF syntactic and logical issues, such as miss
                 "message": f"Node 3: Write UPF file error: {str(e)}",
                 "conversation_id": state["conversation_id"],
                 "thread_id": state["thread_id"],
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "review_upf",
                 "is_streaming": True
             })
@@ -2144,7 +2453,7 @@ async def upf_node_4_fix_upf(state: UPFGenerationState) -> UPFGenerationState:
             "message": f"RAG search for fixes error: {str(e)}",
             "conversation_id": state["conversation_id"],
             "thread_id": state["thread_id"],
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "fix_upf",
             "is_streaming": True
         })
@@ -2194,7 +2503,7 @@ Output only the corrected UPF code, ensuring full hierarchy, switches, isolation
             "message": f"Validation error: {str(e)}",
             "conversation_id": state["conversation_id"],
             "thread_id": state["thread_id"],
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "fix_upf",
             "is_streaming": True
         })
@@ -2224,7 +2533,7 @@ Output only the corrected UPF code, ensuring full hierarchy, switches, isolation
             "message": f"Write error: {str(e)}",
             "conversation_id": state["conversation_id"],
             "thread_id": state["thread_id"],
-            "message_type": "upf_error",
+            "message_type": "upf_agent",
             "stage": "fix_upf",
             "is_streaming": True
         })
@@ -2327,7 +2636,7 @@ async def upf_node_finish(state: UPFGenerationState) -> UPFGenerationState:
                         "message": f"Node Finish: Error: File not found at {full_path} after write",
                         "conversation_id": state["conversation_id"],
                         "thread_id": state["thread_id"],
-                        "message_type": "upf_error",
+                        "message_type": "upf_agent",
                         "stage": "finished",
                         "is_streaming": True
                     })
@@ -2344,7 +2653,7 @@ async def upf_node_finish(state: UPFGenerationState) -> UPFGenerationState:
                 "message": f"Node Finish: Write UPF file error: {str(e)}",
                 "conversation_id": state["conversation_id"],
                 "thread_id": state["thread_id"],
-                "message_type": "upf_error",
+                "message_type": "upf_agent",
                 "stage": "finished",
                 "is_streaming": True
             })
